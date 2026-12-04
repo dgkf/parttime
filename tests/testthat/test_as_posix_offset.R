@@ -1,0 +1,84 @@
+withr::local_options(parttime.assume_tz_offset = 0, .local_envir = teardown_env())
+
+# Instants are compared as text in UTC so that each expected value is one a
+# reader can check by subtracting the offset from the recorded time.
+in_utc <- function(x) format(x, "%Y-%m-%d %H:%M:%S", tz = "UTC")
+
+test_that("as.POSIXct() subtracts an offset of either sign", {
+  cases <- c(
+    "2024-03-10T08:00:00-04:00" = "2024-03-10 12:00:00",
+    "2024-03-10T08:00:00-05:30" = "2024-03-10 13:30:00",
+    "2024-03-10T08:00:00-03:30" = "2024-03-10 11:30:00",
+    "2024-03-10T08:00:00-00:30" = "2024-03-10 08:30:00",
+    "2024-03-10T08:00:00-12:00" = "2024-03-10 20:00:00",
+    "2024-03-10T08:00:00+05:30" = "2024-03-10 02:30:00",
+    "2024-03-10T08:00:00+05:45" = "2024-03-10 02:15:00",  # Nepal
+    "2024-03-10T08:00:00+14:00" = "2024-03-09 18:00:00",
+    "2024-03-10T08:00:00+00:00" = "2024-03-10 08:00:00",
+    "2024-03-10T08:00:00Z"      = "2024-03-10 08:00:00",
+    "2024-03-10T22:00:00-04:00" = "2024-03-11 02:00:00"   # into the next day
+  )
+  expect_equal(in_utc(as.POSIXct(as.parttime(names(cases)))), unname(cases))
+  # one at a time, so that no value owes its answer to its neighbours
+  for (i in seq_along(cases)) {
+    expect_equal(in_utc(as.POSIXct(as.parttime(names(cases)[i]))), cases[[i]])
+  }
+})
+
+test_that("as.POSIXct() converts a vector mixing offsets and missing values", {
+  x <- as.parttime(c(
+    "2024-03-10T08:00:00-04:00", NA, "2024-03-10T08:00:00+05:30",
+    "2024-03-10T08:00:00", "2024-03-10T08:00:00-03:30"
+  ))
+  expect_equal(
+    in_utc(as.POSIXct(x)),
+    c("2024-03-10 12:00:00", NA, "2024-03-10 02:30:00", "2024-03-10 08:00:00",
+      "2024-03-10 11:30:00")
+  )
+})
+
+test_that("a missing offset is read as UTC", {
+  withr::local_options(parttime.assume_tz_offset = NA)
+  x <- as.parttime(c(
+    "2024-03-10T08:00:00", "2024-03-10T08:00:00-04:00",
+    "2024-03-10T08:00:00+05:30", "2024-03-10T08:00:00Z"
+  ))
+  expect_equal(unname(is.na(x[, "tzhour"])), c(TRUE, FALSE, FALSE, FALSE))
+  expect_equal(
+    in_utc(as.POSIXct(x)),
+    c("2024-03-10 08:00:00", "2024-03-10 12:00:00", "2024-03-10 02:30:00",
+      "2024-03-10 08:00:00")
+  )
+})
+
+test_that("as.POSIXlt(), as.Date() and as.double() share the conversion", {
+  x <- as.parttime(c(
+    "2024-03-10T08:00:00-04:00", "2024-03-10T08:00:00-05:30",
+    "2024-03-10T08:00:00+05:45", "2024-03-10T08:00:00Z", NA
+  ))
+  expect_equal(
+    in_utc(as.POSIXlt(x)),
+    c("2024-03-10 12:00:00", "2024-03-10 13:30:00", "2024-03-10 02:15:00",
+      "2024-03-10 08:00:00", NA)
+  )
+  expect_equal(as.Date(x), as.Date(c(rep("2024-03-10", 4), NA)))
+  # 2024-03-10 is 19792 days after 1970-01-01, so midnight UTC is 1710028800.
+  expect_identical(
+    as.double(x),
+    1710028800 + c(12 * 3600, 13.5 * 3600, 2.25 * 3600, 8 * 3600, NA)
+  )
+})
+
+test_that("`tz` chooses the clock the instant is shown on, not the instant", {
+  x <- as.parttime(c("2024-03-10T08:00:00-04:00", "2024-03-10T08:00:00+05:30"))
+  out <- as.POSIXct(x, tz = "America/New_York")
+  expect_equal(attr(out, "tzone"), "America/New_York")
+  expect_equal(in_utc(out), c("2024-03-10 12:00:00", "2024-03-10 02:30:00"))
+})
+
+test_that("a value with no day still has no instant", {
+  expect_equal(
+    in_utc(as.POSIXct(as.parttime(c("2024", "2024-03", NA)))),
+    rep(NA_character_, 3)
+  )
+})
