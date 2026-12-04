@@ -129,7 +129,7 @@ parse_iso8601_datetime_as_timespan <- function(x, ...) {
   # impute yearweek + weekday with last day of the week for end
   m[i, datetime_parts] <- parse_iso8601_datetime(paste0(x[i], "-7"))
   tmspn_arr[, datetime_parts, "ub"] <- minimally_increment(clean_parsed_parttime_matrix(m))
-  tmspn_arr[, "inclusive", "ub"] <- 0
+  tmspn_arr[, "inclusive", "ub"] <- !is.na(tmspn_arr[, "sec", "ub"])
 
   tmspn_arr
 }

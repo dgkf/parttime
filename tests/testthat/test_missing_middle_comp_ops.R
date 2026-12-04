@@ -10,11 +10,15 @@ test_that(paste0(
   expect_true(mitm < as.parttime("2021-01-01"))
   expect_true(mitm > as.parttime("2019-12-31"))
   expect_true(is.na(mitm > as.parttime("2020-01-01")))
-  expect_true(is.na(mitm < as.parttime("2020-12-31")))
+  expect_true(is.na(mitm < as.parttime("2020-12-01")))
   expect_true(possibly(mitm > as.parttime("2020-01-01")))
-  expect_true(possibly(mitm < as.parttime("2020-12-31")))
+  expect_true(possibly(mitm < as.parttime("2020-12-01")))
   expect_false(definitely(mitm > as.parttime("2020-01-01")))
-  expect_false(definitely(mitm < as.parttime("2020-12-31")))
+  expect_false(definitely(mitm < as.parttime("2020-12-01")))
+
+  # the first of a month is no later than 1 December
+  expect_true(mitm < as.parttime("2020-12-02"))
+  expect_true(definitely(mitm < as.parttime("2020-12-31")))
 
   mitm <- as.parttime("2020----T03", format = parse_cdisc_datetime)
   expect_true(is.na(mitm[, "month"]))

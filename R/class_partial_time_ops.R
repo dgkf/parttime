@@ -9,6 +9,14 @@ compare_matrices <- function(x1, x2) {
 
 
 
+# cumulative sum along each row, which `apply()` cannot give for no rows
+row_cumsum <- function(x) {
+  for (i in seq_len(ncol(x))[-1]) x[, i] <- x[, i] + x[, i - 1]
+  x
+}
+
+
+
 compare_timespans <- function(x1, x2) {
   # determine index of "inclusive" field
   inc <- .i(x1, 2, "inclusive")
@@ -29,35 +37,111 @@ compare_timespans <- function(x1, x2) {
   a <- compare_matrices(x1_lb, x2_ub)
   a[!inc1 & col(a) == apply(a, 1, Position, f = Negate(is.na), right = TRUE) & a == 0] <- 1
   a[col(a) > apply(a != 0, 1, Position, f = isTRUE)] <- 0
-  a <- t(apply(a, 1, cumsum))
+  a <- row_cumsum(a)
 
   b <- compare_matrices(x1_ub, x2_lb)
   b[!inc2 & col(b) == apply(b, 1, Position, f = Negate(is.na), right = TRUE) & b == 0] <- -1
   b[col(b) > apply(b != 0, 1, Position, f = isTRUE)] <- 0
-  b <- t(apply(b, 1, cumsum))
+  b <- row_cumsum(b)
 
-  out <- array(NA_integer_, dim = dim(a))
-  out <- (a > 0) - (b < 0)
-  out[out == 0 | (a > 0 & b < 0)] <- NA
-  out
+  # The sign of x1 - x2 at each resolution, as the least and the greatest it
+  # can be.  A tie settles nothing before the last column; in the last column
+  # it is two inclusive bounds that meet, so the values can be equal there.
+  last <- col(a) == ncol(a)
+  list(
+    least = ifelse(a > 0, 1, ifelse(last & a == 0, 0, -1)),
+    greatest = ifelse(b < 0, -1, ifelse(last & b == 0, 0, 1))
+  )
 }
 
 
 
 
-gt_lt_gte_lte_timespans <- function(generic, e1, e2) {
+compare_gmt_timespans <- function(e1, e2) {
   drop_cols <- .i(vctrs::field(e1, "tmspn_arr"), 2, "tzhour", "tzmin")
-  na <- ifelse(is.na(e1) | is.na(e2), NA_integer_, 0)
 
   e1 <- extract(vctrs::field(to_gmt(e1), "tmspn_arr"), , -drop_cols, , drop = FALSE)
   e2 <- extract(vctrs::field(to_gmt(e2), "tmspn_arr"), , -drop_cols, , drop = FALSE)
 
-  # build comparison matrix
-  x <- cbind(na, compare_timespans(e1, e2))
+  compare_timespans(e1, e2)
+}
 
-  # apply comparison
-  x <- do.call(generic, list(x, 0))
-  parttime_logical(x)
+
+
+gt_lt_gte_lte_timespans <- function(generic, e1, e2) {
+  na <- ifelse(is.na(e1) | is.na(e2), NA_integer_, 0)
+
+  # build comparison matrices
+  x <- compare_gmt_timespans(e1, e2)
+
+  # apply comparison, which is settled where both extremes answer alike
+  least <- do.call(generic, list(cbind(na, x$least), 0))
+  greatest <- do.call(generic, list(cbind(na, x$greatest), 0))
+  parttime_logical(ifelse(least == greatest, least, NA))
+}
+
+
+
+#' Equality of partial_time objects at each resolution
+#'
+#' Down to a given field, two values are equal while every field so far is
+#' known to both and the same, and unequal once a field known to both differs,
+#' whatever is unknown before it: the 13th of April of an unknown year is not
+#' the 14th of April 2015.  An unknown offset leaves a value's last known field
+#' uncertain.
+#'
+#' The final column compares the values as the times they can denote.  They are
+#' equal when each denotes one time and the two coincide.  They are unequal when
+#' they have no time in common: one ends before the other begins, or they share
+#' an offset and a field known to both differs.
+#'
+#' @param e1 objects
+#' @param e2 objects
+#'
+#' @return a logical matrix with a row for each element and a column for each
+#'   field
+#' @noRd
+eq_parttime_matrix <- function(e1, e2) {
+  e1_mat <- vctrs::field(e1, "pttm_mat")
+  e2_mat <- vctrs::field(e2, "pttm_mat")
+  tz <- colnames(e1_mat) == "tzhour"
+
+  x <- uncertain_last_field(e1_mat) == uncertain_last_field(e2_mat)
+  differ <- !is.na(x) & !x
+  equal <- !is.na(x) & x
+  for (i in which(!tz)[-1]) {
+    differ[, i] <- differ[, i] | differ[, i - 1]
+    equal[, i] <- equal[, i] & equal[, i - 1]
+  }
+
+  x[] <- NA
+  x[equal] <- TRUE
+  x[differ] <- FALSE
+
+  # at full resolution: one time each and the same one, or none in common
+  signs <- compare_gmt_timespans(
+    complete_timespan(as.timespan(e1)),
+    complete_timespan(as.timespan(e2))
+  )
+  least <- signs$least[, ncol(signs$least)]
+  greatest <- signs$greatest[, ncol(signs$greatest)]
+  same_tz <- e1_mat[, tz] == e2_mat[, tz]
+
+  x[, tz] <- ifelse(least == 0 & greatest == 0, TRUE, NA)
+  x[which(least > 0 | greatest < 0), tz] <- FALSE
+  x[which(same_tz & differ[, max(which(!tz))]), tz] <- FALSE
+  x
+}
+
+
+
+# an unknown offset leaves the last known field of a row uncertain
+uncertain_last_field <- function(x_mat) {
+  dt <- colnames(x_mat) != "tzhour"
+  last <- apply(x_mat[, dt, drop = FALSE], 1, Position, f = Negate(is.na), right = TRUE)
+  uncertain <- which(is.na(x_mat[, "tzhour"]) & !is.na(last))
+  x_mat[cbind(uncertain, last[uncertain])] <- NA
+  x_mat
 }
 
 
@@ -78,16 +162,7 @@ gt_lt_gte_lte_timespans <- function(generic, e1, e2) {
 #'
 neq_parttimes <- function(generic, e1, e2) {
   na <- is.na(e1) | is.na(e2)
-
-  e1 <- propagate_na(e1)
-  e2 <- propagate_na(e2)
-
-  x <- vctrs::field(e1, "pttm_mat") != vctrs::field(e2, "pttm_mat")
-  x <- t(apply(x, 1, cumsum)) > 0
-  x_any <- which(apply(x, 1, any))
-  x[x_any, ] <- x[x_any, ] | is.na(x[x_any, ])
-
-  parttime_logical(cbind(na, x))
+  parttime_logical(cbind(na, !eq_parttime_matrix(e1, e2)))
 }
 
 
@@ -108,15 +183,7 @@ neq_parttimes <- function(generic, e1, e2) {
 #'
 eq_parttimes <- function(generic, e1, e2) {
   na <- is.na(e1) | is.na(e2)
-
-  e1 <- propagate_na(e1)
-  e2 <- propagate_na(e2)
-
-  x <- vctrs::field(e1, "pttm_mat") == vctrs::field(e2, "pttm_mat")
-  x_nall <- which(apply(!x, 1, any))
-  x[x_nall, ] <- !(!x[x_nall, ] | is.na(x[x_nall, ]))
-
-  parttime_logical(cbind(na, x))
+  parttime_logical(cbind(na, eq_parttime_matrix(e1, e2)))
 }
 
 
@@ -130,6 +197,13 @@ eq_parttimes <- function(generic, e1, e2) {
 #' `partial_time` objects only implement binary operators `==` and `!=`. For
 #' other operators, `partial_time`s are first converted to `partial_timespan`s
 #' for operator evaluation.
+#'
+#' A comparison answers for every time the two values can denote: an unknown
+#' field can be anything in its range, and an unknown offset anything from
+#' -12:00 to +14:00. The answer is `TRUE` when the relation holds for every such
+#' pair of times, `FALSE` when it holds for none, and `NA` otherwise. `==` is
+#' therefore `TRUE` only for two values that each denote one time, and the same
+#' one.
 #'
 #' @return the binary operator result of `partial_time` `e1` with `e2`. See
 #'   Details for more information on operator behaviors.
