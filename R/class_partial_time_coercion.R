@@ -189,23 +189,35 @@ vec_cast.logical.partial_time <- function(x, to, ...) {
 
 coerce_partial_time_to_POSIXlt <- function(x, tz = "GMT", ..., warn = TRUE) {
   if (warn) warn_partial(x)
-  strptime(
+  # `%z` reads a sign, then the hours and minutes as magnitudes.  The offset is
+  # split after its sign is set aside because `%/%` and `%%` round towards
+  # minus infinity: -5.5 gives -6 and 0.5, which would read as -06:30.
+  #
+  # The seconds are written whole and fraction together.  Formatted apart, the
+  # whole part rounds on its own: 0.7 gives "01" beside its ".700".
+  tzmin <- round(x[, "tzhour"] * 60) %|NA|% 0
+  out <- strptime(
     sprintf(
-      "%04.f-%02.f-%02.fT%02.f:%02.f:%02.f.%s+%02.f%02.f",
+      "%04.f-%02.f-%02.fT%02.f:%02.f:%06.3f%s%02.f%02.f",
       x[, "year"] %|NA|% 0,
       x[, "month"] %|NA|% 0,
       x[, "day"] %|NA|% 0,
       x[, "hour"] %|NA|% 0,
       x[, "min"] %|NA|% 0,
       x[, "sec"] %|NA|% 0,
-      substring(sprintf("%.03f", x[, "sec"] %% 1 %|NA|% 0), 3),
-      x[, "tzhour"] %/% 1 %|NA|% 0,
-      x[, "tzhour"] %% 1 * 60 %|NA|% 0
+      ifelse(tzmin < 0, "-", "+"),
+      abs(tzmin) %/% 60,
+      abs(tzmin) %% 60
     ),
     format = "%Y-%m-%dT%H:%M:%OS%z",
     tz = tz, # sets origin for tz offset - assumes "GMT" as per iso8601
     ...
   )
+
+  # A value with no offset names no instant.  Parsing leaves the offset missing
+  # when `parttime.assume_tz_offset` is `NA`, which asks that none be assumed.
+  out[is.na(x[, "tzhour"])] <- NA
+  out
 }
 
 
