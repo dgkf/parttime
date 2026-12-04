@@ -67,6 +67,13 @@ reflow_fields <- function(fmat, days) {
 
     mds <- month_days(fmat)
 
+    # a day before the first is counted back from the end of the month before,
+    # so it is that month's length that it wraps by
+    before <- fmat
+    before[, "month"] <- before[, "month"] - 1
+    borrow <- which(fmat[, "day"] < 1)
+    mds[borrow] <- month_days(before)[borrow]
+
     na <- is.na(fmat[, "day"])
     fmat[!na, "month"] <- fmat[!na, "month"] + (fmat[!na, "day"] - 1) %/% mds[!na]
     fmat[!na, "day"] <- (fmat[!na, "day"] - 1) %% mds[!na] + 1
