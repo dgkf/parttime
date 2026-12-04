@@ -217,7 +217,9 @@ as.character.partial_time <- function(x, ...) {
 
   # The offset is written as a sign and the magnitude in hours and minutes,
   # because `%/%` and `%%` round towards minus infinity: -5.5 gives -6 and 0.5.
-  tzsign <- ifelse(x[nna, "tzhour"] < 0, "-", "+")
+  # The sign is read after rounding to whole minutes, so an offset that prints
+  # as zero takes `+` whichever side of zero it is on.
+  tzsign <- ifelse(round(x[nna, "tzhour"] * 60) < 0, "-", "+")
   tzmin <- round(abs(x[nna, "tzhour"]) * 60)
 
   out[nna] <- paste0(
