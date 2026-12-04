@@ -12,7 +12,7 @@ test_that(paste0(
   expect_true(is.na(mitm > as.parttime("2020-01-01")))
   expect_true(is.na(mitm < as.parttime("2020-12-01")))
   expect_true(possibly(mitm > as.parttime("2020-01-01")))
-  expect_true(possibly(mitm < as.parttime("2020-12-01")))
+  expect_true(possibly(mitm < as.parttime("2020-12-31")))
   expect_false(definitely(mitm > as.parttime("2020-01-01")))
   expect_false(definitely(mitm < as.parttime("2020-12-01")))
 

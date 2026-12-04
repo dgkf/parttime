@@ -92,8 +92,9 @@ gt_lt_gte_lte_timespans <- function(generic, e1, e2) {
 #'
 #' The final column compares the values as the times they can denote.  They are
 #' equal when each denotes one time and the two coincide.  They are unequal when
-#' they have no time in common: one ends before the other begins, or they share
-#' an offset and a field known to both differs.
+#' one ends before the other begins, or when they share an offset and a field
+#' known to both differs.  No other pair is searched for a time in common, so
+#' values at different or unknown offsets that interleave are left uncertain.
 #'
 #' @param e1 objects
 #' @param e2 objects
@@ -198,12 +199,17 @@ eq_parttimes <- function(generic, e1, e2) {
 #' other operators, `partial_time`s are first converted to `partial_timespan`s
 #' for operator evaluation.
 #'
-#' A comparison answers for every time the two values can denote: an unknown
-#' field can be anything in its range, and an unknown offset anything from
-#' -12:00 to +14:00. The answer is `TRUE` when the relation holds for every such
-#' pair of times, `FALSE` when it holds for none, and `NA` otherwise. `==` is
-#' therefore `TRUE` only for two values that each denote one time, and the same
-#' one.
+#' `<`, `<=`, `>` and `>=` answer for every time the two values can denote: an
+#' unknown field can be anything in its range, and an unknown offset anything
+#' from -12:00 to +14:00. The answer is `TRUE` when the relation holds for every
+#' such pair of times, `FALSE` when it holds for none, and `NA` otherwise.
+#'
+#' `==` is `TRUE` only for two values that each denote one time, and the same
+#' one. It is `FALSE` when one value ends before the other begins, or when both
+#' are recorded at the same offset and a field known to both differs. In every
+#' other case it is `NA`; that includes two values at different or unknown
+#' offsets whose times interleave without ever coinciding. `!=` is the negation
+#' of `==`.
 #'
 #' @return the binary operator result of `partial_time` `e1` with `e2`. See
 #'   Details for more information on operator behaviors.
