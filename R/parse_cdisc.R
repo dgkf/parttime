@@ -13,6 +13,8 @@ re_cdisc_datetime <- paste0(
         "(?<day>[12]\\d|0[1-9]|3[01]|-)",
       ")?",
     ")",
+    # An hour of 24 is not read.  "T24:00" names midnight at the start of the
+    # next day, which is not the date written beside it.
     "(?<time>T",
       "(?:",
         "(?:",
