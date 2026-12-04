@@ -13,6 +13,8 @@ re_cdisc_datetime <- paste0(
         "(?<day>[12]\\d|0[1-9]|3[01]|-)",
       ")?",
     ")",
+    # An hour of 24 is not read.  "T24:00" names midnight at the start of the
+    # next day, which is not the date written beside it.
     "(?<time>T",
       "(?:",
         "(?:",
@@ -20,9 +22,9 @@ re_cdisc_datetime <- paste0(
           "(?:",
             "(?<colon>:)",
             "(?<min>[0-5]\\d|-)",
-          ")?|24\\:?00",
+          ")?",
         ")",
-      ")?",
+      ")",
       "(?:\\g{colon}",
         "(?<sec>",
           "[0-5]\\d",
@@ -59,6 +61,11 @@ re_cdisc_datetime <- paste0(
 parse_cdisc_datetime <- function(x, warn = TRUE, ...) {
   m <- parse_to_parttime_matrix(x, regex = re_cdisc_datetime)
   m[m == "-"] <- ""
+
+  # judged before the assumed offset is filled in, so that the check reads the
+  # text and not `parttime.assume_tz_offset`
+  m <- complete_parsed_parttime_matrix(m)
+  m[is_impossible_datetime(m), ] <- NA
   m <- clean_parsed_parttime_matrix(m)
 
   first_na <- apply(is.na(m), 1L, Position, f = identity)

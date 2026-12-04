@@ -58,6 +58,31 @@ clean_parsed_parttime_matrix <- function(m) {
 
 
 
+#' Find parsed values that name no real date-time
+#'
+#' A day is impossible when it is past the end of its month.  An unknown month
+#' may be any, so it allows 31 days, and February of an unknown year allows 29.
+#' A UTC offset is impossible outside -12:00 to +14:00, the range in use.
+#'
+#' @param x a matrix with the columns `year`, `month`, `day` and `tzhour`, as
+#'   numbers or as the text a pattern captured, before an assumed offset is
+#'   filled in: the offset judged is the one the text states
+#' @return A logical vector, `TRUE` for the rows that name no real date-time
+#' @noRd
+is_impossible_datetime <- function(x) {
+  x <- x[, c("year", "month", "day", "tzhour"), drop = FALSE]
+  storage.mode(x) <- "numeric"
+
+  last_day <- month_days(x)
+  last_day[is.na(x[, "month"])] <- 31
+  last_day[is.na(last_day)] <- 29
+
+  (!is.na(x[, "day"]) & x[, "day"] > last_day) |
+    (!is.na(x[, "tzhour"]) & (x[, "tzhour"] < -12 | x[, "tzhour"] > 14))
+}
+
+
+
 #' Format a message communicating parse failure information
 #'
 #' @param input The input provided to the parser
