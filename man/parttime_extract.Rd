@@ -28,6 +28,9 @@ further details, see \link[base]{Extract}.}
 
 \item{...}{arguments unused}
 
+\item{value}{typically an array-like \R object of a similar class as
+    \code{x}.}
+
 \item{reflow}{a \code{logical} indicating whether modified data fields should
 be reflowed, cascading range overflow. Setting to \code{FALSE} permits
 invalid dates, but saves on compute. Generally, it should only be disabled

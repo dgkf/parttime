@@ -20,7 +20,7 @@ possibly or definitely true provided any uncertainty represented in the
 "Possibly" generic for resolving uncertainty
 }
 \seealso{
-Other uncert-resolvers:
-\code{\link[=definitely]{definitely()}}
+Other uncert-resolvers: 
+\code{\link{definitely}()}
 }
 \concept{uncert-resolvers}

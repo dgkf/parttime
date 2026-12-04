@@ -148,43 +148,31 @@ exportMethods("month<-")
 exportMethods("second<-")
 exportMethods("year<-")
 exportMethods(as.interval)
-importFrom(crayon,
-  col_align,
-  col_nchar,
-  col_substring
-)
-importFrom(lubridate,
-  as.interval,
-  days_in_month,
-  leap_year
-)
-importFrom(methods,
-  setClass,
-  setMethod,
-  signature
-)
-importFrom(pillar,
-  pillar_shaft,
-  style_na,
-  style_subtle,
-  type_sum
-)
-importFrom(utils,
-  head,
-  packageName,
-  tail
-)
-importFrom(vctrs,
-  obj_print_data,
-  obj_print_footer,
-  obj_print_header,
-  stop_incompatible_cast,
-  vec_cast,
-  vec_cast.logical,
-  vec_ptype_abbr,
-  vec_ptype_full,
-  vec_recycle
-)
+importFrom(crayon,col_align)
+importFrom(crayon,col_nchar)
+importFrom(crayon,col_substring)
+importFrom(lubridate,as.interval)
+importFrom(lubridate,days_in_month)
+importFrom(lubridate,leap_year)
+importFrom(methods,setClass)
+importFrom(methods,setMethod)
+importFrom(methods,signature)
+importFrom(pillar,pillar_shaft)
+importFrom(pillar,style_na)
+importFrom(pillar,style_subtle)
+importFrom(pillar,type_sum)
+importFrom(utils,head)
+importFrom(utils,packageName)
+importFrom(utils,tail)
+importFrom(vctrs,obj_print_data)
+importFrom(vctrs,obj_print_footer)
+importFrom(vctrs,obj_print_header)
+importFrom(vctrs,stop_incompatible_cast)
+importFrom(vctrs,vec_cast)
+importFrom(vctrs,vec_cast.logical)
+importFrom(vctrs,vec_ptype_abbr)
+importFrom(vctrs,vec_ptype_full)
+importFrom(vctrs,vec_recycle)
 importMethodsFrom(lubridate,"day<-")
 importMethodsFrom(lubridate,"hour<-")
 importMethodsFrom(lubridate,"minute<-")
