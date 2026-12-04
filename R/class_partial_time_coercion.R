@@ -215,6 +215,13 @@ as.character.partial_time <- function(x, ...) {
   nna <- !is.na(x)
   out <- rep_len(NA_character_, length(x))
 
+  # The offset is written as a sign and the magnitude in hours and minutes,
+  # because `%/%` and `%%` round towards minus infinity: -5.5 gives -6 and 0.5.
+  # The sign is read after rounding to whole minutes, so an offset that prints
+  # as zero takes `+` whichever side of zero it is on.
+  tzsign <- ifelse(round(x[nna, "tzhour"] * 60) < 0, "-", "+")
+  tzmin <- round(abs(x[nna, "tzhour"]) * 60)
+
   out[nna] <- paste0(
     ifelse(is.na(x[nna, "year"]), "", sprintf("%04d", x[nna, "year"])),
     ifelse(is.na(x[nna, "month"]), "", sprintf("-%02d", x[nna, "month"])),
@@ -223,8 +230,8 @@ as.character.partial_time <- function(x, ...) {
     ifelse(is.na(x[nna, "min"]), "", sprintf(":%02d", x[nna, "min"])),
     ifelse(is.na(x[nna, "sec"]), "", sprintf(":%02d", x[nna, "sec"] %/% 1)),
     ifelse(is.na(x[nna, "sec"]), "", substring(sprintf("%.03f", x[nna, "sec"] %% 1), 2)),
-    ifelse(is.na(x[nna, "tzhour"]), "", sprintf(" %02d", x[nna, "tzhour"] %/% 1)),
-    ifelse(is.na(x[nna, "tzhour"]), "", sprintf("%02d", abs(x[nna, "tzhour"] %% 1 * 60)))
+    ifelse(is.na(x[nna, "tzhour"]), "", sprintf(" %s%02.f", tzsign, tzmin %/% 60)),
+    ifelse(is.na(x[nna, "tzhour"]), "", sprintf("%02.f", tzmin %% 60))
   )
 
   out
