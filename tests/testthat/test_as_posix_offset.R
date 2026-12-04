@@ -37,7 +37,9 @@ test_that("as.POSIXct() converts a vector mixing offsets and missing values", {
   )
 })
 
-test_that("a missing offset is read as UTC", {
+test_that("a value with no offset has no instant", {
+  # `parttime.assume_tz_offset = NA` asks that no offset be assumed, so the
+  # value that states none is not placed on the UTC clock either.
   withr::local_options(parttime.assume_tz_offset = NA)
   x <- as.parttime(c(
     "2024-03-10T08:00:00", "2024-03-10T08:00:00-04:00",
@@ -46,8 +48,16 @@ test_that("a missing offset is read as UTC", {
   expect_equal(unname(is.na(x[, "tzhour"])), c(TRUE, FALSE, FALSE, FALSE))
   expect_equal(
     in_utc(as.POSIXct(x)),
-    c("2024-03-10 08:00:00", "2024-03-10 12:00:00", "2024-03-10 02:30:00",
-      "2024-03-10 08:00:00")
+    c(NA, "2024-03-10 12:00:00", "2024-03-10 02:30:00", "2024-03-10 08:00:00")
+  )
+  expect_equal(
+    in_utc(as.POSIXlt(x)),
+    c(NA, "2024-03-10 12:00:00", "2024-03-10 02:30:00", "2024-03-10 08:00:00")
+  )
+  expect_equal(as.Date(x), as.Date(c(NA, rep("2024-03-10", 3))))
+  expect_identical(
+    as.double(x),
+    1710028800 + c(NA, 12 * 3600, 2.5 * 3600, 8 * 3600)
   )
 })
 

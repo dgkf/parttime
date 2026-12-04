@@ -191,14 +191,12 @@ coerce_partial_time_to_POSIXlt <- function(x, tz = "GMT", ..., warn = TRUE) {
   if (warn) warn_partial(x)
   # `%z` reads a sign, then the hours and minutes as magnitudes.  The offset is
   # split after its sign is set aside because `%/%` and `%%` round towards
-  # minus infinity: -5.5 gives -6 and 0.5, which would read as -06:30.  A
-  # missing offset is read as UTC, as a missing time of day is read as
-  # midnight.
+  # minus infinity: -5.5 gives -6 and 0.5, which would read as -06:30.
   #
   # The seconds are written whole and fraction together.  Formatted apart, the
-  # whole part rounds on its own: 0.7 became "01" beside its ".700".
+  # whole part rounds on its own: 0.7 gives "01" beside its ".700".
   tzmin <- round(x[, "tzhour"] * 60) %|NA|% 0
-  strptime(
+  out <- strptime(
     sprintf(
       "%04.f-%02.f-%02.fT%02.f:%02.f:%06.3f%s%02.f%02.f",
       x[, "year"] %|NA|% 0,
@@ -215,6 +213,11 @@ coerce_partial_time_to_POSIXlt <- function(x, tz = "GMT", ..., warn = TRUE) {
     tz = tz, # sets origin for tz offset - assumes "GMT" as per iso8601
     ...
   )
+
+  # A value with no offset names no instant.  Parsing leaves the offset missing
+  # when `parttime.assume_tz_offset` is `NA`, which asks that none be assumed.
+  out[is.na(x[, "tzhour"])] <- NA
+  out
 }
 
 
