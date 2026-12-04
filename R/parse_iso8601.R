@@ -15,7 +15,8 @@ re_iso8601 <- paste0(
     "|",
       "(?<yearday>00[1-9]|0[1-9]\\d|[12]\\d{2}|3(?:[0-5]\\d|6[1-6]))",
     ")",
-    "(?<time>[T\\s]",
+    # a `T` announces a time, so one must follow it
+    "(?<time>(?:T(?=\\d)|\\s)",
       "(?:",
         "(?:",
           "(?<hour>[01]\\d|2[0-3])",
@@ -59,6 +60,16 @@ re_iso8601 <- paste0(
 #'   would be loss when coercing to a \code{parttime} matrix.
 #' @param ... Additional arguments unused
 #'
+#' @details
+#' A value that names no real date-time is not parsed: its row is `NA`
+#' throughout, as for text that does not fit the format, so [as.parttime()]
+#' reports it through `on.na`.  That covers a day past the end of its month
+#' (`"2015-02-30"`, or `"2015-02-29"` and `"2015-366"` in a year that is not a
+#' leap year), a UTC offset outside -12:00 to +14:00, an hour of 24 and a `T`
+#' with no time after it.  A component that is unknown allows whatever it
+#' could be: `"--02-29"` is kept because the year may be a leap year, and
+#' `"2015---31"` because the month may have 31 days.
+#'
 #' @return A matrix of capture fields discovered while parsing ISO8601-style
 #'   datetimes.
 #'
@@ -84,12 +95,17 @@ parse_iso8601_datetime <- function(x, warn = TRUE, ...) {
   i <- is_iso8601_yearday(x)
   x[i, c("month", "day")] <- recalc_md_from_yearday(x[i, , drop = FALSE])
 
+  # a yearday its year does not have, day 366 of a common year, gives no month
+  no_yearday <- i & is.na(x[, "month"])
+
   # add sec, secfrac when frac (minfrac) is available
   i <- is_iso8601_minfrac(x)
   x[i, "sec"] <- recalc_sec_from_minfrac(x[i, , drop = FALSE])
 
   # collapse tzmin component into tzhour
   x[, "tzhour"] <- x[, "tzhour"] + (x[, "tzmin"] %|NA|% 0) / 60
+
+  x[no_yearday | is_impossible_datetime(x), ] <- NA
 
   # drop iso8601-specific columns
   x[, datetime_parts, drop = FALSE]

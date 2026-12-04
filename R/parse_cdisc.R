@@ -20,9 +20,9 @@ re_cdisc_datetime <- paste0(
           "(?:",
             "(?<colon>:)",
             "(?<min>[0-5]\\d|-)",
-          ")?|24\\:?00",
+          ")?",
         ")",
-      ")?",
+      ")",
       "(?:\\g{colon}",
         "(?<sec>",
           "[0-5]\\d",
@@ -60,6 +60,7 @@ parse_cdisc_datetime <- function(x, warn = TRUE, ...) {
   m <- parse_to_parttime_matrix(x, regex = re_cdisc_datetime)
   m[m == "-"] <- ""
   m <- clean_parsed_parttime_matrix(m)
+  m[is_impossible_datetime(m), ] <- NA
 
   first_na <- apply(is.na(m), 1L, Position, f = identity)
   last_val <- apply(!is.na(m), 1L, Position, f = identity)
