@@ -8,7 +8,9 @@
 #'
 #' @export
 is.na.timespan <- function(x, ...) {
-  cols <- head(dimnames(vctrs::field(x, "tmspn_arr"))[[2L]], -1L)
+  # As for a partial_time, the UTC offset says how to read a time and is filled
+  # from `parttime.assume_tz_offset`, so it does not make a bound present.
+  cols <- setdiff(dimnames(vctrs::field(x, "tmspn_arr"))[[2L]], c("tzhour", "inclusive"))
   unname(apply(is.na(vctrs::field(x, "tmspn_arr")[, cols, , drop = FALSE]), 1, all))
 }
 

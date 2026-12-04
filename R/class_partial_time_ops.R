@@ -159,7 +159,10 @@ Ops.partial_time <- function(e1, e2) {
     NULL
   )
 
-  if (!is.null(f)) return(f(.Generic, e1, e2))
+  if (!is.null(f)) {
+    return(missing_parttime_logical(f(.Generic, e1, e2), is.na(e1) | is.na(e2)))
+  }
+
   do.call(.Generic, list(as.timespan(e1), as.timespan(e2)))
 }
 
@@ -189,5 +192,11 @@ Ops.timespan <- function(e1, e2) {
   if (is.null(f))
     warning(sprintf("'%s' not defined for \"timespan\" objects", .Generic))
 
-  f(.Generic, complete_timespan(e1), complete_timespan(e2))
+  # Missingness is read before the bounds are completed, which fills every
+  # component and leaves nothing to tell a missing value by.
+  na <- is.na(e1) | is.na(e2)
+  missing_parttime_logical(
+    f(.Generic, complete_timespan(e1), complete_timespan(e2)),
+    na
+  )
 }

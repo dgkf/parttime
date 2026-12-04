@@ -14,6 +14,25 @@ parttime_logical <- function(x) {
 
 
 
+#' Leave a comparison with a missing value unanswered
+#'
+#' A missing value has no components to compare, so the comparison is `NA` at
+#' every resolution.  `definitely()` and `possibly()` resolve an uncertain
+#' comparison and leave one that is `NA` throughout as `NA`.
+#'
+#' @param x a partial_time_logical
+#' @param na a logical vector, `TRUE` where either value compared was missing
+#'
+#' @return `x`, with the comparisons flagged by `na` set to `NA`
+#' @noRd
+missing_parttime_logical <- function(x, na) {
+  lgl <- attr(x, "pttm_lgl")
+  lgl[na, ] <- NA
+  parttime_logical(lgl)
+}
+
+
+
 validate_res <- function(x, res) {
   if (is.character(res))
     res <- match(res, colnames(attr(x, "pttm_lgl")))
