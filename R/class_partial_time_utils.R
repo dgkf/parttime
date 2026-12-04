@@ -35,6 +35,8 @@ time_mid <- function() {
   as.parttime("0000-06-15T12:30:30.000")
 }
 
+# The last whole second.  A fraction here would be written into every value
+# imputed to its maximum, as precision that nothing recorded.
 time_max <- function() {
-  as.parttime("9999-12-31T23:59:59.999")
+  as.parttime("9999-12-31T23:59:59")
 }
