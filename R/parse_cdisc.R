@@ -61,8 +61,12 @@ re_cdisc_datetime <- paste0(
 parse_cdisc_datetime <- function(x, warn = TRUE, ...) {
   m <- parse_to_parttime_matrix(x, regex = re_cdisc_datetime)
   m[m == "-"] <- ""
-  m <- clean_parsed_parttime_matrix(m)
+
+  # judged before the assumed offset is filled in, so that the check reads the
+  # text and not `parttime.assume_tz_offset`
+  m <- complete_parsed_parttime_matrix(m)
   m[is_impossible_datetime(m), ] <- NA
+  m <- clean_parsed_parttime_matrix(m)
 
   first_na <- apply(is.na(m), 1L, Position, f = identity)
   last_val <- apply(!is.na(m), 1L, Position, f = identity)
