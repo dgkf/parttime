@@ -226,6 +226,17 @@ definitely(parttime(2019) == parttime(2019), by = "year")
 ## [1] FALSE
 ```
 
+A comparison with a missing value is not uncertain but missing: it is
+`NA`, and `possibly` and `definitely` both leave it `NA`.
+
+``` r
+possibly(parttime(NA) < parttime(2019))
+## [1] NA
+
+definitely(parttime(NA) < parttime(2019))
+## [1] NA
+```
+
 ## Timespans
 
 Cast a partial time’s missingness to a range of possible values
