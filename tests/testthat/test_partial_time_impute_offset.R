@@ -92,3 +92,21 @@ test_that("imputing the date handles missing, mixed and empty input", {
 
   expect_equal(length(impute_date_min(as.parttime(character(0)))), 0L)
 })
+
+test_that("a value left with no date and no time carries no offset", {
+  for (opt in list(0, NA)) {
+    withr::local_options(parttime.assume_tz_offset = opt)
+
+    # Only an offset is recorded, beside April 2015 at the same offset.  The
+    # offset stands on a result exactly when a date or time component does.
+    out <- impute_date_min(parttime(year = c(NA, 2015), month = c(NA, 4), tzhour = 2))
+    empty <- is.na(pttm_fields(out, "year")) & is.na(pttm_fields(out, "month")) &
+      is.na(pttm_fields(out, "day")) & is.na(pttm_fields(out, "hour")) &
+      is.na(pttm_fields(out, "min")) & is.na(pttm_fields(out, "sec"))
+
+    expect_equal(is.na(pttm_fields(out, "tzhour")), empty)
+    expect_equal(is.na(out), empty)
+    expect_equal(empty[2], FALSE)
+    expect_equal(pttm_fields(out, "tzhour")[2], 2)
+  }
+})
