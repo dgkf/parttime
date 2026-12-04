@@ -82,3 +82,32 @@ test_that("a value with no day still has no instant", {
     rep(NA_character_, 3)
   )
 })
+
+test_that("a fractional second stays in its own second", {
+  x <- as.parttime(c(
+    "2024-03-10T08:00:00.250-04:00", "2024-03-10T08:00:00.700-04:00",
+    "2024-03-10T08:00:59.700+05:30", "2024-03-10T08:00:00.500Z",
+    "2024-03-10T23:59:59.900-03:30"
+  ))
+  expect_equal(
+    in_utc(as.POSIXct(x)),
+    c("2024-03-10 12:00:00", "2024-03-10 12:00:00", "2024-03-10 02:30:59",
+      "2024-03-10 08:00:00", "2024-03-11 03:29:59")
+  )
+  # Seconds after 2024-03-10T00:00:00Z, so that the tolerance is far below a
+  # second rather than relative to the 1.7e9 of the epoch.
+  expect_equal(
+    as.double(x) - 1710028800,
+    c(43200.25, 43200.7, 9059.7, 28800.5, 86400 + 12599.9),
+    tolerance = 1e-9
+  )
+})
+
+test_that("a second is rounded to the millisecond as a whole", {
+  x <- as.parttime(c("2024-03-10T08:00:59.9996Z", "2024-03-10T08:00:59.9994Z"))
+  expect_equal(
+    as.double(x) - 1710028800,
+    c(8 * 3600 + 60, 8 * 3600 + 59.999),
+    tolerance = 1e-9
+  )
+})
