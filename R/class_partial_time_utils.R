@@ -4,24 +4,37 @@ minimally_increment <- function(x) {
 
 
 minimally_increment.partial_time <- function(x) {
-  x_mat <- vctrs::field(x, "pttm_mat")
-
-  # increment last available time field
-  col_tz <- colnames(x_mat) == "tzhour"
-  last_indx <- which(col(x_mat) == apply(x_mat, 1, Position, f = is.na) - 1)
-  x_mat[, !col_tz][last_indx] <- x_mat[, !col_tz][last_indx] + 1
-
-  vctrs::field(x, "pttm_mat") <- reflow_fields(x_mat)
+  vctrs::field(x, "pttm_mat") <- minimally_increment(vctrs::field(x, "pttm_mat"))
   x
 }
 
 
+# The end of the times a row can denote.  The last known field is the one that
+# steps on, and an unknown field to its left is at its latest when it does: the
+# 13th of an unknown month of 2015 ends as 14 December begins.  A row known to
+# the second is not stepped; once the unknown fields to its left are filled it
+# names its own latest time.  A row with no known field is left as it is.
 minimally_increment.matrix <- function(x_mat) {
-  # increment last available time field
   col_inc <- colnames(x_mat) %in% "inclusive"
   col_tz <- colnames(x_mat) == "tzhour"
-  last_indx <- which(col(x_mat) == apply(x_mat, 1, Position, f = is.na) - 1)
-  x_mat[, !col_tz & !col_inc][last_indx] <- x_mat[, !col_tz & !col_inc][last_indx] + 1
+  dt <- x_mat[, !col_tz & !col_inc, drop = FALSE]
+
+  # fill unknown fields to the left of the last known field with their latest
+  last <- apply(dt, 1, Position, f = Negate(is.na), right = TRUE)
+  gap <- which(is.na(dt) & col(dt) < last)
+  if (length(gap)) {
+    latest <- vctrs::field(time_max(), "pttm_mat")[1, colnames(dt)]
+    day_gap <- which(is.na(dt[, "day"]) & .i(dt, 2, "day") < last)
+    dt[gap] <- latest[col(dt)[gap]]
+    dt[day_gap, "day"] <- month_days(dt)[day_gap]
+  }
+
+  # increment last available time field
+  step <- which(last < ncol(dt))
+  last_indx <- cbind(step, last[step])
+  dt[last_indx] <- dt[last_indx] + 1
+
+  x_mat[, !col_tz & !col_inc] <- dt
   x_mat[, !col_inc] <- reflow_fields(x_mat[, !col_inc, drop = FALSE])
   x_mat
 }
