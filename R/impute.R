@@ -138,6 +138,7 @@ impute_time.partial_time <- function(x, time, tz = "GMT", ..., res = NULL) {
   # fill in imputed fields, retaining entirely NA values
   x_na <- is.na(x)
   i_na <- is.na(vctrs::field(x, "pttm_mat"))
+  tzhour <- vctrs::field(x, "pttm_mat")[, "tzhour"]
   vctrs::field(x, "pttm_mat")[i_na] <- vctrs::field(impute_pttm, "pttm_mat")[i_na]
   x[x_na] <- NA
 
@@ -146,6 +147,14 @@ impute_time.partial_time <- function(x, time, tz = "GMT", ..., res = NULL) {
 
   # propagate uncertainty back into imputed fields where necessary
   x <- propagate_na(x)
+
+  # An offset the value recorded says how to read its clock; it is not a finer
+  # component of the time, so it stays when a component before it is unknown.
+  # A value left with no date and no time has no clock for it to read.
+  mat <- vctrs::field(x, "pttm_mat")
+  datetime <- setdiff(colnames(mat), "tzhour")
+  kept <- !is.na(tzhour) & rowSums(!is.na(mat[, datetime, drop = FALSE])) > 0
+  vctrs::field(x, "pttm_mat")[kept, "tzhour"] <- tzhour[kept]
 
   x
 }
