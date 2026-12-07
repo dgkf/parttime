@@ -120,3 +120,44 @@ test_that("the text of a year before 0000 reads back as the same value", {
     unname(as.matrix(x))
   )
 })
+
+test_that("format(), print() and as.character() agree on year -44 and on 59.9996 seconds", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  cases <- rbind(
+    data.frame(
+      year = 2019, sec = 59.9996, tzhour = 0,
+      shown = "2019-03-15 10:30:59.999", written = "2019-03-15T10:30:59.9996"
+    ),
+    data.frame(
+      year = -44, sec = 15, tzhour = 0,
+      shown = "-0044-03-15 10:30:15", written = "-0044-03-15T10:30:15"
+    ),
+    data.frame(
+      year = -44, sec = 59.9996, tzhour = 5.5,
+      shown = "-0044-03-15 10:30:59.999+05:30", written = "-0044-03-15T10:30:59.9996+05:30"
+    )
+  )
+  x <- parttime(cases$year, 3, 15, 10, 30, cases$sec, tzhour = cases$tzhour)
+
+  # format() and print() truncate to the millisecond; as.character() keeps the
+  # whole fraction, so its text reads back as the value
+  expect_identical(plain_format(x), cases$shown)
+  printed <- crayon::strip_style(utils::capture.output(print(x)))
+  for (i in seq_len(nrow(cases))) {
+    expect_identical(plain_format(x[i]), cases$shown[i])
+    expect_identical(sum(grepl(paste0("\"", cases$shown[i], "\""), printed, fixed = TRUE)), 1L)
+  }
+  expect_identical(as.character(x), cases$written)
+  expect_identical(
+    unname(as.matrix(as.parttime(as.character(x)))),
+    unname(as.matrix(x))
+  )
+
+  # the date alone, and the timespan of each
+  expect_identical(plain_format(parttime(-44, 3, 15)), "-0044-03-15")
+  expect_identical(as.character(parttime(-44, 3, 15)), "-0044-03-15")
+  expect_identical(
+    crayon::strip_style(format(as.timespan(parttime(-44, 3, 15)))),
+    "[-0044-03-15 \u2014 -0044-03-16)"
+  )
+})

@@ -35,6 +35,8 @@ round_trip_values <- rbind(
   data.frame(datetime = "2019-03-04T10:30:15", offset = "+14:00", parser = "iso8601"),
   data.frame(datetime = "2019-03-04T10:30:15", offset = "-12:00", parser = "iso8601"),
   data.frame(datetime = "2019-03-04T10:30:15.25", offset = "-09:30", parser = "iso8601"),
+  # a year before 0000 with seconds that would round up to 60, at an offset
+  data.frame(datetime = "-0044-03-15T10:30:59.9996", offset = "+05:30", parser = "iso8601"),
   # an offset with minutes after an hour alone
   data.frame(datetime = "2019-03-04T10", offset = "+05:30", parser = "iso8601"),
   data.frame(datetime = "2019-03-04T10", offset = "-04:00", parser = "iso8601"),
