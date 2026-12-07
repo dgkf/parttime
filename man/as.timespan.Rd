@@ -27,9 +27,11 @@ Cast an object to a timespan
 \details{
 Text is read by \code{format}. A \code{partial_time} becomes the span of the times it
 can denote: \code{"2019"} runs from the start of 2019 to the start of 2020. A
-missing value, of any type, becomes a missing timespan, and a \code{timespan} is
-returned as it is. A numeric array is taken as the internal representation
-that \code{\link[=timespan]{timespan()}} describes. Any other value is an error.
+\code{Date} or a date-time (\code{POSIXct}, \code{POSIXlt}) is cast as \code{\link[=as.parttime]{as.parttime()}}
+casts it and then treated the same way, so a \code{Date} is the whole of its day.
+A missing value, of any type, becomes a missing timespan, and a \code{timespan}
+is returned as it is. A numeric array is taken as the internal
+representation that \code{\link[=timespan]{timespan()}} describes. Any other value is an error.
 }
 \examples{
 as.timespan(c("2019", "2019-03-04", NA))
