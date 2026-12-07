@@ -29,7 +29,6 @@ Description:
     conveniently.
 License: MIT + file LICENSE
 Encoding: UTF-8
-LazyData: true
 BugReports: https://github.com/dgkf/parttime/issues
 URL: https://dgkf.github.io/parttime/, https://github.com/dgkf/parttime
 Depends:
