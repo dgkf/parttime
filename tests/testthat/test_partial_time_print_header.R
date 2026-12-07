@@ -104,3 +104,37 @@ test_that("print() writes the header above the values", {
     )
   )
 })
+
+test_that("print() stops at max.print and says how many values it left out", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  x <- as.parttime(c("2019", "2020", "2021", "2022"))
+  footer <- "[ reached getOption(\"max.print\") -- omitted %d entries ]"
+  printed <- function(code) trimws(crayon::strip_style(capture.output(code)))
+  withr::with_options(list(max.print = 2), {
+    # the header describes the whole vector
+    expect_identical(
+      printed(print(x)),
+      c("<partial_time<YMDhmsZ>[4]>", "[1] \"2019\" \"2020\"", sprintf(footer, 2L))
+    )
+    # the footer ends its line, so what is printed next starts a new one
+    expect_identical(
+      printed({
+        print(x)
+        cat("next\n")
+      })[4],
+      "next"
+    )
+    # nothing is left out of a vector within the limit
+    expect_identical(
+      printed(print(x[1:2])),
+      c("<partial_time<YMDhmsZ>[2]>", "[1] \"2019\" \"2020\"")
+    )
+    expect_identical(printed(print(x[0])), "<partial_time[0]>")
+  })
+  withr::with_options(list(max.print = 1), {
+    expect_identical(
+      printed(print(x)),
+      c("<partial_time<YMDhmsZ>[4]>", "[1] \"2019\"", sprintf(footer, 3L))
+    )
+  })
+})

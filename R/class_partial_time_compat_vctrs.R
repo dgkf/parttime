@@ -101,8 +101,15 @@ obj_print_header.partial_time <- function(x, ...) {
 #' @exportS3Method vctrs::obj_print_data partial_time
 obj_print_data.partial_time <- function(x, ...) {
   if (!length(x)) return(invisible(x))
-  cat(format_vector(format(x, ...)), "\n")
+  cat(format_vector(format(printed_elements(x), ...)), "\n")
   invisible(x)
+}
+
+
+
+# The elements that `max.print` lets print; the footer counts the others.
+printed_elements <- function(x) {
+  x[seq_len(min(length(x), getOption("max.print")))]
 }
 
 
@@ -120,7 +127,7 @@ obj_print_data.partial_time <- function(x, ...) {
 obj_print_footer.partial_time <- function(x, ...) {
   l <- length(x) - getOption("max.print")
   if (l > 0) {
-    cat(sprintf('[ reached getOption("max.print") -- omitted %.f entries ]', l))
+    cat(sprintf('[ reached getOption("max.print") -- omitted %.f entries ]\n', l))
   }
 
   invisible(x)

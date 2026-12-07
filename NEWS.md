@@ -79,6 +79,9 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
 * A `partial_time` cannot be cast to a logical: `vctrs::vec_cast(x, logical())`
   and `as.logical(x)` are errors.  They returned `is.na(x)`, so a partial time
   given where `TRUE` or `FALSE` was wanted was taken as `FALSE`.
+* Printing a `partial_time` or a `timespan` vector longer than
+  `getOption("max.print")` stops at that many elements.  It printed every
+  element and then said that some had been left out.
 
 # parttime 0.1.2
 

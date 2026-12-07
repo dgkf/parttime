@@ -97,3 +97,33 @@ test_that("print() writes the type and length above the timespans", {
     )
   )
 })
+
+test_that("print() stops at max.print and says how many timespans it left out", {
+  x <- as.timespan(c("2019", "2020", "2021", "2022"))
+  footer <- "[ reached getOption(\"max.print\") -- omitted %d entries ]"
+  withr::with_options(list(max.print = 2), {
+    expect_identical(
+      printed(print(x)),
+      c("<timespan[4]>", "[1] [2019 \u2014 2020) [2020 \u2014 2021) ", sprintf(footer, 2L))
+    )
+    # the footer ends its line, so what is printed next starts a new one
+    expect_identical(
+      printed({
+        print(x)
+        cat("next\n")
+      })[4],
+      "next"
+    )
+    # nothing is left out of a vector within the limit
+    expect_identical(
+      printed(print(x[1:2])),
+      c("<timespan[2]>", "[1] [2019 \u2014 2020) [2020 \u2014 2021) ")
+    )
+  })
+  withr::with_options(list(max.print = 1), {
+    expect_identical(
+      printed(print(x)),
+      c("<timespan[4]>", "[1] [2019 \u2014 2020) ", sprintf(footer, 3L))
+    )
+  })
+})
