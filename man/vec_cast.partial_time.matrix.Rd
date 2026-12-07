@@ -4,7 +4,7 @@
 \alias{vec_cast.partial_time.matrix}
 \title{Cast a matrix to a partial time}
 \usage{
-\method{vec_cast}{partial_time.matrix}(x, to, ...)
+\method{vec_cast}{partial_time.matrix}(x, to, ..., on.na = "warning")
 }
 \arguments{
 \item{x}{Vectors to cast.}
@@ -14,10 +14,31 @@
 \item{...}{For \code{vec_cast_common()}, vectors to cast. For
 \code{vec_cast()}, \code{vec_cast_default()}, and \code{vec_restore()}, these
 dots are only for future extensions and should be empty.}
+
+\item{on.na}{a \code{function} used to signal a condition for new \code{NA} values
+introduced by coercion, a \code{character} value among \code{"error"}, \code{"warning"} or
+\code{"suppress"} (for silencing messages) or \code{NULL} equivalent to \code{"suppress"}.}
 }
 \value{
 A \code{partial_time} vector
 }
 \description{
-Cast a matrix to a partial time
+The matrix has one row for each value and one column for each field:
+\code{year}, \code{month}, \code{day}, \code{hour}, \code{min}, \code{sec} and \code{tzhour} (the UTC offset in
+hours).  The columns are found by name, so they may be in any order.  A
+matrix that is not numeric, that lacks a field, names one twice or has any
+other column is an error.
+}
+\details{
+A row that names no real date-time is made \code{NA} throughout and reported
+through \code{on.na}, as text that names none is; see the Details of
+\code{\link[=parttime]{parttime()}} for what is refused.
+}
+\examples{
+fields <- cbind(
+  year = c(2019, 2020), month = c(3, NA), day = c(4, NA),
+  hour = NA, min = NA, sec = NA, tzhour = 0
+)
+as.parttime(fields)
+
 }

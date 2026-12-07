@@ -45,8 +45,32 @@ and a column for each datetime field.
 
 To inspect the internal representation of a \code{partial_time} class vector, you
 can use \verb{vctrs::field(<pttm>, "pttm_mat")}.
+
+A value that names no real date-time is made \code{NA}, with a warning that says
+why, as \code{\link[=as.parttime]{as.parttime()}} does for text that names none.  That is a value
+with:
+\itemize{
+\item a month outside 1 to 12, a day outside 1 to 31, an hour outside 0 to 23, a
+minute outside 0 to 59, or seconds outside 0 to under 60;
+\item a day past the end of its month, such as 30 February, or 29 February in a
+year that is not a leap year.  An unknown month allows 31 days, and
+February of an unknown year allows 29;
+\item a year, month, day, hour or minute that is not a whole number.  Only the
+seconds hold a fraction;
+\item a UTC offset outside -12:00 to +14:00, unless it is the assumed offset;
+\item a field that is infinite or \code{NaN}.
+}
+
+The same check is made however a partial time is created: by \code{parttime()},
+by \code{\link[=as.parttime]{as.parttime()}} from text in any \code{format}, from a matrix, from a \code{Date}
+or from a date-time.  Assigning to a field of an existing vector is not
+checked in this way: \code{x[, "month"] <- 13} carries over into the next year.
 }
 \examples{
 parttime(2019)
+parttime(2019, 3, 4, 10, 30, 15.5, tzhour = 5.5)
+
+# one value for each element; `NA` is a field that is not known
+parttime(year = c(2019, 2020), month = c(3, NA))
 
 }
