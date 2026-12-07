@@ -75,10 +75,6 @@ Give them \code{partial_time} arguments: convert anything else with
 \itemize{
 \item The first argument must be a \code{partial_time}.  With text first, as in
 \code{pmax("2020", x)}, base R returns a list and gives no warning.
-\item A \code{Date} or a \code{POSIXct} among the arguments stops with the error
-"'list' object cannot be coerced to type 'double'", because \code{<} is not
-defined between one of those and a \code{partial_time}.
-\code{pmax(x, as.parttime(d))} works.
 }
 
 Where \code{<} cannot say which of two values is the earlier, the value of the
