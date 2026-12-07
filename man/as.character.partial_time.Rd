@@ -47,12 +47,8 @@ and never as another value.  The values written in such a form are:
 month 2019-03 or the date 2019-03-04 at +05:30 when UTC is assumed, which
 are written \code{"2019+05:30"}, \code{"2019-03+05:30"} and \code{"2019-03-04+05:30"}.
 ISO 8601 has an offset only after a time;
-\item a value whose time stops at the hour and that has an offset to write,
-\code{"2019-03-04T10+05:30"}.  The default parser reads an offset with minutes
-only after a time with minutes;
-\item a value with a field unknown before a known one that also has an offset to
-write, \code{"2003---15T10:30+05:30"}, or a negative year, \code{"-0044---15"}.  The
-CDISC parser reads neither an offset nor a signed year;
+\item a value with a field unknown before a known one and a negative year,
+\code{"-0044---15"}.  The CDISC parser does not read a signed year;
 \item a year of more than four digits, such as the year 10000 that ends the
 timespan of the year 9999;
 \item an offset outside -12:00 to +14:00, which a value cast from a \code{POSIXct} in
