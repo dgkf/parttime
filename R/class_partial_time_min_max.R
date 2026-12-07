@@ -56,6 +56,31 @@ min_max_row <- function(f, fields, na.rm = FALSE) {
 #' compared as written.  [xtfrm.partial_time()] describes the key, which
 #' `sort()` and `order()` use too.
 #'
+#' The result is always one of the values given, never a mixture of fields
+#' from several.  Of no values, or of only missing values with `na.rm = TRUE`,
+#' it is a missing value, with a warning.
+#'
+#' @section Partial values:
+#' An unknown field is treated as `NA` is in `max(c(1, NA))`.  The fields are
+#' compared in turn from the year down, each among the values that are still
+#' level on the fields before it.
+#'
+#' * With `na.rm = FALSE`, when any of the values still level has the field
+#'   unknown, those values stay and the others are set aside: what is unknown
+#'   could be anything, so a value that says more cannot be preferred to it.
+#'   Both `max()` and `min()` of `"2019"` and `"2019-02"` are therefore
+#'   `"2019"`.  The result is the value that says least among those that share
+#'   the greatest (for `min()`, the least) leading fields.  A wholly missing
+#'   value has every field unknown, so the result is missing when there is one.
+#' * With `na.rm = TRUE`, an unknown field is set aside instead: the values
+#'   that have the field are compared and the others are dropped, so `max()`
+#'   of `"2019"` and `"2019-02"` is `"2019-02"`.  Wholly missing values are
+#'   dropped first.  Unless `na.warn = FALSE`, a warning names the fields that
+#'   are unknown in every value, which stay unknown in the result.
+#'
+#' A field unknown in every value still level decides nothing, and the next
+#' field is compared.
+#'
 #' @section Elementwise extremes:
 #' parttime has no `pmax()` or `pmin()` of its own.  [base::pmax()] and
 #' [base::pmin()] work on a `partial_time` through `<`, [is.na()] and
@@ -69,15 +94,31 @@ min_max_row <- function(f, fields, na.rm = FALSE) {
 #' with unknown offsets that are about a day apart or less.  Their `na.rm`
 #' concerns wholly missing values only, not unknown fields.
 #'
-#' @param ... partial_time objects
-#' @param na.rm whether \code{NA} should be removed when calculating max
-#' @param na.warn whether to raise a warning for \code{NA}
+#' @param ... `partial_time` vectors, or values [as.parttime()] converts.  They
+#'   are combined into one vector.
+#' @param na.rm whether missing values and unknown fields are set aside.  See
+#'   "Partial values".
+#' @param na.warn whether to warn, when `na.rm` is `TRUE`, of the fields that
+#'   are unknown in every value.
 #'
-#' @return For `max()`, a `partial_time` scalar.  For `range()`, a
+#' @return For `max()`, a `partial_time` of length one.  For `range()`, a
 #'   `partial_time` of length two: the minimum, then the maximum.
 #'
 #' @examples
-#' max(parttime(c("2019", "2018", "2019-02", "2018-03")))
+#' x <- as.parttime(c("2019", "2018", "2019-02", "2018-03"))
+#'
+#' # the month of "2019" is unknown, so it may be later than February 2019
+#' max(x)
+#' # and that of "2018" may be earlier than March 2018
+#' min(x)
+#' range(x)
+#'
+#' # setting unknown fields aside
+#' max(x, na.rm = TRUE, na.warn = FALSE)
+#' min(x, na.rm = TRUE, na.warn = FALSE)
+#'
+#' # 23:00-05:00 is 04:00 in UTC on the next day
+#' max(as.parttime(c("2020-01-01T03:00Z", "2019-12-31T23:00-05:00")))
 #'
 #' @export
 max.partial_time <- function(..., na.rm = FALSE, na.warn = TRUE) {
@@ -86,16 +127,19 @@ max.partial_time <- function(..., na.rm = FALSE, na.warn = TRUE) {
 
 
 
-#' Get the minimum of aparttime vector
+#' Get the minimum of a parttime vector
 #'
 #' @inherit max.partial_time details
+#' @inheritSection max.partial_time Partial values
 #' @inheritSection max.partial_time Elementwise extremes
+#' @inheritParams max.partial_time
 #'
-#' @param ... partial_time objects
-#' @param na.rm whether \code{NA} should be removed when calculating min
-#' @param na.warn whether to raise a warning for \code{NA}
+#' @return A `partial_time` of length one.
 #'
-#' @return A `partial_time` scalar
+#' @examples
+#' x <- as.parttime(c("2019", "2018", "2019-02", "2018-03"))
+#' min(x)
+#' min(x, na.rm = TRUE, na.warn = FALSE)
 #'
 #' @export
 min.partial_time <- function(..., na.rm = FALSE, na.warn = TRUE) {

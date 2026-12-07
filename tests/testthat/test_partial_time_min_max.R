@@ -195,3 +195,46 @@ test_that("range() is min() then max()", {
   # the warning for fields unknown in every value is given once
   expect_warning(range(as.parttime(c("2019-03", "2019-04")), na.rm = TRUE), "leaving as NA")
 })
+
+test_that("an unknown field is a missing value to min() and max()", {
+  x <- as.parttime(c("2019", "2018", "2019-02", "2018-03"))
+
+  # not removed, the value that says least wins among those level so far
+  expect_identical(extreme_fields(max(x)), extreme_fields(x[1]))
+  expect_identical(extreme_fields(min(x)), extreme_fields(x[2]))
+
+  # removed, the values that have the field are compared
+  expect_identical(extreme_fields(max(x, na.rm = TRUE, na.warn = FALSE)), extreme_fields(x[3]))
+  expect_identical(extreme_fields(min(x, na.rm = TRUE, na.warn = FALSE)), extreme_fields(x[4]))
+
+  # min() and max() agree on values that differ only in how much they say
+  y <- as.parttime(c("2019-02", "2019", "2019-02-03"))
+  expect_identical(extreme_fields(max(y)), extreme_fields(y[2]))
+  expect_identical(extreme_fields(min(y)), extreme_fields(y[2]))
+  expect_identical(extreme_fields(max(y, na.rm = TRUE, na.warn = FALSE)), extreme_fields(y[3]))
+  expect_identical(extreme_fields(min(y, na.rm = TRUE, na.warn = FALSE)), extreme_fields(y[3]))
+
+  # a known field that differs decides before an unknown one is reached
+  z <- as.parttime(c("2019-05", "2020-01-01", "2018"))
+  expect_identical(extreme_fields(max(z)), extreme_fields(z[2]))
+  expect_identical(extreme_fields(min(z)), extreme_fields(z[3]))
+})
+
+is_element <- function(i, x, out) identical(extreme_fields(out), extreme_fields(x[i]))
+
+test_that("the result of min() and max() is one of the values given", {
+  x <- as.parttime(c("2019-12", "2019-03-04T05:06:07", "2019"))
+  for (na.rm in c(FALSE, TRUE)) {
+    for (out in list(max(x, na.rm = na.rm, na.warn = FALSE), min(x, na.rm = na.rm, na.warn = FALSE))) {
+      matches <- vapply(seq_along(x), is_element, logical(1), x = x, out = out)
+      expect_identical(sum(matches), 1L)
+    }
+  }
+})
+
+test_that("the example in the help of max() runs and gives a value", {
+  x <- as.parttime(c("2019", "2018", "2019-02", "2018-03"))
+  expect_silent(out <- max(x))
+  expect_identical(is.na(out), FALSE)
+  expect_identical(extreme_fields(out)[, 1:2], c(2019, NA))
+})

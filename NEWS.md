@@ -65,6 +65,9 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   returned; and `na.rm = TRUE` concerns wholly missing values only, where it
   also made the more complete value win.  See "Elementwise extremes" in
   `?max.partial_time`.
+* The help for `max()` and `min()` says what they return for partial values
+  (an unknown field is a missing value, so without `na.rm` the value that says
+  least wins among those level so far), and its example runs.
 
 # parttime 0.1.2
 
