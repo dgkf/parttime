@@ -63,8 +63,18 @@ field is compared.
 parttime has no \code{pmax()} or \code{pmin()} of its own.  \code{\link[base:pmax]{base::pmax()}} and
 \code{\link[base:pmin]{base::pmin()}} work on a \code{partial_time} through \code{<}, \code{\link[=is.na]{is.na()}} and
 assignment: they recycle and treat a missing value as they do for any
-vector, and they follow the UTC offset as \code{<} does.  The first argument must
-be a \code{partial_time}.
+vector, and they follow the UTC offset as \code{<} does.
+
+Give them \code{partial_time} arguments: convert anything else with
+\code{\link[=as.parttime]{as.parttime()}} first.
+\itemize{
+\item The first argument must be a \code{partial_time}.  With text first, as in
+\code{pmax("2020", x)}, base R returns a list and gives no warning.
+\item A \code{Date} or a \code{POSIXct} among the arguments stops with the error
+"'list' object cannot be coerced to type 'double'", because \code{<} is not
+defined between one of those and a \code{partial_time}.
+\code{pmax(x, as.parttime(d))} works.
+}
 
 Where \code{<} cannot say which of two values is the earlier, the value of the
 argument that comes first is kept, so the result can depend on the order of
