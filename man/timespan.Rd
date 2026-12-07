@@ -35,6 +35,14 @@ Internally, \code{timespan} objects are represented as a three-dimensional
 array of partial time fields, with an added column representing whether each
 time is inclusive or exclusive. You may inspect this representation using
 \verb{vctrs::field(<tmspn>, "tmspn_arr")}.
+
+A timespan whose end is before its start is an error. The two are compared
+as partial times are compared with \code{<}, so the end is before the start only
+when that holds for every time the two values can denote:
+\code{timespan("2020", "2019")} is refused, while \code{timespan("2019-06", "2019")}
+is kept, because a time in 2019 can be after one in June 2019. A timespan
+with a missing start or end is kept, as is one whose start and end are the
+same time.
 }
 \examples{
 timespan("2019", "2020")
