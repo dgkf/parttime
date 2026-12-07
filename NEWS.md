@@ -48,7 +48,9 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   written in the CDISC form (`"2003---15"`, where the month was dropped), and
   a fractional hour or minute is a clear error.  See
   `?as.character.partial_time` for the values that are written but not read
-  back.
+  back.  `format()` and `print()` share the rule for the offset, which now
+  compares an offset with the assumed one in whole minutes, so they hide an
+  offset within half a minute of the assumed one.
 * `data.frame(t = x)` and `as.data.frame(x)` hold a `partial_time` vector in
   one column, as a tibble does, where they made seven numeric columns
   (`t.year`, `t.month`, ...).  `cbind()` and `merge()` of data frames,

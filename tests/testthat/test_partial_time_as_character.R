@@ -238,6 +238,12 @@ test_that("the offset is written to the minute, and left out when it rounds to t
     c("2015-04-13T08:30:00", "2015-04-13T08:30:00", "2015-04-13T08:30:00-00:01",
       "2015-04-13T08:30:00", "2015-04-13T08:30:00+00:01")
   )
+  # `format()` hides the same offsets
+  expect_identical(
+    crayon::strip_style(format(x, quote = FALSE)),
+    c("2015-04-13 08:30:00", "2015-04-13 08:30:00", "2015-04-13 08:30:00-00:01",
+      "2015-04-13 08:30:00", "2015-04-13 08:30:00+00:01")
+  )
 })
 
 test_that("a value no parser has a form for is written in full and read back as NA", {
