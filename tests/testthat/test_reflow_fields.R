@@ -133,6 +133,13 @@ stored_fields <- function(x) {
   unname(vctrs::field(x, "pttm_mat")[, c("year", "month", "day", "hour", "min", "sec")])
 }
 
+# A partial time that holds the fields as they are given, at UTC.  parttime()
+# refuses a field outside its range or with a fraction, and reflow_fields() is
+# what brings such a field into range after arithmetic on the fields.
+unchecked_parttime <- function(year = NA, month = NA, day = NA, hour = NA, min = NA, sec = NA) {
+  new_partial_time(field_matrix_of(year, month, day, hour, min, sec, 0))
+}
+
 # the date and time fields of a parsed or constructed value, reflowed
 reflowed <- function(x) {
   unname(reflow_fields(vctrs::field(x, "pttm_mat"))[, c("year", "month", "day", "hour", "min", "sec"), drop = FALSE])
@@ -179,28 +186,28 @@ test_that("reflow_fields() carries a day by any number of days", {
   ahead <- c(60, 70, 366, 1000, 36525, 1e6, 1e7, 1e9, 0, -1, -59, -365, -1000, -1e6, -1e9)
   at <- as.POSIXlt(.Date(as.numeric(as.Date("2019-01-01")) + ahead - 1), tz = "UTC")
   expect_identical(
-    reflowed(parttime(2019, 1, ahead)),
+    reflowed(unchecked_parttime(2019, 1, ahead)),
     cbind(at$year + 1900, at$mon + 1, at$mday, NA_real_, NA_real_, NA_real_)
   )
 
   # from the end of a leap February and of a century February
-  expect_identical(reflowed(parttime(2016, 2, 60))[, 1:3], c(2016, 3, 31))
-  expect_identical(reflowed(parttime(1900, 2, 60))[, 1:3], c(1900, 4, 1))
-  expect_identical(reflowed(parttime(2000, 2, 60))[, 1:3], c(2000, 3, 31))
-  expect_identical(reflowed(parttime(0, 3, 0))[, 1:3], c(0, 2, 29))
-  expect_identical(reflowed(parttime(0, 1, 0))[, 1:3], c(-1, 12, 31))
-  expect_identical(reflowed(parttime(-1, 12, 32))[, 1:3], c(0, 1, 1))
+  expect_identical(reflowed(unchecked_parttime(2016, 2, 60))[, 1:3], c(2016, 3, 31))
+  expect_identical(reflowed(unchecked_parttime(1900, 2, 60))[, 1:3], c(1900, 4, 1))
+  expect_identical(reflowed(unchecked_parttime(2000, 2, 60))[, 1:3], c(2000, 3, 31))
+  expect_identical(reflowed(unchecked_parttime(0, 3, 0))[, 1:3], c(0, 2, 29))
+  expect_identical(reflowed(unchecked_parttime(0, 1, 0))[, 1:3], c(-1, 12, 31))
+  expect_identical(reflowed(unchecked_parttime(-1, 12, 32))[, 1:3], c(0, 1, 1))
 })
 
 test_that("reflow_fields() brings the month into range before it counts the day", {
   # month 14 of 2019 is February 2020, a leap February
-  expect_identical(reflowed(parttime(2019, 14, 29))[, 1:3], c(2020, 2, 29))
-  expect_identical(reflowed(parttime(2019, 14, 30))[, 1:3], c(2020, 3, 1))
+  expect_identical(reflowed(unchecked_parttime(2019, 14, 29))[, 1:3], c(2020, 2, 29))
+  expect_identical(reflowed(unchecked_parttime(2019, 14, 30))[, 1:3], c(2020, 3, 1))
   # month 0 is December of the year before, so month -10 of 2021 is February 2020
-  expect_identical(reflowed(parttime(2021, -10, 29))[, 1:3], c(2020, 2, 29))
-  expect_identical(reflowed(parttime(2021, -10, 30))[, 1:3], c(2020, 3, 1))
+  expect_identical(reflowed(unchecked_parttime(2021, -10, 29))[, 1:3], c(2020, 2, 29))
+  expect_identical(reflowed(unchecked_parttime(2021, -10, 30))[, 1:3], c(2020, 3, 1))
   # 1e9 + 2 months are 83333333 years and month 6, and the 31st of June is the 1st of July
-  expect_identical(reflowed(parttime(2019, 1e9 + 2, 31))[, 1:3], c(83335352, 7, 1))
+  expect_identical(reflowed(unchecked_parttime(2019, 1e9 + 2, 31))[, 1:3], c(83335352, 7, 1))
 })
 
 test_that("assignment into the field matrix carries a day past the next month", {
@@ -222,10 +229,10 @@ test_that("assignment into the field matrix carries a day past the next month", 
 
 test_that("reflow_fields() does the same work whatever the size of the carry", {
   # a carry of 1e7 or 1e15 days costs one pass, as a carry of one day does
-  expect_identical(reflowed(parttime(2019, 1, 1e7))[, 1:3], c(29398, 1, 25))
-  expect_identical(reflowed(parttime(2019, 1, 31, 1e9))[, 1:4], c(116098, 7, 16, 16))
+  expect_identical(reflowed(unchecked_parttime(2019, 1, 1e7))[, 1:3], c(29398, 1, 25))
+  expect_identical(reflowed(unchecked_parttime(2019, 1, 31, 1e9))[, 1:4], c(116098, 7, 16, 16))
 
-  many <- vctrs::field(parttime(2019, 1, c(rep(31, 999), 1e15)), "pttm_mat")
+  many <- vctrs::field(unchecked_parttime(2019, 1, c(rep(31, 999), 1e15)), "pttm_mat")
   carried <- reflow_fields(many)
   expect_identical(carried[1:999, ], many[1:999, ])
   expect_identical(
@@ -312,7 +319,7 @@ test_that("an unknown field absorbs a carry and the known fields keep their rema
 })
 
 test_that("a fraction is passed down from a known field and absorbed by an unknown one", {
-  fmat <- vctrs::field(parttime(2019, 1, c(1.5, 1.5, NA), c(10, NA, 10.5), c(NA, 30.5, 20), c(10, 10, NA)), "pttm_mat")
+  fmat <- vctrs::field(unchecked_parttime(2019, 1, c(1.5, 1.5, NA), c(10, NA, 10.5), c(NA, 30.5, 20), c(10, 10, NA)), "pttm_mat")
   expect_identical(
     unname(reflow_fields(fmat)[, 1:6]),
     rbind(
@@ -340,12 +347,12 @@ test_that("with the year unknown, a day keeps what every year agrees on", {
     data.frame(month = 1, day = 400, to_month = 2, to_day = NA),
     data.frame(month = 7, day = 31, to_month = 7, to_day = 31)
   )
-  carried <- reflow_fields(vctrs::field(parttime(NA, cases$month, cases$day), "pttm_mat"))
+  carried <- reflow_fields(vctrs::field(unchecked_parttime(NA, cases$month, cases$day), "pttm_mat"))
   expect_identical(unname(carried[, "year"]), rep(NA_real_, nrow(cases)))
   expect_identical(unname(carried[, c("month", "day")]), unname(as.matrix(cases[, c("to_month", "to_day")])))
 
   # many rows that share few cases
-  many <- vctrs::field(parttime(NA, rep(c(12, 2), 5000), rep(c(32, 30), 5000)), "pttm_mat")
+  many <- vctrs::field(unchecked_parttime(NA, rep(c(12, 2), 5000), rep(c(32, 30), 5000)), "pttm_mat")
   carried <- reflow_fields(many)
   expect_identical(unname(carried[, "month"]), rep(c(1, 3), 5000))
   expect_identical(unname(carried[, "day"]), rep(c(1, NA), 5000))

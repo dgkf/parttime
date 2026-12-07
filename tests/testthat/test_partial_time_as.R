@@ -16,8 +16,8 @@ test_that("as.character() writes each ISO 8601 form as extended ISO 8601 text", 
       "2003-04-05",  # day 95 of a common year
       "2006-07-08T09",
       "2007-08-09T10:11",
-      # 0.2169 of a minute, whose product with 60 is the double after 13.014
-      "2008-09-10T11:12:13.014000000000001",
+      # 0.2169 of a minute, which the parser resolves to the nanosecond
+      "2008-09-10T11:12:13.014",
       "2009-10-11T12:13:14",
       "2010-11-12T13:14:15.016",
       "2011-12-13T14:15:16.017",  # UTC is the assumed offset, so it is left out
