@@ -44,6 +44,8 @@
   53 of a year that has 52.  `as.timespan("2005-W13")` is the seven days from
   Monday 2005-03-28, where it started on Sunday 2005-03-27.
 * Day 360 of a year is parsed: `"2019-360"` is 2019-12-26, where it was `NA`.
+* An ordinal date or a week date in a year before 0000 is converted:
+  `"-0044-060"` is 29 February of that year, where it kept only the year.
 
 # parttime 0.1.2
 

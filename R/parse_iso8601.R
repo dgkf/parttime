@@ -293,10 +293,8 @@ recalc_ymd_from_weekday <- function(x) {
 #' @keywords internal
 #' @rdname parse_iso8601_helpers
 recalc_md_from_yearday <- function(x) {
-  dates <- strptime(
-    paste(x[, "year"], x[, "yearday"], sep = "-"),
-    format = "%Y-%j"
-  )
+  jan1 <- lubridate::make_date(x[, "year"])
+  dates <- as.POSIXlt(jan1 + x[, "yearday"] - 1)
 
   cbind(month = dates$mon + 1L, day = dates$mday)
 }

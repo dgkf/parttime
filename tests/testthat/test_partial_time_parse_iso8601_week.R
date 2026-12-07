@@ -174,3 +174,25 @@ test_that("a week with no weekday is the span of its seven days", {
     )
   )
 })
+
+test_that("a week date in a year before 0000 is converted", {
+  skip_if_not(
+    identical(format(as.Date("2008-12-29"), "%G-W%V-%u"), "2009-W01-1"),
+    "this platform does not write ISO 8601 week dates"
+  )
+  withr::local_options(parttime.assume_tz_offset = 0)
+  # every day from year -0003 to year 0002, against base R's calendar
+  days <- as.Date("0000-01-01") + -1000:1000
+  expected <- as.POSIXlt(days)
+  week_year <- as.integer(format(days, "%G"))
+  text <- sprintf(
+    "%s%04d-W%s",
+    ifelse(week_year < 0, "-", ""), abs(week_year), format(days, "%V-%u")
+  )
+  expect_identical(text[days == as.Date("0000-01-01")], "-0001-W52-6")
+  expect_silent(x <- as.parttime(text))
+  expect_identical(
+    unname(as.matrix(x))[, 1:3],
+    cbind(expected$year + 1900, expected$mon + 1, expected$mday)
+  )
+})

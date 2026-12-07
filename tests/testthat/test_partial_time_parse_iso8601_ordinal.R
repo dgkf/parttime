@@ -67,3 +67,32 @@ test_that("ordinal dates among other values keep their places", {
     rbind(c(2019, 12, 26, NA, NA, NA, 0))
   )
 })
+
+test_that("an ordinal date in a year before 0000 is converted", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  # -0044 is a leap year by the Gregorian rule and -0045 is not
+  expect_identical(
+    unname(as.matrix(as.parttime(c(
+      "-0044-060", "-0044-061", "-0044-366", "-0045-060", "-0045-365", "0000-060"
+    ))))[, 1:3],
+    rbind(
+      c(-44, 2, 29), c(-44, 3, 1), c(-44, 12, 31), c(-45, 3, 1), c(-45, 12, 31),
+      c(0, 2, 29)
+    )
+  )
+  expect_identical(refused(c("-0045-366", "-0044-366")), c(TRUE, FALSE))
+
+  # every day from year -0003 to year 0002, against base R's calendar
+  days <- as.Date("0000-01-01") + -1000:1000
+  expected <- as.POSIXlt(days)
+  year <- expected$year + 1900
+  expect_identical(range(year), c(-3, 2))
+  text <- sprintf(
+    "%s%04d-%03d", ifelse(year < 0, "-", ""), abs(year), expected$yday + 1L
+  )
+  expect_silent(x <- as.parttime(text))
+  expect_identical(
+    unname(as.matrix(x))[, 1:3],
+    cbind(expected$year + 1900, expected$mon + 1, expected$mday)
+  )
+})
