@@ -48,3 +48,56 @@ parttime <- function(
     dimnames = list(rep(NA_character_, l), names(fields))
   ))
 }
+
+
+
+# A partial time holding a field matrix that is already in the form
+# `as_field_matrix()` gives.
+new_partial_time <- function(fields) {
+  vctrs::new_rcrd(fields = list(pttm_mat = fields), class = "partial_time")
+}
+
+
+
+# The field matrix of a partial time from a matrix a caller supplies: numbers
+# stored as doubles, in exactly the columns of `datetime_parts`, which are
+# found by name and put in that order.
+as_field_matrix <- function(x) {
+  if (!is.numeric(x)) {
+    stop(
+      "A matrix cast to a partial_time must be numeric, and this one is ",
+      typeof(x), ".",
+      call. = FALSE
+    )
+  }
+
+  cols <- colnames(x)
+  absent <- setdiff(datetime_parts, cols)
+  repeated <- unique(cols[duplicated(cols)])
+  extra <- setdiff(cols, datetime_parts)
+  problems <- if (is.null(cols)) {
+    "its columns are not named"
+  } else {
+    c(
+      if (length(absent)) paste0("it has no ", spoken_list(absent, quote = TRUE)),
+      if (length(repeated)) {
+        paste0("it has more than one ", spoken_list(repeated, quote = TRUE))
+      },
+      if (length(extra)) {
+        paste0("it has ", spoken_list(extra, quote = TRUE), ", which is not a field")
+      }
+    )
+  }
+  if (length(problems)) {
+    stop(
+      "A matrix cast to a partial_time has one named column for each of ",
+      spoken_list(datetime_parts, quote = TRUE), ", in any order, but ",
+      paste(problems, collapse = "; "), ".",
+      call. = FALSE
+    )
+  }
+
+  x <- x[, datetime_parts, drop = FALSE]
+  storage.mode(x) <- "double"
+  x
+}

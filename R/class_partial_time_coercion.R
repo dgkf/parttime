@@ -289,19 +289,26 @@ vec_cast.partial_time.character <- function(
 
 #' Cast a matrix to a partial time
 #'
+#' The matrix has one row for each value and one column for each field:
+#' `year`, `month`, `day`, `hour`, `min`, `sec` and `tzhour` (the UTC offset in
+#' hours).  The columns are found by name, so they may be in any order.  A
+#' matrix that is not numeric, that lacks a field, names one twice or has any
+#' other column is an error.
+#'
 #' @inheritParams vctrs::vec_cast
 #'
 #' @return A `partial_time` vector
 #'
+#' @examples
+#' fields <- cbind(
+#'   year = c(2019, 2020), month = c(3, NA), day = c(4, NA),
+#'   hour = NA, min = NA, sec = NA, tzhour = 0
+#' )
+#' as.parttime(fields)
+#'
 #' @exportS3Method vec_cast.partial_time matrix
 vec_cast.partial_time.matrix <- function(x, to, ...) {
-  stopifnot(ncol(x) == 7)
-  stopifnot(all(datetime_parts %in% colnames(x)))
-
-  vctrs::new_rcrd(
-    fields = list(pttm_mat = x),
-    class = "partial_time"
-  )
+  new_partial_time(as_field_matrix(x))
 }
 
 

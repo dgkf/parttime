@@ -53,6 +53,10 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   one column, as a tibble does, where they made seven numeric columns
   (`t.year`, `t.month`, ...).  `cbind()` and `merge()` of data frames,
   `df$t <- x`, `write.csv()` and printing the data frame work with the column.
+* `as.parttime()` of a matrix finds the seven field columns by name, so their
+  order does not matter: a matrix with `month` before `year` was read with the
+  two exchanged.  A matrix that is not numeric, lacks a field, names one twice
+  or has another column is an error that says which.
 
 # parttime 0.1.2
 
