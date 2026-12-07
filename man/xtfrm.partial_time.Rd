@@ -58,6 +58,6 @@ format(sort(x))
 # 10:00+05:00 is 05:00 in UTC, so it is the earlier of the two
 y <- as.parttime(c("2020-01-01T08:00Z", "2020-01-01T10:00+05:00"))
 order(y)
-y[1] < y[2]
+y[2] < y[1]
 
 }
