@@ -3,7 +3,7 @@
 #' @details
 #' A format regular expression should separate the components of a valid
 #' datetime string, capturing strings which can be coerced to numeric values for
-#' each of the nine datetime fields:
+#' each of the seven datetime fields:
 #'
 #' `r paste(c("\\itemize{", sprintf("  \\item{\\code{%s}}", datetime_parts), "}"), collapse = "\n")`
 #'
@@ -20,14 +20,13 @@
 #'
 parse_to_parttime_matrix <- function(dates, regex = re_iso8601) {
   match <- regexpr(regex, as.character(dates), perl = TRUE)
+  start <- attr(match, "capture.start")
   matrix(
-    substring(
-      dates,
-      s <- attr(match, "capture.start"),
-      s + attr(match, "capture.length") - 1
-    ),
+    substring(dates, start, start + attr(match, "capture.length") - 1),
     nrow = length(dates),
-    dimnames = list(dates, colnames(s))
+    # stated, because no text gives no cells to count the columns from
+    ncol = ncol(start),
+    dimnames = list(dates, colnames(start))
   )
 }
 
@@ -54,6 +53,43 @@ clean_parsed_parttime_matrix <- function(m) {
   }
 
   m[, datetime_parts, drop = FALSE]
+}
+
+
+
+#' Read the UTC offset a pattern captured
+#'
+#' @param m a character matrix of captures with the columns `tz` (the offset
+#'   as written), `tzpm` (its sign), `tzhour` and `tzmin`
+#' @return The offset in hours, `NA` where the text states none.  A `Z` or a
+#'   `z` is UTC.
+#' @noRd
+captured_tz_offset <- function(m) {
+  sign <- ifelse(m[, "tzpm"] == "-", -1, 1)
+  minutes <- as.numeric(m[, "tzmin"]) %|NA|% 0
+  hours <- sign * (as.numeric(m[, "tzhour"]) + minutes / 60)
+  hours[m[, "tz"] %in% c("Z", "z")] <- 0
+  hours
+}
+
+
+
+#' Keep a value read from text below the unit it is a part of
+#'
+#' A fraction with more digits than a double holds is rounded up to the next
+#' whole unit: the text `"59.99999999999999999"` is the number 60.  Such a
+#' value is kept a nanosecond below the unit, so that seconds stay within
+#' their minute.
+#'
+#' @param x a numeric vector, each value read from text that is below `unit`
+#' @param unit the value `x` stays below, one for all of `x` or one for each
+#' @return `x`, with each value that reached its unit a nanosecond below it
+#' @noRd
+cap_below <- function(x, unit) {
+  unit <- rep_len(unit, length(x))
+  reached <- which(x >= unit)
+  x[reached] <- unit[reached] - 1e-9
+  x
 }
 
 

@@ -1,5 +1,10 @@
 test_that("impute_time_min populates fields with minimum appropriate data", {
-  expect_equal(impute_time_min(NA), as.parttime(NA))
+  # a missing value stays missing in every field, whatever offset is assumed
+  expect_identical(is.na(impute_time_min(NA)), TRUE)
+  expect_identical(
+    unname(vctrs::field(impute_time_min(NA), "pttm_mat")[1, ]),
+    rep(NA_real_, 7)
+  )
 
   expect_equal(impute_time_min("2022")[, "year"], 2022L)
 
@@ -29,7 +34,11 @@ test_that("impute_time_* operates on vectors of partial_time", {
 })
 
 test_that("impute_time_max populates fields with maximum appropriate data", {
-  expect_equal(impute_time_max(NA), as.parttime(NA))
+  expect_identical(is.na(impute_time_max(NA)), TRUE)
+  expect_identical(
+    unname(vctrs::field(impute_time_max(NA), "pttm_mat")[1, ]),
+    rep(NA_real_, 7)
+  )
 
   expect_equal(impute_time_max("2022")[, "year"], 2022L)
 
@@ -118,4 +127,150 @@ test_that("comparison bounds do not come from the imputed maximum", {
   expect_false(definitely(day < as.parttime("2015-04-13T23:59:59.9995")))
   expect_true(definitely(day < as.parttime("2015-04-14T00:00:00")))
   expect_true(definitely(as.parttime("2015-04-13T10:30") < as.parttime("2015-04-13T10:31:00")))
+})
+
+test_that("every resolution imputes up to its field and no further", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  dt <- c("year", "month", "day", "hour", "min", "sec")
+  latest <- c(2022, 12, 31, 23, 59, 59)
+
+  for (i in seq_along(datetime_parts)) {
+    out <- impute_time_max("2022", res = datetime_parts[i])
+    expect_identical(
+      unname(vctrs::field(out, "pttm_mat")[1, dt]),
+      replace(latest, seq_along(latest) > i, NA),
+      info = datetime_parts[i]
+    )
+  }
+  # the offset is the last field, so stopping there stops nowhere
+  expect_identical(impute_time_max("2022", res = "tzhour"), impute_time_max("2022"))
+  expect_identical(impute_time_max("2022", res = NULL), impute_time_max("2022"))
+})
+
+test_that("an unknown resolution is an error that lists the valid ones", {
+  valid <- paste0(
+    "`res` must be one of \"year\", \"month\", \"day\", \"hour\", \"min\", \"sec\" ",
+    "and \"tzhour\", or NULL to impute every field"
+  )
+  week <- paste0(valid, "; it is \"week\".")
+
+  expect_error(impute_time("2022", "2000-01-02T03:04:05", res = "week"), week, fixed = TRUE)
+  expect_error(impute_time(as.parttime("2022"), day = 5, res = "week"), week, fixed = TRUE)
+  expect_error(impute_date("2022", "2000-01-02", res = "week"), week, fixed = TRUE)
+  expect_error(impute_time_min("2022", res = "week"), week, fixed = TRUE)
+  expect_error(impute_time_mid("2022", res = "week"), week, fixed = TRUE)
+  expect_error(impute_time_max("2022", res = "week"), week, fixed = TRUE)
+  expect_error(impute_date_min("2022", res = "week"), week, fixed = TRUE)
+  expect_error(impute_date_mid("2022", res = "week"), week, fixed = TRUE)
+  expect_error(impute_date_max("2022", res = "week"), week, fixed = TRUE)
+  expect_error(
+    impute_time_min(as.POSIXct("2022-02-15 03:04:05", tz = "UTC"), res = "week"),
+    week, fixed = TRUE
+  )
+
+  not_resolutions <- list(
+    "days", "Day", "d", "minute", "second", "", NA_character_, NA, 3, TRUE,
+    c("day", "hour"), character(0), list("day")
+  )
+  for (res in not_resolutions) {
+    expect_error(impute_time_min("2022", res = res), valid, fixed = TRUE, info = deparse(res))
+  }
+})
+
+imputed_fields <- function(x, time, ...) {
+  unname(vctrs::field(impute_time(x, time, ...), "pttm_mat"))
+}
+
+test_that("a date-time given as the imputation time keeps its time of day and its offset", {
+  # no offset is assumed, so that the values read from text have none
+  withr::local_options(parttime.assume_tz_offset = NA)
+  x <- as.parttime(c("2019", "2019-06-15", "2019-06-15T10:30:15+02:00", NA))
+
+  # midnight is a time of day like any other
+  midnight <- as.POSIXct("2000-03-04 00:00:00", tz = "UTC")
+  at_midnight <- rbind(
+    c(2019, 3, 4, 0, 0, 0, 0),
+    c(2019, 6, 15, 0, 0, 0, 0),
+    c(2019, 6, 15, 10, 30, 15, 2),
+    c(NA, NA, NA, NA, NA, NA, NA)
+  )
+  expect_identical(imputed_fields(x, midnight), at_midnight)
+  expect_identical(imputed_fields(x, as.POSIXlt(midnight)), at_midnight)
+  expect_identical(imputed_fields(x, "2000-03-04T00:00:00Z"), at_midnight)
+
+  # the offset is the date-time's own, where text without one would take `tz`
+  expect_identical(
+    imputed_fields(x, as.POSIXct("2000-03-04 00:00:00", tz = "Asia/Kolkata")),
+    rbind(
+      c(2019, 3, 4, 0, 0, 0, 5.5),
+      c(2019, 6, 15, 0, 0, 0, 5.5),
+      c(2019, 6, 15, 10, 30, 15, 2),
+      c(NA, NA, NA, NA, NA, NA, NA)
+    )
+  )
+  expect_identical(
+    imputed_fields(x, as.POSIXct("2000-03-04 12:34:56.5", tz = "UTC")),
+    rbind(
+      c(2019, 3, 4, 12, 34, 56.5, 0),
+      c(2019, 6, 15, 12, 34, 56.5, 0),
+      c(2019, 6, 15, 10, 30, 15, 2),
+      c(NA, NA, NA, NA, NA, NA, NA)
+    )
+  )
+
+  # a resolution still stops the imputation at its field
+  expect_identical(
+    imputed_fields(x, midnight, res = "day"),
+    rbind(
+      c(2019, 3, 4, NA, NA, NA, NA),
+      c(2019, 6, 15, NA, NA, NA, NA),
+      c(2019, 6, 15, 10, 30, 15, 2),
+      c(NA, NA, NA, NA, NA, NA, NA)
+    )
+  )
+})
+
+test_that("a Date given as the imputation time imputes the date alone", {
+  withr::local_options(parttime.assume_tz_offset = NA)
+  x <- as.parttime(c("2019", "2019-06-15", "2019-06-15T10:30:15+02:00", NA))
+  expect_identical(
+    imputed_fields(x, as.Date("2000-03-04")),
+    rbind(
+      c(2019, 3, 4, NA, NA, NA, NA),
+      c(2019, 6, 15, NA, NA, NA, NA),
+      c(2019, 6, 15, 10, 30, 15, 2),
+      c(NA, NA, NA, NA, NA, NA, NA)
+    )
+  )
+})
+
+test_that("a date-time imputes the bounds of a comparison as it imputes a value", {
+  withr::local_options(parttime.assume_tz_offset = NA)
+  mat <- vctrs::field(as.parttime(c("2019", "2019-06-15T10:30:15+02:00")), "pttm_mat")
+  expect_identical(
+    unname(impute_time(mat, as.POSIXct("2000-03-04 00:00:00", tz = "Asia/Kolkata"))),
+    rbind(c(2019, 3, 4, 0, 0, 0, 5.5), c(2019, 6, 15, 10, 30, 15, 2))
+  )
+})
+
+test_that("an imputation time of a type that has no cast is an error", {
+  expect_error(impute_time("2019", 2000), class = "vctrs_error_incompatible_type")
+  expect_error(impute_time("2019", factor("2000")), class = "vctrs_error_incompatible_type")
+})
+
+test_that("imputing from a time handles missing, single and empty input", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  midnight <- as.POSIXct("2000-03-04 00:00:00", tz = "UTC")
+
+  expect_identical(is.na(impute_time(as.parttime(NA), midnight)), TRUE)
+  expect_identical(length(impute_time(as.parttime(character(0)), midnight)), 0L)
+  expect_identical(
+    imputed_fields(as.parttime("2019"), midnight),
+    rbind(c(2019, 3, 4, 0, 0, 0, 0))
+  )
+  # a missing time imputes nothing
+  expect_identical(
+    imputed_fields(as.parttime("2019"), as.POSIXct(NA))[, 1:6],
+    c(2019, NA, NA, NA, NA, NA)
+  )
 })

@@ -18,3 +18,9 @@ Details for more information on operator behaviors.
 \description{
 Handler for Ops generics for timespan objects
 }
+\details{
+Only \code{<}, \code{<=}, \code{>} and \code{>=} are defined, and only for two timespans, which
+are recycled to a common length. Every other operator, \code{==} and \code{!=}
+included, and every other type on the other side stops with an error that
+names the operator and the classes of its operands.
+}

@@ -7,9 +7,12 @@
 \method{includes}{partial_time}(e1, e2)
 }
 \arguments{
-\item{e1}{object to test whether includes \code{e2}}
+\item{e1}{object to test whether includes \code{e2}, a \code{partial_time} or a
+\code{timespan}}
 
-\item{e2}{object to test whether included in \code{e1}}
+\item{e2}{object to test whether included in \code{e1}. A \code{Date}, a
+\code{POSIXct} or \code{POSIXlt} and a character vector are read with
+\code{\link[=as.parttime]{as.parttime()}} first.}
 }
 \value{
 A logical vector indicating whether \code{e1} includes \code{e2}

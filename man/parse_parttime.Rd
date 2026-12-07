@@ -19,8 +19,12 @@ parse_to_parttime_matrix(dates, regex = re_iso8601)
 \arguments{
 \item{x}{A \code{character} vector of iso8601 datetime strings}
 
-\item{warn}{A \code{logical} indicating whether to warn when information
-would be loss when coercing to a \code{parttime} matrix.}
+\item{warn}{A \code{logical}: whether to warn of a value that is parsed but that
+a partial time holds only in part, or handles only experimentally.
+\code{parse_iso8601_datetime()} warns of a week with no weekday, of which only
+the year is kept, and \code{parse_cdisc_datetime()} of an unknown component
+before a known one.  A value that cannot be parsed is reported by
+\code{\link[=as.parttime]{as.parttime()}} through \code{on.na}, whatever \code{warn} is.}
 
 \item{...}{Additional arguments unused}
 
@@ -50,6 +54,14 @@ Parse iso8601 datetime strings as timespan array
 Parse a character vector to create a matrix of datetime fields
 }
 \details{
+\code{parse_cdisc_datetime()} reads the form the SDTMIG gives for a \code{--DTC}
+value, \verb{YYYY-MM-DDThh:mm:ss(.n+)?(((+|-)hh:mm)|Z)?}.  A component that was
+not collected is left off the end or, before a component that is known,
+written as \code{-}.  A UTC offset is read only after a time, as an uppercase \code{Z}
+or as a sign, hours and minutes with a colon (\code{+05:30}).  The time must
+have a known component: an offset after a time that is unknown throughout
+(\code{"2003-12-15T-Z"}) is not parsed.
+
 A value that names no real date-time is not parsed: its row is \code{NA}
 throughout, as for text that does not fit the format, so \code{\link[=as.parttime]{as.parttime()}}
 reports it through \code{on.na}.  That covers a day past the end of its month
@@ -62,9 +74,29 @@ month may have 31 days.  The offset assumed from
 \code{parttime.assume_tz_offset} (see \link{parttime_options}) is the user's choice and
 is not checked.
 
+\code{parse_iso8601_datetime()} reads a \code{Z} after the time as UTC, and a
+lowercase \code{z} too, which RFC 3339 allows.
+
+It reads a decimal fraction, written with a point or a comma, after the
+last time component.  A fraction of an hour gives the minute and the second
+(\code{"T08.5"} is 08:30:00) and a fraction of a minute gives the second
+(\code{"T08:30.5"} is 08:30:30), both to the nanosecond.  A fraction with more
+digits than a number holds, so that it would round up to the next hour,
+minute or second (\code{"T08:30:59.99999999999999999"}), is kept a nanosecond
+below it; the CDISC parser does the same for seconds.
+
+It converts a week date such as \code{"2006-W02-5"} by the ISO 8601 rule: week 1
+is the week that holds 4 January, and weekday 1 is Monday.  The date can
+fall in the calendar year before or after the year written, so
+\code{"2009-W01-1"} is 29 December 2008.  A week that its year does not have is
+not parsed: week 00, or week 53 of a year that has 52 (\code{"2019-W53-1"}).
+A week with no weekday (\code{"2005-W13"}) keeps only the year as written, with a
+warning, because a partial time cannot hold a week; \code{\link[=as.timespan]{as.timespan()}} reads it
+as the seven days from its Monday.
+
 A format regular expression should separate the components of a valid
 datetime string, capturing strings which can be coerced to numeric values for
-each of the nine datetime fields:
+each of the seven datetime fields:
 
 \itemize{
 \item{\code{year}}

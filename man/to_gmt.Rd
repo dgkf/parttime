@@ -10,8 +10,18 @@ to_gmt(x)
 \item{x}{object to coerce to GMT time}
 }
 \value{
-A time object adjusted to GMT time
+A time object adjusted to GMT time, in which the values that have
+an offset have the offset zero
 }
 \description{
-Generic for coercing timestamps to GMT timezone
+Each value is rewritten as the same instant at a UTC offset of zero.
+}
+\details{
+A value whose UTC offset is unknown cannot be converted: which time it is in
+GMT depends on the offset.  It is returned as it is, its offset still
+unknown.
+}
+\examples{
+to_gmt(as.parttime(c("2015-04-13T23:30:00+02:00", "2015-04-13T02:30:00-05:00")))
+
 }
