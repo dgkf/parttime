@@ -49,6 +49,46 @@ round_trip_values <- rbind(
   data.frame(datetime = "--12-15T13:-:17", offset = "", parser = "cdisc")
 )
 
+# One value that is written in a form no parser reads: its fields, the text it
+# is written as, and the form that text would need.
+unread <- function(text, form, year = NA, month = NA, day = NA, hour = NA,
+                   min = NA, sec = NA, tzhour = 0) {
+  data.frame(
+    year = year, month = month, day = day, hour = hour, min = min, sec = sec,
+    tzhour = tzhour, text = text, form = form
+  )
+}
+
+# The values that are written and not read back, with UTC assumed.
+unread_values <- rbind(
+  unread("2019+05:30", "an offset with no time of day", 2019, tzhour = 5.5),
+  # which is not April of 2019
+  unread("2019-04:00", "an offset with no time of day", 2019, tzhour = -4),
+  unread("2019-03+05:30", "an offset with no time of day", 2019, 3, tzhour = 5.5),
+  unread("2019-03-04+05:30", "an offset with no time of day", 2019, 3, 4, tzhour = 5.5),
+  unread("2019-03-04-04:00", "an offset with no time of day", 2019, 3, 4, tzhour = -4),
+  unread("2019-03-04T10+05:30", "an offset with minutes after an hour alone",
+         2019, 3, 4, 10, tzhour = 5.5),
+  unread("2019-03-04T10-04:00", "an offset with minutes after an hour alone",
+         2019, 3, 4, 10, tzhour = -4),
+  unread("2003---15T10:30+05:30", "an offset beside a field unknown before a known one",
+         2003, NA, 15, 10, 30, tzhour = 5.5),
+  unread("--12-15T10:30:15-04:00", "an offset beside a field unknown before a known one",
+         NA, 12, 15, 10, 30, 15, tzhour = -4),
+  unread("2003-12-15T-:30+05:30", "an offset beside a field unknown before a known one",
+         2003, 12, 15, NA, 30, tzhour = 5.5),
+  unread("-0044---15", "a negative year beside a field unknown before a known one",
+         -44, NA, 15),
+  unread("10000", "a year of more than four digits", 10000),
+  unread("10000-01-01", "a year of more than four digits", 10000, 1, 1),
+  unread("12345-06-07T10:30:15", "a year of more than four digits", 12345, 6, 7, 10, 30, 15),
+  unread("-10000-06", "a year of more than four digits", -10000, 6),
+  unread("2019-03-04T10:30+15:00", "an offset outside -12:00 to +14:00",
+         2019, 3, 4, 10, 30, tzhour = 15),
+  unread("1800-01-01T12:00:00-15:56", "an offset outside -12:00 to +14:00",
+         1800, 1, 1, 12, 0, 0, tzhour = -956 / 60)
+)
+
 # Each setting of the option, with the offset text that setting assumes and so
 # leaves out.
 assumed_settings <- list(
@@ -200,16 +240,55 @@ test_that("the offset is written to the minute, and left out when it rounds to t
   )
 })
 
-test_that("values no parser reads back are still written in full", {
+test_that("a value no parser has a form for is written in full and read back as NA", {
   withr::local_options(parttime.assume_tz_offset = 0)
-  # an offset beside a date, and beside a time that stops at the hour
-  expect_identical(as.character(parttime(2019, 3, 4, tzhour = 5.5)), "2019-03-04+05:30")
-  expect_identical(as.character(parttime(2019, tzhour = -4)), "2019-04:00")
-  expect_identical(as.character(parttime(2019, 3, 4, 10, tzhour = 5.5)), "2019-03-04T10+05:30")
-  # an unknown offset has no text, and reads back as the assumed one
+  for (i in seq_len(nrow(unread_values))) {
+    row <- unread_values[i, ]
+    info <- paste0(row$text, ": ", row$form)
+    # the offset is put in after the value is made, where it is not judged
+    x <- parttime(row$year, row$month, row$day, row$hour, row$min, row$sec)
+    x[, "tzhour", reflow = FALSE] <- row$tzhour
+    expect_identical(is.na(x), FALSE, info = info)
+
+    written <- as.character(x)
+    expect_identical(written, row$text, info = info)
+
+    # by neither parser, and so never as another value
+    for (parser in list(parse_iso8601_datetime, parse_cdisc_datetime)) {
+      back <- suppressWarnings(as.parttime(written, format = parser))
+      expect_identical(is.na(back), TRUE, info = info)
+      expect_true(all(is.na(fields_of(back))), info = info)
+    }
+    expect_warning(as.parttime(written), "could not be parsed", info = info)
+  }
+})
+
+test_that("the end of the timespan of the year 9999 is written as the year 10000", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  ends <- end(as.timespan(as.parttime("9999")))
+  expect_identical(as.character(ends), "10000")
+  expect_identical(is.na(suppressWarnings(as.parttime(as.character(ends)))), TRUE)
+})
+
+test_that("an unknown offset has no text, and reads back as the assumed one", {
+  withr::local_options(parttime.assume_tz_offset = 0)
   x <- parttime(2019, 3, 4, 10, 30, tzhour = NA)
   expect_identical(as.character(x), "2019-03-04T10:30")
-  expect_identical(unname(fields_of(as.parttime(as.character(x)))[, "tzhour"]), 0)
+  expect_identical(
+    unname(fields_of(as.parttime(as.character(x)))[1, ]),
+    c(2019, 3, 4, 10, 30, NA, 0)
+  )
+})
+
+test_that("an offset that is not a whole minute reads back to the nearest minute", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  # 5.51 hours is 5 hours and 30.6 minutes
+  x <- parttime(2019, 3, 4, 10, 30, tzhour = 5.51)
+  expect_identical(as.character(x), "2019-03-04T10:30+05:31")
+  expect_identical(
+    unname(fields_of(as.parttime(as.character(x)))[1, ]),
+    c(2019, 3, 4, 10, 30, NA, 5 + 31 / 60)
+  )
 })
 
 test_that("a fraction in a field other than the seconds is an error", {
