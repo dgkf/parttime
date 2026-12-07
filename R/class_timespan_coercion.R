@@ -3,9 +3,11 @@
 #' @details
 #' Text is read by `format`. A `partial_time` becomes the span of the times it
 #' can denote: `"2019"` runs from the start of 2019 to the start of 2020. A
-#' missing value, of any type, becomes a missing timespan, and a `timespan` is
-#' returned as it is. A numeric array is taken as the internal representation
-#' that [timespan()] describes. Any other value is an error.
+#' `Date` or a date-time (`POSIXct`, `POSIXlt`) is cast as [as.parttime()]
+#' casts it and then treated the same way, so a `Date` is the whole of its day.
+#' A missing value, of any type, becomes a missing timespan, and a `timespan`
+#' is returned as it is. A numeric array is taken as the internal
+#' representation that [timespan()] describes. Any other value is an error.
 #'
 #' @param x an object to cast
 #' @param ... Additional arguments passed to the cast for the class of `x`. For
@@ -117,6 +119,47 @@ vec_cast.timespan.partial_time <- function(x, to, ...) {
     )
   )
 }
+
+
+
+#' Cast a Date or a date-time to a timespan
+#'
+#' The value is cast to a `partial_time`, as [as.parttime()] does, and then to
+#' the span of the times that denotes: a `Date` is the whole of its day, and a
+#' date-time is the one time it names.
+#'
+#' @inheritParams vctrs::vec_cast
+#' @param ... Additional arguments passed to the cast to a `partial_time`, such
+#'   as `missing_day`; see [vec_cast.partial_time.Date()] and
+#'   [vec_cast.partial_time.POSIXt()].
+#' @inherit vec_cast.timespan return
+#'
+#' @examples
+#' as.timespan(as.Date("2019-03-04"))
+#' as.timespan(as.POSIXct("2019-03-04 10:30:15", tz = "UTC"))
+#'
+#' # a date collected only to the month
+#' as.timespan(as.Date("2019-03-01"), missing_day = TRUE)
+#'
+#' @exportS3Method vec_cast.timespan Date
+vec_cast.timespan.Date <- function(x, to, ...) {
+  vec_cast.timespan.partial_time(as.parttime(x, ...), to)
+}
+
+
+
+# One method for each date-time class, not one for `POSIXt`: `vctrs::vec_cast()`
+# looks a cast up by the first class of `x` and does not follow inheritance.
+
+#' @rdname vec_cast.timespan.Date
+#' @exportS3Method vec_cast.timespan POSIXct
+vec_cast.timespan.POSIXct <- vec_cast.timespan.Date
+
+
+
+#' @rdname vec_cast.timespan.Date
+#' @exportS3Method vec_cast.timespan POSIXlt
+vec_cast.timespan.POSIXlt <- vec_cast.timespan.Date
 
 
 

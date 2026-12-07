@@ -62,6 +62,9 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   no elements give an empty timespan where character input stopped, and a
   number that is not the array inside a timespan is refused where it made an
   object that could not be printed.
+* `as.timespan()` casts a `Date`, a `POSIXct` and a `POSIXlt`, by way of
+  `as.parttime()`: a `Date` is the whole of its day and a date-time is the one
+  time it names.  They were refused.
 
 # parttime 0.1.2
 

@@ -153,3 +153,78 @@ test_that("an array is a timespan only with the dimensions and names of one", {
     expect_error(as.timespan(bad), class = "vctrs_error_incompatible_type")
   }
 })
+
+test_that("as.timespan() casts a Date to the whole of its day", {
+  dates <- as.Date(c("2019-03-04", NA, "2020-02-29"))
+  expected <- c("[2019-03-04 \u2014 2019-03-05)", "NA", "[2020-02-29 \u2014 2020-03-01)")
+
+  x <- as.timespan(dates)
+  expect_s3_class(x, "timespan")
+  expect_identical(plain_timespan(x), expected)
+  expect_identical(is.na(x), c(FALSE, TRUE, FALSE))
+  expect_identical(x, as.timespan(as.parttime(dates)))
+  expect_identical(plain_timespan(vctrs::vec_cast(dates, as.timespan("2000"))), expected)
+  for (i in seq_along(dates)) {
+    expect_identical(plain_timespan(as.timespan(dates[i])), expected[i])
+  }
+
+  expect_length(as.timespan(as.Date(character(0))), 0)
+  expect_s3_class(as.timespan(as.Date(character(0))), "timespan")
+})
+
+test_that("as.timespan() casts a date-time to the one time it names", {
+  cases <- rbind(
+    data.frame(
+      tz = "UTC",
+      expected = "[2019-03-04 10:30:15 \u2014 2019-03-04 10:30:15]"
+    ),
+    # a zone at a fixed five hours behind UTC, whose POSIX name has the sign reversed
+    data.frame(
+      tz = "Etc/GMT+5",
+      expected = "[2019-03-04 10:30:15-05:00 \u2014 2019-03-04 10:30:15-05:00]"
+    )
+  )
+  for (i in seq_len(nrow(cases))) {
+    ct <- as.POSIXct("2019-03-04 10:30:15", tz = cases$tz[i])
+    expect_identical(plain_timespan(as.timespan(ct)), cases$expected[i])
+    expect_identical(plain_timespan(as.timespan(as.POSIXlt(ct))), cases$expected[i])
+    expect_identical(as.timespan(ct), as.timespan(as.parttime(ct)))
+    # through vctrs, which finds a cast by the first class of its input
+    expect_identical(
+      plain_timespan(vctrs::vec_cast(ct, as.timespan("2000"))),
+      cases$expected[i]
+    )
+    expect_identical(
+      plain_timespan(vctrs::vec_cast(as.POSIXlt(ct), as.timespan("2000"))),
+      cases$expected[i]
+    )
+  }
+
+  ct <- as.POSIXct(c("2019-03-04 10:30:15", NA, "2019-03-04 10:30:15.25"), tz = "UTC")
+  x <- as.timespan(ct)
+  expect_identical(is.na(x), c(FALSE, TRUE, FALSE))
+  expect_identical(
+    plain_timespan(x),
+    c(
+      "[2019-03-04 10:30:15 \u2014 2019-03-04 10:30:15]",
+      "NA",
+      "[2019-03-04 10:30:15.250 \u2014 2019-03-04 10:30:15.250]"
+    )
+  )
+  expect_length(as.timespan(ct[0]), 0)
+})
+
+test_that("as.timespan() passes the components never collected to the cast", {
+  expect_identical(
+    plain_timespan(as.timespan(as.Date(c("2019-03-01", "2019-03-04")), missing_day = c(TRUE, FALSE))),
+    c("[2019-03 \u2014 2019-04)", "[2019-03-04 \u2014 2019-03-05)")
+  )
+  ct <- as.POSIXct("2019-03-04 00:00:00", tz = "UTC")
+  expect_identical(
+    plain_timespan(as.timespan(
+      ct,
+      missing_hour = TRUE, missing_minute = TRUE, missing_second = TRUE
+    )),
+    "[2019-03-04 \u2014 2019-03-05)"
+  )
+})
