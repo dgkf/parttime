@@ -48,15 +48,15 @@ test_that("a timespan builds a pillar shaft that formats to its values", {
       x = as.timespan(as.parttime(pttm_text)),
       width = 49L,
       cells = c(
-        "[2019 — 2020)",
-        "[2020-03-04 10:00+05:30 — 2020-03-04 10:01+05:30)",
+        "[2019 \u2014 2020)",
+        "[2020-03-04 10:00+05:30 \u2014 2020-03-04 10:01+05:30)",
         "NA"
       )
     ),
     one = list(
       x = as.timespan(as.parttime("2019-03")),
       width = 19L,
-      cells = "[2019-03 — 2019-04)"
+      cells = "[2019-03 \u2014 2019-04)"
     ),
     missing = list(x = as.timespan(as.parttime(NA)), width = 2L, cells = "NA"),
     empty = list(
@@ -107,8 +107,8 @@ test_that("a tibble with a timespan column formats and prints its values", {
   expected <- c(
     "  x                                                ",
     "  <tmspn>                                          ",
-    "1 [2019 — 2020)                                    ",
-    "2 [2020-03-04 10:00+05:30 — 2020-03-04 10:01+05:30)",
+    "1 [2019 \u2014 2020)                                    ",
+    "2 [2020-03-04 10:00+05:30 \u2014 2020-03-04 10:01+05:30)",
     "3 NA                                               "
   )
   expect_identical(crayon::strip_style(format(tbl))[-1], expected)

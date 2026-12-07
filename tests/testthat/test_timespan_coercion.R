@@ -48,11 +48,11 @@ test_that("as.timespan() returns a timespan as it is", {
 test_that("as.timespan() reads text and a partial_time as the span of their times", {
   text <- c("2019", "2019-03", "2019-03-04", "2019-03-04T10:30", "2019-03-04T10:30:15", NA)
   expected <- c(
-    "[2019 — 2020)",
-    "[2019-03 — 2019-04)",
-    "[2019-03-04 — 2019-03-05)",
-    "[2019-03-04 10:30 — 2019-03-04 10:31)",
-    "[2019-03-04 10:30:15 — 2019-03-04 10:30:15]",
+    "[2019 \u2014 2020)",
+    "[2019-03 \u2014 2019-04)",
+    "[2019-03-04 \u2014 2019-03-05)",
+    "[2019-03-04 10:30 \u2014 2019-03-04 10:31)",
+    "[2019-03-04 10:30:15 \u2014 2019-03-04 10:30:15]",
     "NA"
   )
   expect_identical(plain_timespan(as.timespan(text)), expected)
@@ -102,12 +102,12 @@ test_that("as.timespan() reads text with the `format` function it is given", {
   x <- as.timespan(c("2019/2021", "2019-03/2019-06"), format = read_interval)
   expect_identical(
     plain_timespan(x),
-    c("[2019 — 2021)", "[2019-03 — 2019-06)")
+    c("[2019 \u2014 2021)", "[2019-03 \u2014 2019-06)")
   )
 
   x <- as.timespan(c("1999", "2019"), format = read_year_array)
-  expect_identical(plain_timespan(x), c("[1999 — 2000)", "[2019 — 2020)"))
-  expect_identical(plain_timespan(as.timespan("1999", format = read_year_array)), "[1999 — 2000)")
+  expect_identical(plain_timespan(x), c("[1999 \u2014 2000)", "[2019 \u2014 2020)"))
+  expect_identical(plain_timespan(as.timespan("1999", format = read_year_array)), "[1999 \u2014 2000)")
 
   # no element: `format` is not called, so one that cannot take none is no error
   expect_length(as.timespan(character(0), format = read_interval), 0)
@@ -140,7 +140,7 @@ test_that("an array is a timespan only with the dimensions and names of one", {
   expect_true(is_timespan_array(arr))
   expect_identical(
     plain_timespan(as.timespan(arr)),
-    c("[2019 — 2020)", "[2019-03-04 — 2019-03-05)")
+    c("[2019 \u2014 2020)", "[2019-03-04 \u2014 2019-03-05)")
   )
   expect_true(is_timespan_array(arr[0, , , drop = FALSE]))
   expect_length(as.timespan(arr[0, , , drop = FALSE]), 0)

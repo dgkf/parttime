@@ -27,10 +27,10 @@ test_that("obj_print_data() writes each timespan after its index", {
   # three to a line of 80 characters, each padded to the widest
   expected <- list(
     several = c(
-      "[1] [2019 — 2020)       NA                  [2019-03 — 2019-04)",
-      "[4] [2020 — 2021)       "
+      "[1] [2019 \u2014 2020)       NA                  [2019-03 \u2014 2019-04)",
+      "[4] [2020 \u2014 2021)       "
     ),
-    one = "[1] [2019-03 — 2019-04) ",
+    one = "[1] [2019-03 \u2014 2019-04) ",
     missing = "[1] NA ",
     empty = character(0)
   )
@@ -41,8 +41,8 @@ test_that("obj_print_data() writes each timespan after its index", {
   expect_identical(
     printed(vctrs::obj_print_data(as.timespan(c("2019-03-04T10:30:15", "2019")))),
     c(
-      "[1] [2019-03-04 10:30:15 — 2019-03-04 10:30:15]",
-      "[2] [2019 — 2020)                               "
+      "[1] [2019-03-04 10:30:15 \u2014 2019-03-04 10:30:15]",
+      "[2] [2019 \u2014 2020)                               "
     )
   )
   # the value comes back, invisibly, as from any print method
@@ -84,7 +84,7 @@ test_that("print() writes the type and length above the timespans", {
   cases <- timespan_cases()
   expect_identical(
     printed(print(cases$one)),
-    c("<timespan[1]>", "[1] [2019-03 — 2019-04) ")
+    c("<timespan[1]>", "[1] [2019-03 \u2014 2019-04) ")
   )
   expect_identical(printed(print(cases$missing)), c("<timespan[1]>", "[1] NA "))
   expect_identical(printed(print(cases$empty)), "<timespan[0]>")
@@ -92,8 +92,8 @@ test_that("print() writes the type and length above the timespans", {
     printed(print(cases$several)),
     c(
       "<timespan[4]>",
-      "[1] [2019 — 2020)       NA                  [2019-03 — 2019-04)",
-      "[4] [2020 — 2021)       "
+      "[1] [2019 \u2014 2020)       NA                  [2019-03 \u2014 2019-04)",
+      "[4] [2020 \u2014 2021)       "
     )
   )
 })

@@ -16,14 +16,14 @@ test_that("timespan() reads a matrix `inclusive` with one row for each timespan"
   expect_identical(inclusive_of(x), inclusive)
   expect_identical(
     plain_timespan(x),
-    c("[2019 — 2020)", "(2020 — 2021]", "[2021 — 2022]")
+    c("[2019 \u2014 2020)", "(2020 \u2014 2021]", "[2021 \u2014 2022]")
   )
 
   # as many timespans as columns, where reading by column gives another answer
   x <- timespan(start[1:2], end[1:2], inclusive = rbind(c(TRUE, FALSE), c(TRUE, FALSE)))
-  expect_identical(plain_timespan(x), c("[2019 — 2020)", "[2020 — 2021)"))
+  expect_identical(plain_timespan(x), c("[2019 \u2014 2020)", "[2020 \u2014 2021)"))
   x <- timespan(start[1:2], end[1:2], inclusive = rbind(c(TRUE, TRUE), c(FALSE, FALSE)))
-  expect_identical(plain_timespan(x), c("[2019 — 2020]", "(2020 — 2021)"))
+  expect_identical(plain_timespan(x), c("[2019 \u2014 2020]", "(2020 \u2014 2021)"))
 })
 
 test_that("timespan() uses two values or one row of `inclusive` for every timespan", {
@@ -36,7 +36,7 @@ test_that("timespan() uses two values or one row of `inclusive` for every timesp
     data.frame(start = FALSE, end = FALSE, open = "(", close = ")")
   )
   for (i in seq_len(nrow(cases))) {
-    expected <- paste0(cases$open[i], start, " — ", end, cases$close[i])
+    expected <- paste0(cases$open[i], start, " \u2014 ", end, cases$close[i])
     as_vector <- c(cases$start[i], cases$end[i])
     expect_identical(plain_timespan(timespan(start, end, inclusive = as_vector)), expected)
     expect_identical(
@@ -49,12 +49,12 @@ test_that("timespan() uses two values or one row of `inclusive` for every timesp
       expected[1]
     )
   }
-  expect_identical(plain_timespan(timespan(start, end)), paste0("[", start, " — ", end, ")"))
+  expect_identical(plain_timespan(timespan(start, end)), paste0("[", start, " \u2014 ", end, ")"))
 })
 
 test_that("timespan() recycles a start or an end against a matrix `inclusive`", {
   x <- timespan("2019", c("2020", "2021"), inclusive = cbind(c(TRUE, FALSE), TRUE))
-  expect_identical(plain_timespan(x), c("[2019 — 2020]", "(2019 — 2021]"))
+  expect_identical(plain_timespan(x), c("[2019 \u2014 2020]", "(2019 \u2014 2021]"))
 })
 
 test_that("timespan() of no elements is empty for every shape of `inclusive`", {

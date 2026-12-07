@@ -114,7 +114,7 @@ test_that("format() writes an offset whatever the other elements hold", {
       expect_identical(plain(c(one, one)), rep(cases$expected[i], 2))
       expect_identical(
         plain(as.timespan(one)),
-        sprintf("[%s — %s)", cases$expected[i], sub("08:00", "08:01", cases$expected[i]))
+        sprintf("[%s \u2014 %s)", cases$expected[i], sub("08:00", "08:01", cases$expected[i]))
       )
     })
   }
