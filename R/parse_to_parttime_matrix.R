@@ -20,14 +20,13 @@
 #'
 parse_to_parttime_matrix <- function(dates, regex = re_iso8601) {
   match <- regexpr(regex, as.character(dates), perl = TRUE)
+  start <- attr(match, "capture.start")
   matrix(
-    substring(
-      dates,
-      s <- attr(match, "capture.start"),
-      s + attr(match, "capture.length") - 1
-    ),
+    substring(dates, start, start + attr(match, "capture.length") - 1),
     nrow = length(dates),
-    dimnames = list(dates, colnames(s))
+    # stated, because no text gives no cells to count the columns from
+    ncol = ncol(start),
+    dimnames = list(dates, colnames(start))
   )
 }
 
