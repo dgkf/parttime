@@ -65,7 +65,7 @@ obj_print_header.partial_time <- function(x, ...) {
     "tzhour"  =
       if (is.na(tzs)) "+tz"  # no consensus timezone
       else if (tzs == 0) "Z"
-      else format_offset(tzs),
+      else tz_offset_text(tzs, sep = ":"),
     "")
 
   # filter out any unusable fields - when length is 0

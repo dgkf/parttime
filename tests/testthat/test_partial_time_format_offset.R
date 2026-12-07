@@ -196,7 +196,7 @@ test_that("as.character() handles missing values, a missing offset and length 0"
   })
 })
 
-test_that("format_offset() writes a sign, the hours and the minutes", {
+test_that("tz_offset_text() writes a sign, the hours and the minutes", {
   cases <- rbind(
     data.frame(tzhour = 0, expected = "+00:00"),
     data.frame(tzhour = 5.5, expected = "+05:30"),
@@ -208,13 +208,42 @@ test_that("format_offset() writes a sign, the hours and the minutes", {
     # rounds to no minutes, so it is not behind UTC
     data.frame(tzhour = -1e-9, expected = "+00:00")
   )
-  expect_identical(format_offset(cases$tzhour), cases$expected)
+  expect_identical(tz_offset_text(cases$tzhour, sep = ":"), cases$expected)
   for (i in seq_len(nrow(cases))) {
-    expect_identical(format_offset(cases$tzhour[i]), cases$expected[i])
+    expect_identical(tz_offset_text(cases$tzhour[i], sep = ":"), cases$expected[i])
   }
-  expect_identical(format_offset(c(5.5, -4), sep = ""), c("+0530", "-0400"))
-  expect_identical(format_offset(numeric(0)), character(0))
-  expect_identical(format_offset(numeric(0), sep = ""), character(0))
+  expect_identical(tz_offset_text(c(5.5, -4), sep = ""), c("+0530", "-0400"))
+  expect_identical(tz_offset_text(numeric(0), sep = ":"), character(0))
+  expect_identical(tz_offset_text(numeric(0), sep = ""), character(0))
+})
+
+test_that("tz_offset_text() has no text for an unknown offset", {
+  expect_identical(tz_offset_text(NA_real_, sep = ":"), NA_character_)
+  expect_identical(tz_offset_text(NA_real_, sep = ""), NA_character_)
+  expect_identical(
+    tz_offset_text(c(5.5, NA, -4, NA), sep = ":"),
+    c("+05:30", NA, "-04:00", NA)
+  )
+  expect_identical(tz_offset_text(c(NA_real_, NA_real_), sep = ":"), c(NA_character_, NA_character_))
+
+  # the callers that hand over an unknown offset write nothing for it
+  withr::local_options(parttime.assume_tz_offset = 0)
+  x <- parttime(2020, 3, 4, 10, 30, tzhour = c(5.5, NA, 0))
+  expect_identical(
+    as.character(x),
+    c("2020-03-04T10:30+05:30", "2020-03-04T10:30", "2020-03-04T10:30")
+  )
+  expect_identical(
+    crayon::strip_style(format(x, quote = FALSE)),
+    c("2020-03-04 10:30+05:30", "2020-03-04 10:30", "2020-03-04 10:30")
+  )
+  expect_identical(
+    crayon::strip_style(format(x, tz = TRUE, quote = FALSE)),
+    c("2020-03-04 10:30+05:30", "2020-03-04 10:30", "2020-03-04 10:30+00:00")
+  )
+  # a day past the end of its month with no offset to judge
+  fields <- field_matrix_of(2019, 2, 30, 10, 30, 15, NA)
+  expect_identical(invalid_datetime_reason(fields), "day 30 is past the end of its month")
 })
 
 test_that("format() leaves out the assumed offset for every whole minute", {

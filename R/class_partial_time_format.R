@@ -133,39 +133,13 @@ format_field_matrix <- function(x,
   }
 
   x_str[!i, "tzhour"] <- ""
-  x_str[i, "tzhour"] <- format_offset(
+  x_str[i, "tzhour"] <- tz_offset_text(
     x[i, "tzhour"],
     sep = pillar::style_subtle(":")
   )
 
   x_str[x_omit] <- ""
   apply(x_str, 1, paste0, collapse = "")
-}
-
-
-
-#' Write a UTC offset as a sign, hours and minutes
-#'
-#' The hours and minutes are taken from the magnitude, because `%/%` and `%%`
-#' round towards minus infinity: -5.5 gives -6 and 0.5.  The sign is then
-#' written once.  It is read after rounding to whole minutes, so an offset that
-#' prints as zero takes `+` whichever side of zero it is on.
-#'
-#' @param tzhour a numeric vector of known UTC offsets, in hours
-#' @param sep the text between the hours and the minutes
-#' @return A character vector such as `"+05:30"`
-#' @noRd
-format_offset <- function(tzhour, sep = ":") {
-  tzsign <- ifelse(round(tzhour * 60) < 0, "-", "+")
-  tzmin <- round(abs(tzhour) * 60)
-  # `sprintf()` gives no text for no offsets, where `paste0()` gives `sep`
-  sprintf(
-    "%s%s%s%s",
-    tzsign,
-    format_field(tzmin %/% 60, 2, fmt = "%02.f"),
-    sep,
-    format_field(tzmin %% 60, 2, fmt = "%02.f")
-  )
 }
 
 
