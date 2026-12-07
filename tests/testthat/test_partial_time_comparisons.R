@@ -46,20 +46,3 @@ test_that("partial times extrema with na.rm TRUE does not warn when a value exis
     expect_silent(max(x, y, na.rm = TRUE, na.warn = FALSE))
   })
 })
-
-
-
-test_that("partial times vectorized extrema", {
-  x <- as.parttime(c("2017", "2017-01-01"))
-  y <- as.parttime(c("2017-01", "2017-01"))
-
-  expect_equal(pmax(x, y), as.parttime(c("2017", "2017-01")))
-  expect_equal(pmax(x, y, na.rm = TRUE), as.parttime(c("2017-01", "2017-01-01")))
-
-  x <- as.parttime(c("2017", "2017-01-01"))
-  y <- as.parttime(c("2017-01", "2017-01"))
-  z <- as.parttime(c("2017-012", "2017-02-01"))
-
-  expect_equal(pmax(x, y, z), as.parttime(c("2017", "2017-02-01")))
-  expect_equal(pmax(x, y, z, na.rm = TRUE), as.parttime(c("2017-012", "2017-02-01")))
-})

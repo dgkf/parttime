@@ -55,6 +55,16 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   key.  A value with an unknown offset is placed as written.  Values at the
   same time share a rank, so `order(x, y)` goes on to `y` for them.  `range()`
   has a method and returns `min()` then `max()`.  See `?xtfrm.partial_time`.
+* `parttime::pmax()` and `parttime::pmin()` no longer exist, so attaching the
+  package no longer masks base R's for every class.  `base::pmax()` and
+  `base::pmin()` work on a partial time and are what `pmax(x, y)` now calls:
+  they recycle, treat a missing value as for any vector, and follow the UTC
+  offset as `<` does.  Two things differ from the removed functions.  Where
+  `<` cannot say which value is the earlier (`"2017"` and `"2017-01"`), the
+  value of the first argument is kept, where the less complete one was
+  returned; and `na.rm = TRUE` concerns wholly missing values only, where it
+  also made the more complete value win.  See "Elementwise extremes" in
+  `?max.partial_time`.
 
 # parttime 0.1.2
 

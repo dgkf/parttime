@@ -56,6 +56,19 @@ min_max_row <- function(f, fields, na.rm = FALSE) {
 #' compared as written.  [xtfrm.partial_time()] describes the key, which
 #' `sort()` and `order()` use too.
 #'
+#' @section Elementwise extremes:
+#' parttime has no `pmax()` or `pmin()` of its own.  [base::pmax()] and
+#' [base::pmin()] work on a `partial_time` through `<`, [is.na()] and
+#' assignment: they recycle and treat a missing value as they do for any
+#' vector, and they follow the UTC offset as `<` does.  The first argument must
+#' be a `partial_time`.
+#'
+#' Where `<` cannot say which of two values is the earlier, the value of the
+#' argument that comes first is kept, so the result can depend on the order of
+#' the arguments.  That is so for `"2017"` and `"2017-01"`, and for two values
+#' with unknown offsets that are about a day apart or less.  Their `na.rm`
+#' concerns wholly missing values only, not unknown fields.
+#'
 #' @param ... partial_time objects
 #' @param na.rm whether \code{NA} should be removed when calculating max
 #' @param na.warn whether to raise a warning for \code{NA}
@@ -76,6 +89,7 @@ max.partial_time <- function(..., na.rm = FALSE, na.warn = TRUE) {
 #' Get the minimum of aparttime vector
 #'
 #' @inherit max.partial_time details
+#' @inheritSection max.partial_time Elementwise extremes
 #'
 #' @param ... partial_time objects
 #' @param na.rm whether \code{NA} should be removed when calculating min
@@ -90,98 +104,13 @@ min.partial_time <- function(..., na.rm = FALSE, na.warn = TRUE) {
 
 
 
-# The warning that names fields unknown in every value is given once, by min().
 #' @rdname max.partial_time
 #' @export
 range.partial_time <- function(..., na.rm = FALSE, na.warn = TRUE) {
+  # min() gives the warning that names fields unknown in every value, so that
+  # it is given once
   c(
     min(..., na.rm = na.rm, na.warn = na.warn),
     max(..., na.rm = na.rm, na.warn = FALSE)
   )
-}
-
-
-
-pmin_pmax_handler <- function(f, ..., na.rm = FALSE) {
-  dots <- lapply(list(...), as.parttime)
-
-  max_nrows <- max(dot_nrow <- vapply(dots, length, integer(1)))
-  if (any(max_nrows %% dot_nrow != 0))
-    warning("an argument will be fractionally recycled")
-
-  dots <- lapply(dots, rep, length.out = max_nrows)
-  out <- rep_len(parttime(NA), max_nrows)
-
-  for (i in seq_along(out)) {
-    vals <- lapply(dots, `[[`, i)
-    out[[i]] <- do.call(f, append(vals, list(na.rm = na.rm, na.warn = FALSE)))
-  }
-
-  out
-}
-
-
-
-#' @inherit base::pmax
-#' @export
-pmax <- function(..., na.rm = FALSE) {
-  UseMethod("pmax")
-}
-
-
-
-#' @export
-pmax.default <- function(..., na.rm = FALSE) {
-  base::pmax(..., na.rm = na.rm)
-}
-
-
-
-#' Get the elementwise maximum of parttime vectors
-#'
-#' @inheritParams base::pmax
-#'
-#' @return A `partial_time` vector with length equal to the maximum length of
-#'   the vectors provided where each value is the maximum of the recycled values
-#'   of each vector argument.
-#'
-#' @examples
-#' pmax(
-#'   parttime(c("2019", "2018", "2019-02", "2018",    "2010")),
-#'   parttime(c("2020", NA,     "2019-03", "2018-01", "2010"))
-#' )
-#'
-#' @export
-pmax.partial_time <- function(..., na.rm = FALSE) {
-  pmin_pmax_handler(base::max, ..., na.rm = na.rm)
-}
-
-
-
-#' @inherit base::pmin
-#' @export
-pmin <- function(..., na.rm = FALSE) {
-  UseMethod("pmin")
-}
-
-
-
-#' @export
-pmin.default <- function(..., na.rm = FALSE) {
-  base::pmin(..., na.rm = na.rm)
-}
-
-
-
-#' Get the elementwise minimum of parttime vectors
-#'
-#' @inheritParams base::pmin
-#'
-#' @return A `partial_time` vector with length equal to the maximum length of
-#'   the vectors provided where each value is the minimum of the recycled values
-#'   of each vector argument.
-#'
-#' @export
-pmin.partial_time <- function(..., na.rm = FALSE) {
-  pmin_pmax_handler(base::min, ..., na.rm = na.rm)
 }

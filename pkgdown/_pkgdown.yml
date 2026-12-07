@@ -24,8 +24,6 @@ reference:
   - starts_with("is.na")
   - matches("^max\\b")
   - matches("^min\\b")
-  - matches("^pmax\\b")
-  - matches("^pmin\\b")
   - matches("^format\\b")
   - matches("^xtfrm\\b")
 - subtitle: "stats-style timeseries accessors"
