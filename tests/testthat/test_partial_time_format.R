@@ -161,3 +161,28 @@ test_that("format(), print() and as.character() agree on year -44 and on 59.9996
     "[-0044-03-15 \u2014 -0044-03-16)"
   )
 })
+
+test_that("a value with no time of day that format() writes with an offset is not read back", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  x <- parttime(2020, c(NA, 3, 3), c(NA, NA, 4), tzhour = 5.5)
+  shown <- plain_format(x)
+  expect_identical(shown, c("2020+05:30", "2020-03+05:30", "2020-03-04+05:30"))
+  for (text in shown) {
+    expect_warning(back <- as.parttime(text), "could not be parsed", info = text)
+    expect_identical(is.na(back), TRUE, info = text)
+  }
+  expect_identical(plain_format(parttime(2020, 3, 4), tz = TRUE), "2020-03-04+00:00")
+  expect_warning(back <- as.parttime("2020-03-04+00:00"), "could not be parsed")
+  expect_identical(is.na(back), TRUE)
+
+  # with a time of day the text reads back as the value
+  timed <- parttime(2020, 3, 4, 10, c(NA, 30, 30), c(NA, NA, 15.25), tzhour = 5.5)
+  expect_identical(
+    plain_format(timed),
+    c("2020-03-04 10+05:30", "2020-03-04 10:30+05:30", "2020-03-04 10:30:15.250+05:30")
+  )
+  expect_identical(
+    unname(as.matrix(as.parttime(plain_format(timed)))),
+    unname(as.matrix(timed))
+  )
+})

@@ -290,7 +290,10 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
 * `format()` writes or leaves out the UTC offset of an element on that
   element's own value.  A vector whose offsets were all zero was written
   without them even when zero was not the assumed offset, so the text read
-  back as a different value.
+  back as a different value.  A value with no time of day that is written with
+  its offset is not read back at all: `as.parttime()` gives `NA` for a year, a
+  month or a date such as `"2020+05:30"` or `"2020-03-04+00:00"`, because
+  ISO 8601 has an offset only after a time.  `?format.partial_time` says so.
 * `format()` and printing show the second a value is in: 59.9996 seconds is
   written as `59.999`, truncated to the milliseconds shown, where it was written
   as `59.000`.  A year before 0000 is written with its sign and four digits as

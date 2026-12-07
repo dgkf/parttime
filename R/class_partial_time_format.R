@@ -1,5 +1,16 @@
 #' Format a parttime object
 #'
+#' @details
+#' The text is for a reader: a space between the date and the time, seconds
+#' truncated to the millisecond, and the UTC offset where it is known and is
+#' not the assumed one (see [parttime_options]).  For text to store and read
+#' back, use [as.character()][as.character.partial_time].
+#'
+#' A value with no time of day that is written with its offset is not read
+#' back: a year, a month or a date such as `"2020+05:30"`, `"2020-03+05:30"` or
+#' `"2020-03-04+00:00"`.  ISO 8601 has an offset only after a time, so
+#' [as.parttime()] gives `NA` for that text, with its warning.
+#'
 #' @param x A `partial_time` object
 #' @param ... Additional arguments passed to \link{format_field_matrix}
 #' @param quote A `logical` indicating whether to add quotation marks around
