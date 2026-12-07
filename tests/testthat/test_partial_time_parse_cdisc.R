@@ -149,3 +149,80 @@ test_that("an offset outside -12:00 to +14:00 is not parsed", {
     c(TRUE, TRUE, TRUE, TRUE, FALSE, FALSE)
   )
 })
+
+# Whether the parser gives its missing-in-the-middle warning for each value
+# taken alone.
+warns_of_gap <- function(x) {
+  vapply(
+    x,
+    function(value) {
+      any(grepl("experimental", capture_warnings(parse_cdisc_datetime(value))))
+    },
+    logical(1),
+    USE.NAMES = FALSE
+  )
+}
+
+test_that("an unknown component before a known one is warned of, and no other", {
+  cases <- rbind(
+    # unknown in the middle
+    data.frame(text = "2003---15", gap = TRUE),
+    data.frame(text = "2003-12-15T-:15", gap = TRUE),
+    data.frame(text = "2003-12-15T13:-:17", gap = TRUE),
+    data.frame(text = "2003-12--T13:15:17", gap = TRUE),
+    data.frame(text = "2003----T13", gap = TRUE),
+    data.frame(text = "2003-12-15T-:-:17", gap = TRUE),
+    # unknown at the start
+    data.frame(text = "--12-15", gap = TRUE),
+    data.frame(text = "----15", gap = TRUE),
+    data.frame(text = "-----T07:15", gap = TRUE),
+    data.frame(text = "--12-15T13:15:17", gap = TRUE),
+    data.frame(text = "--12", gap = TRUE),
+    # known to some precision and unknown after it
+    data.frame(text = "2003", gap = FALSE),
+    data.frame(text = "2003-12", gap = FALSE),
+    data.frame(text = "2003-12-15", gap = FALSE),
+    data.frame(text = "2003-12-15T13", gap = FALSE),
+    data.frame(text = "2003-12-15T13:15", gap = FALSE),
+    data.frame(text = "2003-12-15T13:15:17", gap = FALSE),
+    data.frame(text = "2003-12-15T13:15:17.5", gap = FALSE),
+    data.frame(text = "2003-12--", gap = FALSE),
+    data.frame(text = "2003-12--T-", gap = FALSE),
+    data.frame(text = "2003-12-15T-", gap = FALSE),
+    data.frame(text = "2003-12-15T13:-", gap = FALSE),
+    # an offset after an unknown second is not a gap
+    data.frame(text = "2003-12-15T13:15Z", gap = FALSE),
+    data.frame(text = "2003-12-15T13+05:00", gap = FALSE),
+    data.frame(text = "2003-12-15T13:15:17Z", gap = FALSE),
+    # nothing parsed
+    data.frame(text = NA, gap = FALSE),
+    data.frame(text = "", gap = FALSE),
+    data.frame(text = "-", gap = FALSE),
+    data.frame(text = "2003-02-30", gap = FALSE),
+    data.frame(text = "--02-30", gap = FALSE)
+  )
+  # the assumed offset, or the lack of one, does not make a gap
+  for (assumed in list(0, NA, 300)) {
+    withr::with_options(list(parttime.assume_tz_offset = assumed), {
+      expect_identical(warns_of_gap(cases$text), cases$gap)
+    })
+  }
+})
+
+test_that("the missing-in-the-middle warning is given once for a vector", {
+  expect_silent(parse_cdisc_datetime(c("2003", "2003-12-15T13:15", NA)))
+  expect_silent(parse_cdisc_datetime(character(0)))
+  reported <- capture_warnings(
+    parse_cdisc_datetime(c("2003", "2003---15", "--12-15", "2003-12-15T-:15"))
+  )
+  expect_identical(length(reported), 1L)
+  expect_match(reported, "Missing-in-the-middle datetime handling is experimental")
+  expect_warning(
+    as.parttime("2003---15", format = parse_cdisc_datetime),
+    "experimental"
+  )
+  expect_warning(
+    as.parttime("--12-15", format = parse_cdisc_datetime),
+    "experimental"
+  )
+})

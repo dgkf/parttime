@@ -57,6 +57,10 @@
 * `parse_cdisc_datetime()` reads a UTC offset or `Z` after a time, in the form
   the SDTMIG gives (`"2003-12-15T13:14:17+05:00"`, `"2003-12-15T13:14:17Z"`),
   where every value with one was `NA`.
+* `parse_cdisc_datetime()` gives its missing-in-the-middle warning for every
+  value with an unknown component before a known one, such as `"2003---15"`
+  and `"2003-12-15T-:15"`, where it warned only when the year was the unknown
+  one (`"--12-15"`, which still warns).
 
 # parttime 0.1.2
 

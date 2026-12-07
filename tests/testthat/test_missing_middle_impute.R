@@ -1,6 +1,9 @@
 test_that("missing-in-the-middle imputes minimum and maximum values", {
   options(parttime.assume_tz_offset = 0)
-  mitm <- as.parttime("2020---05", format = parse_cdisc_datetime)
+  expect_warning(
+    mitm <- as.parttime("2020---05", format = parse_cdisc_datetime),
+    "experimental"
+  )
 
   imp_mitm <- impute_time_max(mitm)
   expect_equal(imp_mitm[, "month"], 12L)

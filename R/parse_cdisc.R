@@ -88,12 +88,15 @@ parse_cdisc_datetime <- function(x, warn = TRUE, ...) {
   m[is_impossible_datetime(m), ] <- NA
   m <- clean_parsed_parttime_matrix(m)
 
-  first_na <- apply(is.na(m), 1L, Position, f = identity)
-  last_val <- apply(!is.na(m), 1L, Position, f = identity)
+  # An unknown component with a known one somewhere after it has a known one
+  # right after the last of its run.  The offset is not one of the run: it is
+  # written or assumed whatever else is known.
+  known <- !is.na(m[, setdiff(datetime_parts, "tzhour"), drop = FALSE])
+  gap <- !known[, -ncol(known), drop = FALSE] & known[, -1, drop = FALSE]
 
-  if (any(!is.na(first_na) & !is.na(last_val) & last_val > first_na)) {
+  if (any(gap)) {
     warning(
-      "Missing-in-the-middle datetime handline is experimental. ",
+      "Missing-in-the-middle datetime handling is experimental. ",
       "Please report bugs as you encounter them with: \n\n",
       "   bug.report(package = 'parttime')",
       "\n"
