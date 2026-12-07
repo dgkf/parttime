@@ -31,6 +31,21 @@ keeps the offset it was written with.  A value whose offset is unknown is
 compared as written.  \code{\link[=xtfrm.partial_time]{xtfrm.partial_time()}} describes the key, which
 \code{sort()} and \code{order()} use too.
 }
+\section{Elementwise extremes}{
+
+parttime has no \code{pmax()} or \code{pmin()} of its own.  \code{\link[base:pmax]{base::pmax()}} and
+\code{\link[base:pmin]{base::pmin()}} work on a \code{partial_time} through \code{<}, \code{\link[=is.na]{is.na()}} and
+assignment: they recycle and treat a missing value as they do for any
+vector, and they follow the UTC offset as \code{<} does.  The first argument must
+be a \code{partial_time}.
+
+Where \code{<} cannot say which of two values is the earlier, the value of the
+argument that comes first is kept, so the result can depend on the order of
+the arguments.  That is so for \code{"2017"} and \code{"2017-01"}, and for two values
+with unknown offsets that are about a day apart or less.  Their \code{na.rm}
+concerns wholly missing values only, not unknown fields.
+}
+
 \examples{
 max(parttime(c("2019", "2018", "2019-02", "2018-03")))
 
