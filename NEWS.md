@@ -63,8 +63,12 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   `<` cannot say which value is the earlier (`"2017"` and `"2017-01"`), the
   value of the first argument is kept, where the less complete one was
   returned; and `na.rm = TRUE` concerns wholly missing values only, where it
-  also made the more complete value win.  See "Elementwise extremes" in
-  `?max.partial_time`.
+  also made the more complete value win.  Give them partial times: convert
+  other arguments with `as.parttime()` first.  A `Date` or a `POSIXct` argument
+  stops with "'list' object cannot be coerced to type 'double'", where the
+  removed functions converted it; and the first argument must be a partial
+  time, since `pmax("2020", x)` returns a list without a warning, as it did
+  before.  See "Elementwise extremes" in `?max.partial_time`.
 * The help for `max()` and `min()` says what they return for partial values
   (an unknown field is a missing value, so without `na.rm` the value that says
   least wins among those level so far), and its example runs.

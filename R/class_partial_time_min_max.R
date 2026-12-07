@@ -85,8 +85,17 @@ min_max_row <- function(f, fields, na.rm = FALSE) {
 #' parttime has no `pmax()` or `pmin()` of its own.  [base::pmax()] and
 #' [base::pmin()] work on a `partial_time` through `<`, [is.na()] and
 #' assignment: they recycle and treat a missing value as they do for any
-#' vector, and they follow the UTC offset as `<` does.  The first argument must
-#' be a `partial_time`.
+#' vector, and they follow the UTC offset as `<` does.
+#'
+#' Give them `partial_time` arguments: convert anything else with
+#' [as.parttime()] first.
+#'
+#' * The first argument must be a `partial_time`.  With text first, as in
+#'   `pmax("2020", x)`, base R returns a list and gives no warning.
+#' * A `Date` or a `POSIXct` among the arguments stops with the error
+#'   "'list' object cannot be coerced to type 'double'", because `<` is not
+#'   defined between one of those and a `partial_time`.
+#'   `pmax(x, as.parttime(d))` works.
 #'
 #' Where `<` cannot say which of two values is the earlier, the value of the
 #' argument that comes first is kept, so the result can depend on the order of
