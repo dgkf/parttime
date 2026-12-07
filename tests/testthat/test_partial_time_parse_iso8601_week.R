@@ -7,9 +7,10 @@ fields <- function(x) {
   unname(as.matrix(suppressWarnings(as.parttime(x))))
 }
 
-# Each row was checked against `format(as.Date(...), "%G-W%V-%u")`.  The rows
-# at a turn of the year are the ones where the ISO 8601 year is not the
-# calendar year.
+# Each date is the one that base R writes as that week date:
+# `format(as.Date("2008-12-29"), "%G-W%V-%u")` is "2009-W01-1".  The rows at a
+# turn of the year are the ones where the ISO 8601 year is not the calendar
+# year.
 week_dates <- rbind(
   data.frame(text = "2006-W02-5", year = 2006, month = 1, day = 13),
   data.frame(text = "2009-W01-1", year = 2008, month = 12, day = 29),
@@ -36,6 +37,21 @@ test_that("a week date is converted by the ISO 8601 rule", {
   expect_identical(
     unname(as.matrix(x)),
     cbind(week_dates$year, week_dates$month, week_dates$day, NA, NA, NA, 0)
+  )
+})
+
+test_that("the table of week dates agrees with base R", {
+  skip_if_not(
+    identical(format(as.Date("2008-12-29"), "%G-W%V-%u"), "2009-W01-1"),
+    "this platform does not write ISO 8601 week dates"
+  )
+  dates <- as.Date(sprintf(
+    "%04d-%02d-%02d", week_dates$year, week_dates$month, week_dates$day
+  ))
+  separated <- grepl("-", week_dates$text, fixed = TRUE)
+  expect_identical(
+    ifelse(separated, format(dates, "%G-W%V-%u"), format(dates, "%GW%V%u")),
+    week_dates$text
   )
 })
 
