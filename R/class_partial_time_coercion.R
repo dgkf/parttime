@@ -323,25 +323,18 @@ vec_cast.logical.partial_time <- function(x, to, ...) {
 coerce_partial_time_to_POSIXlt <- function(x, tz = "GMT", ..., warn = TRUE) {
   if (warn) warn_partial(x)
   m <- vctrs::field(x, "pttm_mat")
-  # `%z` reads a sign, then the hours and minutes as magnitudes.  The offset is
-  # split after its sign is set aside because `%/%` and `%%` round towards
-  # minus infinity: -5.5 gives -6 and 0.5, which would read as -06:30.
-  #
   # The seconds are written whole and fraction together.  Formatted apart, the
   # whole part rounds on its own: 0.7 gives "01" beside its ".700".
-  tzmin <- round(m[, "tzhour"] * 60) %|NA|% 0
   out <- strptime(
     sprintf(
-      "%04.f-%02.f-%02.fT%02.f:%02.f:%06.3f%s%02.f%02.f",
+      "%04.f-%02.f-%02.fT%02.f:%02.f:%06.3f%s",
       m[, "year"] %|NA|% 0,
       m[, "month"] %|NA|% 0,
       m[, "day"] %|NA|% 0,
       m[, "hour"] %|NA|% 0,
       m[, "min"] %|NA|% 0,
       m[, "sec"] %|NA|% 0,
-      ifelse(tzmin < 0, "-", "+"),
-      abs(tzmin) %/% 60,
-      abs(tzmin) %% 60
+      tz_offset_text(m[, "tzhour"] %|NA|% 0, sep = "")
     ),
     format = "%Y-%m-%dT%H:%M:%OS%z",
     tz = tz, # sets origin for tz offset - assumes "GMT" as per iso8601
@@ -359,31 +352,141 @@ coerce_partial_time_to_POSIXlt <- function(x, tz = "GMT", ..., warn = TRUE) {
 
 
 
+#' Write a partial time as ISO 8601 text
+#'
+#' `as.character()` writes each value as ISO 8601 text in the extended form,
+#' down to the last field it records: `"2019"`, `"2019-03"`,
+#' `"2019-03-04T10:30:00"`.  It is what `paste()` and `write.csv()` use.  The
+#' text is meant to be read back: [as.parttime()] gives the value it was
+#' written from, when the option `parttime.assume_tz_offset` is the same at
+#' both ends (see [parttime_options]).  For text to show a reader, use
+#' [format()][format.partial_time].
+#'
+#' * Seconds keep their fraction, with as many decimals as the number has.
+#' * The UTC offset is written, as `+05:30` or `-04:00`, only when it is known
+#'   and is not the assumed offset, which is the rule `format()` follows.
+#'   Reading the text fills the assumed offset in again.
+#' * A field that is unknown before one that is known is written as `-`, the
+#'   form of the CDISC standards: `"2003---15"` is the 15th of an unknown month
+#'   of 2003.  [parse_cdisc_datetime()] reads that form and the default parser
+#'   does not, so such a value is read back with
+#'   `as.parttime(text, format = parse_cdisc_datetime)`.
+#' * A missing value is `NA_character_`.
+#'
+#' Three kinds of value are written but do not read back as they were:
+#'
+#' * A value with an offset to write and no time of day, such as the date
+#'   2019-03-04 at +05:30 when UTC is assumed, is written `"2019-03-04+05:30"`.
+#'   ISO 8601 has no such form and neither parser reads it.
+#' * A value with an offset to write whose time stops at the hour is written
+#'   as ISO 8601 has it, `"2019-03-04T10+05:30"`.  The default parser reads an
+#'   offset with minutes only after a time with minutes, so it does not read
+#'   this one.
+#' * A value whose offset is unknown, while an offset is assumed, has no offset
+#'   to write and takes the assumed one when read.
+#'
+#' @param x A `partial_time` vector.
+#' @param ... Not used.
+#'
+#' @return A character vector as long as `x`.
+#'
+#' @examples
+#' x <- as.parttime(c("2019", "2019-03-04T10:30:15.25", "2019-03-04T10:30+05:30", NA))
+#' as.character(x)
+#' as.parttime(as.character(x))
+#'
 #' @export
 as.character.partial_time <- function(x, ...) {
-  nna <- !is.na(x)
   out <- rep_len(NA_character_, length(x))
-
-  # The offset is written as a sign and the magnitude in hours and minutes,
-  # because `%/%` and `%%` round towards minus infinity: -5.5 gives -6 and 0.5.
-  # The sign is read after rounding to whole minutes, so an offset that prints
-  # as zero takes `+` whichever side of zero it is on.
-  tzsign <- ifelse(round(x[nna, "tzhour"] * 60) < 0, "-", "+")
-  tzmin <- round(abs(x[nna, "tzhour"]) * 60)
-
-  out[nna] <- paste0(
-    ifelse(is.na(x[nna, "year"]), "", sprintf("%04d", x[nna, "year"])),
-    ifelse(is.na(x[nna, "month"]), "", sprintf("-%02d", x[nna, "month"])),
-    ifelse(is.na(x[nna, "day"]), "", sprintf("-%02d", x[nna, "day"])),
-    ifelse(is.na(x[nna, "hour"]), "", sprintf(" %02d", x[nna, "hour"])),
-    ifelse(is.na(x[nna, "min"]), "", sprintf(":%02d", x[nna, "min"])),
-    ifelse(is.na(x[nna, "sec"]), "", sprintf(":%02d", x[nna, "sec"] %/% 1)),
-    ifelse(is.na(x[nna, "sec"]), "", substring(sprintf("%.03f", x[nna, "sec"] %% 1), 2)),
-    ifelse(is.na(x[nna, "tzhour"]), "", sprintf(" %s%02.f", tzsign, tzmin %/% 60)),
-    ifelse(is.na(x[nna, "tzhour"]), "", sprintf("%02.f", tzmin %% 60))
-  )
-
+  known <- !is.na(x)
+  out[known] <- iso8601_text(vctrs::field(x, "pttm_mat")[known, , drop = FALSE])
   out
+}
+
+
+
+# ISO 8601 text for each row of a field matrix, none of which is wholly
+# unknown.  Each field is written down to the last one known, and an unknown
+# field before that as `-`, which the CDISC parser reads.
+iso8601_text <- function(m) {
+  whole <- c("year", "month", "day", "hour", "min")
+  fractional <- !is.na(m[, whole, drop = FALSE]) & m[, whole, drop = FALSE] %% 1 != 0
+  if (any(fractional)) {
+    stop(
+      "A partial_time with a fractional ",
+      spoken_list(whole[colSums(fractional) > 0], quote = TRUE),
+      " cannot be written as text: only the seconds may hold a fraction.",
+      call. = FALSE
+    )
+  }
+
+  fields <- m[, c(whole, "sec"), drop = FALSE]
+  text <- cbind(
+    year = sprintf("%s%04.f", ifelse(m[, "year"] < 0, "-", ""), abs(m[, "year"])),
+    month = sprintf("%02.f", m[, "month"]),
+    day = sprintf("%02.f", m[, "day"]),
+    hour = sprintf("%02.f", m[, "hour"]),
+    min = sprintf("%02.f", m[, "min"]),
+    sec = second_text(m[, "sec"])
+  )
+  text[is.na(fields)] <- "-"
+  text[] <- paste0(c("", "-", "-", "T", ":", ":")[col(text)], text)
+  text[col(text) > max.col(!is.na(fields), ties.method = "last")] <- ""
+
+  paste0(
+    text[, "year"], text[, "month"], text[, "day"],
+    text[, "hour"], text[, "min"], text[, "sec"],
+    ifelse(
+      tz_offset_is_written(m[, "tzhour"]),
+      tz_offset_text(m[, "tzhour"], sep = ":"),
+      ""
+    )
+  )
+}
+
+
+
+# Seconds as two digits and their fraction, with the digits it takes to read
+# the same number back.  Fifteen significant digits write a number that was
+# read from text with that many or fewer as it was read; seventeen tell any two
+# doubles apart.  `format = "fg"` counts significant digits, never uses an
+# exponent, drops trailing zeros and pads some results with spaces.
+second_text <- function(sec) {
+  out <- rep_len(NA_character_, length(sec))
+  whole <- !is.na(sec) & sec %% 1 == 0
+  out[whole] <- sprintf("%02.f", sec[whole])
+
+  fraction <- !is.na(sec) & !whole
+  out[fraction] <- trimws(formatC(sec[fraction], digits = 15, format = "fg"))
+  inexact <- fraction
+  inexact[fraction] <- as.numeric(out[fraction]) != sec[fraction]
+  out[inexact] <- trimws(formatC(sec[inexact], digits = 17, format = "fg"))
+  sub("^(\\d)\\.", "0\\1.", out)
+}
+
+
+
+# Whether a UTC offset in hours is written beside a value: when it is known and
+# is not the assumed offset, which reading the text fills in again.  Compared
+# in whole minutes, the precision the text holds.
+tz_offset_is_written <- function(tzhour) {
+  assumed <- assumed_tz_offset()
+  !is.na(tzhour) & (is.na(assumed) | round(tzhour * 60) != round(assumed))
+}
+
+
+
+# A UTC offset in hours as a sign, the hours, `sep` and the minutes.  The hours
+# and minutes are taken from the magnitude, because `%/%` and `%%` round
+# towards minus infinity: -5.5 gives -6 and 0.5, which would read as -06:30.
+# The sign is read after rounding to whole minutes, so an offset that rounds to
+# zero takes `+` whichever side of zero it is on.
+tz_offset_text <- function(tzhour, sep) {
+  minutes <- round(tzhour * 60)
+  sprintf(
+    "%s%02.f%s%02.f",
+    ifelse(minutes < 0, "-", "+"), abs(minutes) %/% 60, sep, abs(minutes) %% 60
+  )
 }
 
 

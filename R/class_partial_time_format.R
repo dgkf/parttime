@@ -104,10 +104,7 @@ format_field_matrix <- function(x,
       i <- !is.na(x[, "tzhour"])
 
       if (missing(tz)) {
-        assumed_tz <- assumed_tz_offset()
-        if (!is.na(assumed_tz)) {
-          i <- i & (x[, "tzhour"] * 60) != assumed_tz
-        }
+        i <- tz_offset_is_written(x[, "tzhour"])
       } else {
         i <- i & tz
       }

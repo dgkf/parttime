@@ -39,6 +39,16 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   or UTC offset converts to `NA`).  `warn = FALSE` turns it off.  A value with
   no year now converts to `NA`, where it gave a date in year 0.  The
   conversions are documented in `?partial_time_conversion`.
+* `as.character()`, and so `paste()` and `write.csv()`, write ISO 8601 text
+  that `as.parttime()` reads back as the same value: `"2019"`,
+  `"2019-03-04T10:30:15.25"`, `"2019-03-04T10:30+05:30"`.  It wrote
+  `"2019 +0000"`, which did not parse.  Seconds keep the whole of their
+  fraction, the UTC offset is written as `+hh:mm` only when it is not the
+  assumed one (as `format()` decides), a field unknown before a known one is
+  written in the CDISC form (`"2003---15"`, where the month was dropped), and
+  a fractional hour or minute is a clear error.  See
+  `?as.character.partial_time` for the values that are written but not read
+  back.
 
 # parttime 0.1.2
 
