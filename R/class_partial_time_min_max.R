@@ -17,7 +17,7 @@ min_max_handler <- function(f, fname, ..., na.rm = FALSE, na.warn = TRUE) {
       "; leaving as NA.")
   }
 
-  x[min_max_row(f, fields, na.rm = na.rm)]
+  x[min_max_row(f, utc_fields(x), na.rm = na.rm)]
 }
 
 
@@ -48,11 +48,20 @@ min_max_row <- function(f, fields, na.rm = FALSE) {
 
 #' Get the maximum of a parttime vector
 #'
+#' @details
+#' Values are compared as they read in UTC, so a value recorded with a UTC
+#' offset is placed by the time it denotes and not by the time as written:
+#' `23:00-05:00` is later than `03:00Z` on the next day.  The value returned
+#' keeps the offset it was written with.  A value whose offset is unknown is
+#' compared as written.  [xtfrm.partial_time()] describes the key, which
+#' `sort()` and `order()` use too.
+#'
 #' @param ... partial_time objects
 #' @param na.rm whether \code{NA} should be removed when calculating max
 #' @param na.warn whether to raise a warning for \code{NA}
 #'
-#' @return A `partial_time` scalar
+#' @return For `max()`, a `partial_time` scalar.  For `range()`, a
+#'   `partial_time` of length two: the minimum, then the maximum.
 #'
 #' @examples
 #' max(parttime(c("2019", "2018", "2019-02", "2018-03")))
@@ -66,6 +75,8 @@ max.partial_time <- function(..., na.rm = FALSE, na.warn = TRUE) {
 
 #' Get the minimum of aparttime vector
 #'
+#' @inherit max.partial_time details
+#'
 #' @param ... partial_time objects
 #' @param na.rm whether \code{NA} should be removed when calculating min
 #' @param na.warn whether to raise a warning for \code{NA}
@@ -75,6 +86,18 @@ max.partial_time <- function(..., na.rm = FALSE, na.warn = TRUE) {
 #' @export
 min.partial_time <- function(..., na.rm = FALSE, na.warn = TRUE) {
   min_max_handler(min, "min", ..., na.rm = na.rm, na.warn = na.warn)
+}
+
+
+
+# The warning that names fields unknown in every value is given once, by min().
+#' @rdname max.partial_time
+#' @export
+range.partial_time <- function(..., na.rm = FALSE, na.warn = TRUE) {
+  c(
+    min(..., na.rm = na.rm, na.warn = na.warn),
+    max(..., na.rm = na.rm, na.warn = FALSE)
+  )
 }
 
 

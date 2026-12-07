@@ -48,6 +48,13 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   they return a missing value with a warning, where they stopped; base R gives
   an infinite `Date` in that case, which a partial time cannot hold.  Values
   that agree in every field they share no longer stop `na.rm = TRUE`.
+* `sort()`, `order()`, `min()`, `max()` and `range()` place a partial time by
+  the time it denotes, in UTC, where they compared the fields as written:
+  `10:00+05:00` now sorts before `08:00Z`, and they agree with `<`.
+  `vctrs::vec_order()`, `vctrs::vec_sort()` and `dplyr::arrange()` use the same
+  key.  A value with an unknown offset is placed as written.  Values at the
+  same time share a rank, so `order(x, y)` goes on to `y` for them.  `range()`
+  has a method and returns `min()` then `max()`.  See `?xtfrm.partial_time`.
 
 # parttime 0.1.2
 
