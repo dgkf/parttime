@@ -34,6 +34,24 @@ methods::setClass("partial_time")
 #' whatever it is.  Assigning to a field of an existing vector is not checked
 #' in this way: `x[, "month"] <- 13` carries over into the next year.
 #'
+#' @section In a data frame:
+#' A `partial_time` vector is one column of a data frame, as it is of a tibble.
+#' `data.frame()`, `cbind()` and `merge()` of data frames, `df$t <- x`, taking
+#' rows, printing, [summary()][summary.partial_time] and `write.csv()` work with
+#' the column; `write.csv()` writes the text of
+#' [as.character()][as.character.partial_time].
+#'
+#' Three base functions do not ask a column for its missing values or its text
+#' unless it is a plain vector, and a `partial_time` is a record.  They do not
+#' see the column as they would see a `Date`:
+#'
+#' * `na.omit(df)` keeps a row whose partial time is missing, without a
+#'   warning.  Use `df[!is.na(df$t), ]`.
+#' * `complete.cases(df)` stops with an error.  Use `!is.na(df$t)`, with
+#'   `complete.cases()` of the other columns where they matter.
+#' * `as.matrix(df)` stops with an error.  Turn the column into text first:
+#'   `df$t <- as.character(df$t)`.
+#'
 #' @param year numeric vector to use for partial time year component
 #' @param month numeric vector to use for partial time month component
 #' @param day numeric vector to use for partial time day component
@@ -76,6 +94,48 @@ field_matrix_of <- function(year, month, day, hour, min, sec, tzhour) {
     unlist(lapply(fields, as.numeric)),
     ncol = length(fields),
     dimnames = list(rep(NA_character_, length(fields[[1]])), datetime_parts)
+  )
+}
+
+
+
+#' Summarise a partial time vector
+#'
+#' Counts the values of a `partial_time` vector by how much of a date-time each
+#' records.  The counts are exact.  No earliest or latest value is given,
+#' because partial values do not all have an order.
+#'
+#' @param object A `partial_time` vector.
+#' @param ... Not used.
+#'
+#' @return A named integer vector with four counts:
+#'
+#' * `Length`, the number of values;
+#' * `Complete`, the values that record every field, from the year to the
+#'   seconds and the UTC offset;
+#' * `Partial`, the values that record some fields and not others, as
+#'   [has_partial()] finds them.  A value with a full date and time and no UTC
+#'   offset is one of them;
+#' * `NA's`, the values that record no date and no time, for which [is.na()] is
+#'   `TRUE`.
+#'
+#' `Complete`, `Partial` and `NA's` add up to `Length`.  `summary()` of a data
+#' frame shows the four counts for a `partial_time` column.
+#'
+#' @examples
+#' x <- as.parttime(c("2019", "2019-03-04T10:30:15", "2019-03-04T10:30:15Z", NA))
+#' summary(x)
+#' summary(data.frame(id = 1:4, t = x))
+#'
+#' @export
+summary.partial_time <- function(object, ...) {
+  missing <- is.na(object)
+  partial <- unname(has_partial(object)) & !missing
+  c(
+    Length = length(object),
+    Complete = sum(!missing & !partial),
+    Partial = sum(partial),
+    "NA's" = sum(missing)
   )
 }
 

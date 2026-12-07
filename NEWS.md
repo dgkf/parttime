@@ -55,6 +55,14 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   one column, as a tibble does, where they made seven numeric columns
   (`t.year`, `t.month`, ...).  `cbind()` and `merge()` of data frames,
   `df$t <- x`, `write.csv()` and printing the data frame work with the column.
+  `summary()` of a `partial_time` vector is new and gives four exact counts
+  (`Length`, `Complete`, `Partial`, `NA's`), which `summary()` of the data
+  frame shows for the column.  Three base functions do not see the column as
+  they saw the seven numeric ones: `na.omit(df)` keeps a row whose partial
+  time is missing, without a warning (use `df[!is.na(df$t), ]`), and
+  `complete.cases(df)` and `as.matrix(df)` stop (use `!is.na(df$t)`, and
+  `df$t <- as.character(df$t)` before `as.matrix()`).  See "In a data frame" in
+  `?parttime`.
 * `as.parttime()` of a matrix finds the seven field columns by name, so their
   order does not matter: a matrix with `month` before `year` was read with the
   two exchanged.  A matrix that is not numeric, lacks a field, names one twice

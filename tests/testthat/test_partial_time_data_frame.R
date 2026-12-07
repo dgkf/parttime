@@ -128,3 +128,52 @@ test_that("a data frame and a tibble hold the vector the same way", {
   expect_identical(dim(data.frame(t = x)), dim(tibble::tibble(t = x)))
   expect_column(as.data.frame(tibble::tibble(id = 1:4, t = x))$t, x)
 })
+
+# Base functions that do not ask a column of this kind for its missing values
+# or its text.  The tests pin what they do, so that a change is noticed, beside
+# the way to get the answer.
+
+test_that("na.omit() keeps a row whose partial time is missing", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  d <- data.frame(id = 1:4, t = pttm_values())
+  expect_identical(is.na(d$t), c(FALSE, FALSE, TRUE, FALSE))
+
+  expect_silent(kept <- na.omit(d))
+  expect_identical(kept$id, 1:4)
+  expect_null(attr(kept, "na.action"))
+
+  # a missing value in a plain column is still seen
+  d$value <- c(1, NA, 3, 4)
+  expect_identical(na.omit(d)$id, c(1L, 3L, 4L))
+
+  # the rows with a partial time are taken with `is.na()` of the column
+  expect_identical(d[!is.na(d$t), ]$id, c(1L, 2L, 4L))
+})
+
+test_that("complete.cases() stops on a partial time column", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  d <- data.frame(id = 1:4, t = pttm_values())
+  expect_error(complete.cases(d), "not all arguments have the same length", fixed = TRUE)
+
+  # the rows that are complete, from the other columns and `is.na()`
+  d$value <- c(1, NA, 3, 4)
+  expect_identical(
+    complete.cases(d[c("id", "value")]) & !is.na(d$t),
+    c(TRUE, FALSE, FALSE, TRUE)
+  )
+})
+
+test_that("as.matrix() stops on a partial time column, and takes its text", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  d <- data.frame(id = 1:4, t = pttm_values())
+  expect_error(as.matrix(d), "do not match the length of object", fixed = TRUE)
+
+  d$t <- as.character(d$t)
+  expect_identical(
+    as.matrix(d),
+    cbind(
+      id = c("1", "2", "3", "4"),
+      t = c("2019", "2019-03-04T10:30:15", NA, "2019-03-04T10:30+05:30")
+    )
+  )
+})
