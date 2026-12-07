@@ -1,9 +1,3 @@
-cols <- function(x, dim, ...) {
-  which(dimnames(x)[[dim]] %in% c(...))
-}
-
-
-
 # The fields of an imputation time, with its offset unknown.  As parsed the
 # time carries whatever offset parsing assumes, and an unknown offset in a
 # bound would be completed with that one in place of the `tz` it is given.
