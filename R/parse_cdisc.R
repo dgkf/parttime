@@ -33,6 +33,15 @@ re_cdisc_datetime <- paste0(
           "-",
         ")",
       ")?",
+      # an offset is written only after a time, with its minutes and a colon
+      "(?<tz>",
+        "Z",
+      "|",
+        "(?<tzpm>[\\+-])",
+        "(?<tzhour>[01]\\d|2[0-3])",
+        ":",
+        "(?<tzmin>[0-5]\\d)",
+      ")?",
     ")?",
   ")?$"
 )
@@ -49,6 +58,13 @@ re_cdisc_datetime <- paste0(
 #'   would be loss when coercing to a \code{parttime} matrix.
 #' @param ... Additional arguments unused
 #'
+#' @details
+#' `parse_cdisc_datetime()` reads the form the SDTMIG gives for a `--DTC`
+#' value, `YYYY-MM-DDThh:mm:ss(.n+)?(((+|-)hh:mm)|Z)?`.  A component that was
+#' not collected is left off the end or, before a component that is known,
+#' written as `-`.  A UTC offset is read only after a time, as an uppercase `Z`
+#' or as a sign, hours and minutes with a colon (`+05:30`).
+#'
 #' @return A matrix of capture fields discovered while parsing CDISC-style
 #'   datetimes.
 #'
@@ -60,11 +76,15 @@ re_cdisc_datetime <- paste0(
 #'
 parse_cdisc_datetime <- function(x, warn = TRUE, ...) {
   m <- parse_to_parttime_matrix(x, regex = re_cdisc_datetime)
+  tzhour <- captured_tz_offset(m)
+
+  m <- m[, datetime_parts, drop = FALSE]
   m[m == "-"] <- ""
+  storage.mode(m) <- "numeric"
+  m[, "tzhour"] <- tzhour
 
   # judged before the assumed offset is filled in, so that the check reads the
   # text and not `parttime.assume_tz_offset`
-  m <- complete_parsed_parttime_matrix(m)
   m[is_impossible_datetime(m), ] <- NA
   m <- clean_parsed_parttime_matrix(m)
 

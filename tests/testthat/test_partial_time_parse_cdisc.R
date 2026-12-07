@@ -62,3 +62,90 @@ test_that("parsing cdisc missing-in-the-middle preserves proper NAs", {
   expect_true(all(pttm_mat[c(1, 3, 7:11, 13:16), "sec"] == 17))
   expect_true(all(is.na(pttm_mat[-c(1, 3, 7:11, 13:16), "sec"])))
 })
+
+# The seven fields of each value, as the CDISC parser reads them.
+cdisc_fields <- function(x) {
+  unname(as.matrix(suppressWarnings(as.parttime(x, format = parse_cdisc_datetime))))
+}
+
+test_that("an offset or Z after a time is read", {
+  # SDTMIG: YYYY-MM-DDThh:mm:ss(.n+)?(((+|-)hh:mm)|Z)?
+  cases <- rbind(
+    data.frame(text = "2003-12-15T13:14:17Z", hour = 13, min = 14, sec = 17, tzhour = 0),
+    data.frame(text = "2003-12-15T13:14:17+05:00", hour = 13, min = 14, sec = 17, tzhour = 5),
+    data.frame(text = "2003-12-15T13:14:17-05:30", hour = 13, min = 14, sec = 17, tzhour = -5.5),
+    data.frame(text = "2003-12-15T13:14:17+00:00", hour = 13, min = 14, sec = 17, tzhour = 0),
+    data.frame(text = "2003-12-15T13:14:17-00:30", hour = 13, min = 14, sec = 17, tzhour = -0.5),
+    data.frame(text = "2003-12-15T13:14:17+14:00", hour = 13, min = 14, sec = 17, tzhour = 14),
+    data.frame(text = "2003-12-15T13:14:17-12:00", hour = 13, min = 14, sec = 17, tzhour = -12),
+    data.frame(text = "2003-12-15T13:14:17.123Z", hour = 13, min = 14, sec = 17.123, tzhour = 0),
+    data.frame(text = "2003-12-15T13:14:17.5-08:00", hour = 13, min = 14, sec = 17.5, tzhour = -8),
+    data.frame(text = "2003-12-15T13:14Z", hour = 13, min = 14, sec = NA, tzhour = 0),
+    data.frame(text = "2003-12-15T13:14+05:45", hour = 13, min = 14, sec = NA, tzhour = 5.75),
+    data.frame(text = "2003-12-15T13Z", hour = 13, min = NA, sec = NA, tzhour = 0),
+    data.frame(text = "2003-12-15T13-01:00", hour = 13, min = NA, sec = NA, tzhour = -1),
+    data.frame(text = "2003-12-15T-:14+01:00", hour = NA, min = 14, sec = NA, tzhour = 1),
+    data.frame(text = "2003-12-15T13:-:17Z", hour = 13, min = NA, sec = 17, tzhour = 0)
+  )
+  expected <- cbind(2003, 12, 15, cases$hour, cases$min, cases$sec, cases$tzhour)
+  # the offset written is kept whatever offset is assumed
+  for (assumed in list(300, NA, 0)) {
+    withr::with_options(list(parttime.assume_tz_offset = assumed), {
+      expect_identical(cdisc_fields(cases$text), expected)
+      expect_identical(
+        cdisc_fields("2003-12-15T13:14:17-05:30"),
+        rbind(c(2003, 12, 15, 13, 14, 17, -5.5))
+      )
+      # a value with no offset written still takes the assumed one
+      expect_identical(
+        cdisc_fields(c("2003-12-15T13:14:17", "2003-12-15T13:14:17Z", NA))[, 7],
+        c(assumed / 60, 0, NA)
+      )
+    })
+  }
+})
+
+test_that("a complete value with an offset is silent, and equal under both parsers", {
+  x <- c(
+    "2003-12-15T13:14:17Z", "2003-12-15T13:14:17+05:00",
+    "2003-12-15T13:14:17.123-05:30", "2003-12-15T13:14Z", "2003-12-15T13Z"
+  )
+  expect_silent(cdisc <- as.parttime(x, format = parse_cdisc_datetime))
+  expect_silent(iso <- as.parttime(x))
+  expect_identical(unname(as.matrix(cdisc)), unname(as.matrix(iso)))
+})
+
+test_that("an offset that is not in the SDTMIG form is not parsed", {
+  x <- c(
+    # no time for the offset to follow
+    "2003-12-15Z", "2003-12-15+05:00", "2003-12Z", "2003Z",
+    # lowercase, hours alone, no colon, one digit, a space before it
+    "2003-12-15T13:14:17z", "2003-12-15T13:14:17+05", "2003-12-15T13:14:17+0500",
+    "2003-12-15T13:14:17+5:00", "2003-12-15T13:14:17 +05:00",
+    # a sign alone, minutes past 59, text after the offset
+    "2003-12-15T13:14:17+", "2003-12-15T13:14:17+05:60", "2003-12-15T13:14:17ZZ",
+    "2003-12-15T13:14:17+05:00Z"
+  )
+  expect_identical(
+    unname(is.na(suppressWarnings(as.parttime(x, format = parse_cdisc_datetime)))),
+    rep(TRUE, length(x))
+  )
+  expect_warning(
+    as.parttime("2003-12-15T13:14:17+05", format = parse_cdisc_datetime),
+    "could not be parsed"
+  )
+})
+
+test_that("an offset outside -12:00 to +14:00 is not parsed", {
+  expect_identical(
+    unname(is.na(suppressWarnings(as.parttime(
+      c(
+        "2003-12-15T13:14:17+14:30", "2003-12-15T13:14:17+15:00",
+        "2003-12-15T13:14:17-12:30", "2003-12-15T13:14:17-13:00",
+        "2003-12-15T13:14:17+14:00", "2003-12-15T13:14:17-12:00"
+      ),
+      format = parse_cdisc_datetime
+    )))),
+    c(TRUE, TRUE, TRUE, TRUE, FALSE, FALSE)
+  )
+})

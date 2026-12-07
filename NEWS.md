@@ -54,6 +54,9 @@
   1.8 seconds and not 1.7999999999999998.
 * A lowercase `z` after a time is read as UTC, as RFC 3339 allows:
   `"2011-06-13T08:35:32z"` took the assumed offset, or none.
+* `parse_cdisc_datetime()` reads a UTC offset or `Z` after a time, in the form
+  the SDTMIG gives (`"2003-12-15T13:14:17+05:00"`, `"2003-12-15T13:14:17Z"`),
+  where every value with one was `NA`.
 
 # parttime 0.1.2
 
