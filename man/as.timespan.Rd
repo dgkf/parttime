@@ -20,7 +20,7 @@ components.  See \link{parse_to_parttime_matrix}'s \code{regex} parameter
 for more details.}
 }
 \value{
-A \code{partial_time} object. See the Details section of \link{timespan}
+A \code{timespan} object. See the Details section of \link{timespan}
 for more information.
 }
 \description{
