@@ -1,0 +1,155 @@
+withr::local_options(parttime.assume_tz_offset = 0, .local_envir = teardown_env())
+
+plain_timespan <- function(x) crayon::strip_style(format(x, quote = FALSE))
+
+test_that("as.timespan() gives a missing timespan for a missing value of any type", {
+  cases <- list(
+    logical = NA,
+    character = NA_character_,
+    double = NA_real_,
+    integer = NA_integer_,
+    partial_time = as.parttime(NA)
+  )
+  for (nm in names(cases)) {
+    x <- as.timespan(cases[[nm]])
+    expect_s3_class(x, c("timespan", "vctrs_rcrd"), exact = FALSE)
+    expect_identical(is.na(x), TRUE, info = nm)
+    expect_identical(plain_timespan(x), "NA", info = nm)
+  }
+
+  x <- as.timespan(c(NA, NA, NA))
+  expect_s3_class(x, "vctrs_rcrd")
+  expect_identical(is.na(x), c(TRUE, TRUE, TRUE))
+})
+
+test_that("as.timespan() of no elements is an empty timespan", {
+  cases <- list(
+    character = character(0),
+    logical = logical(0),
+    partial_time = as.parttime(character(0)),
+    null = NULL
+  )
+  for (nm in names(cases)) {
+    x <- as.timespan(cases[[nm]])
+    expect_s3_class(x, "vctrs_rcrd")
+    expect_s3_class(x, "timespan")
+    expect_length(x, 0)
+    expect_identical(is.na(x), logical(0), info = nm)
+  }
+})
+
+test_that("as.timespan() returns a timespan as it is", {
+  x <- as.timespan(c("2019", NA, "2019-03-04T10:30:15"))
+  expect_identical(as.timespan(x), x)
+  expect_identical(as.timespan(x[0]), x[0])
+  expect_identical(vctrs::vec_cast(x, x[0]), x)
+})
+
+test_that("as.timespan() reads text and a partial_time as the span of their times", {
+  text <- c("2019", "2019-03", "2019-03-04", "2019-03-04T10:30", "2019-03-04T10:30:15", NA)
+  expected <- c(
+    "[2019 — 2020)",
+    "[2019-03 — 2019-04)",
+    "[2019-03-04 — 2019-03-05)",
+    "[2019-03-04 10:30 — 2019-03-04 10:31)",
+    "[2019-03-04 10:30:15 — 2019-03-04 10:30:15]",
+    "NA"
+  )
+  expect_identical(plain_timespan(as.timespan(text)), expected)
+  expect_identical(plain_timespan(as.timespan(as.parttime(text))), expected)
+  # one element at a time
+  for (i in seq_along(text)) {
+    expect_identical(plain_timespan(as.timespan(text[i])), expected[i])
+    expect_identical(plain_timespan(as.timespan(as.parttime(text[i]))), expected[i])
+  }
+  # through vctrs, which is what combining and assignment use
+  expect_identical(plain_timespan(vctrs::vec_cast(text, as.timespan("2000"))), expected)
+  expect_identical(
+    plain_timespan(vctrs::vec_cast(as.parttime(text), as.timespan("2000"))),
+    expected
+  )
+})
+
+# reads "<start>/<end>" by handing each half to the default parser
+read_interval <- function(x, ...) {
+  halves <- strsplit(x, "/", fixed = TRUE)
+  timespan(
+    vapply(halves, `[`, character(1), 1L),
+    vapply(halves, `[`, character(1), 2L)
+  )
+}
+
+# reads a year into the array inside a timespan, a year long
+read_year_array <- function(x, ...) {
+  arr <- array(
+    NA_real_,
+    dim = c(length(x), 8L, 2L),
+    dimnames = list(
+      x,
+      c("year", "month", "day", "hour", "min", "sec", "tzhour", "inclusive"),
+      c("lb", "ub")
+    )
+  )
+  arr[, "year", "lb"] <- as.numeric(x)
+  arr[, "year", "ub"] <- as.numeric(x) + 1
+  arr[, "tzhour", ] <- 0
+  arr[, "inclusive", "lb"] <- 1
+  arr[, "inclusive", "ub"] <- 0
+  arr
+}
+
+test_that("as.timespan() reads text with the `format` function it is given", {
+  x <- as.timespan(c("2019/2021", "2019-03/2019-06"), format = read_interval)
+  expect_identical(
+    plain_timespan(x),
+    c("[2019 — 2021)", "[2019-03 — 2019-06)")
+  )
+
+  x <- as.timespan(c("1999", "2019"), format = read_year_array)
+  expect_identical(plain_timespan(x), c("[1999 — 2000)", "[2019 — 2020)"))
+  expect_identical(plain_timespan(as.timespan("1999", format = read_year_array)), "[1999 — 2000)")
+
+  # no element: `format` is not called, so one that cannot take none is no error
+  expect_length(as.timespan(character(0), format = read_interval), 0)
+
+  expect_error(
+    as.timespan("2019", format = "(?<year>[0-9]{4})"),
+    "`format` must be a function that reads text as timespans"
+  )
+})
+
+test_that("as.timespan() refuses a value that is not a time", {
+  refused <- list(
+    TRUE,
+    1,
+    c(2019, NA),
+    2019L,
+    factor("2019"),
+    list("2019"),
+    matrix(1, nrow = 1, ncol = 8),
+    array(1, dim = c(1, 8, 2))
+  )
+  for (x in refused) {
+    expect_error(as.timespan(x), class = "vctrs_error_incompatible_type")
+  }
+  expect_error(as.timespan(1), "Can't convert `x` <double>")
+})
+
+test_that("an array is a timespan only with the dimensions and names of one", {
+  arr <- vctrs::field(as.timespan(c("2019", "2019-03-04")), "tmspn_arr")
+  expect_true(is_timespan_array(arr))
+  expect_identical(
+    plain_timespan(as.timespan(arr)),
+    c("[2019 — 2020)", "[2019-03-04 — 2019-03-05)")
+  )
+  expect_true(is_timespan_array(arr[0, , , drop = FALSE]))
+  expect_length(as.timespan(arr[0, , , drop = FALSE]), 0)
+
+  swapped <- arr[, , c("ub", "lb"), drop = FALSE]
+  reordered <- arr[, c("month", "year", "day", "hour", "min", "sec", "tzhour", "inclusive"), , drop = FALSE]
+  unnamed <- unname(arr)
+  for (bad in list(swapped, reordered, unnamed, arr[, , "lb"], arr[, -8, , drop = FALSE])) {
+    expect_false(is_timespan_array(bad))
+    expect_error(as.timespan(bad), class = "vctrs_error_incompatible_type")
+  }
+})

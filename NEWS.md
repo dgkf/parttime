@@ -55,6 +55,13 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   both ends and open at both ends.  A matrix arranged with one column for each
   timespan, which gave the intended result before, must now be transposed.
   `inclusive` of any other shape, or with a missing value, is an error.
+* `as.timespan()` accepts the `format` argument in its help, which was refused
+  as an unused argument, and its help now describes it: a function that reads
+  text as timespans.  `as.timespan(NA)` is a missing timespan where it was a
+  malformed object, a timespan is returned as it is where that was an error,
+  no elements give an empty timespan where character input stopped, and a
+  number that is not the array inside a timespan is refused where it made an
+  object that could not be printed.
 
 # parttime 0.1.2
 

@@ -1,10 +1,26 @@
 #' Cast an object to a timespan
 #'
+#' @details
+#' Text is read by `format`. A `partial_time` becomes the span of the times it
+#' can denote: `"2019"` runs from the start of 2019 to the start of 2020. A
+#' missing value, of any type, becomes a missing timespan, and a `timespan` is
+#' returned as it is. A numeric array is taken as the internal representation
+#' that [timespan()] describes. Any other value is an error.
+#'
 #' @param x an object to cast
-#' @inheritParams as.parttime
+#' @param ... Additional arguments passed to the cast for the class of `x`. For
+#'   a character `x` they are passed on to `format`.
+#' @param format a `function` used to read a character `x`. It accepts a
+#'   character vector and returns the timespans it denotes, either as a
+#'   `timespan` vector or as the array that [timespan()] describes. The default
+#'   reads ISO 8601 date-times.
 #'
 #' @return A `timespan` object. See the Details section of \link{timespan}
 #'   for more information.
+#'
+#' @examples
+#' as.timespan(c("2019", "2019-03-04", NA))
+#' as.timespan(as.parttime("2019-03-04T10:30"))
 #'
 #' @export
 as.timespan <- function(x, ..., format = parse_iso8601_datetime_as_timespan) {
@@ -15,7 +31,10 @@ as.timespan <- function(x, ..., format = parse_iso8601_datetime_as_timespan) {
 
 #' @export
 as.timespan.default <- function(x, ...) {
-  vctrs::vec_cast(x, structure(0L, class = "timespan"), ...)
+  # The casts are called directly, as `as.parttime()` calls its own.
+  # `vctrs::vec_cast()` takes no argument to pass on, so `format` could not be
+  # given, and it answers a logical `NA` or a timespan without calling a cast.
+  vec_cast.timespan(x, structure(0L, class = "timespan"), ...)
 }
 
 
@@ -46,13 +65,15 @@ vec_cast.timespan <- function(x, to, ...) {
 #' @exportS3Method vec_cast.timespan default
 #'
 vec_cast.timespan.default <- function(x, to, ...) {
-  if (!all(is.na(x) | is.null(x))) vctrs::stop_incompatible_cast(x, to)
-  vctrs::vec_recycle(timespan(NA), size = length(x))
+  if (!all(is.na(x) | is.null(x))) {
+    vctrs::stop_incompatible_cast(x, to, x_arg = "x", to_arg = "to")
+  }
+  vctrs::vec_recycle(timespan(NA, NA), size = length(x))
 }
 
 
 
-#' Cast partial time to timespan, representing uncertainty as a range
+#' Cast text to a timespan
 #'
 #' @inheritParams vctrs::vec_cast
 #' @inheritParams as.timespan
@@ -63,7 +84,16 @@ vec_cast.timespan.default <- function(x, to, ...) {
 vec_cast.timespan.character <- function(
     x, to, ...,
     format = parse_iso8601_datetime_as_timespan) {
-  as.timespan(format(x, ...))
+  if (!is.function(format)) {
+    stop("`format` must be a function that reads text as timespans.")
+  }
+
+  # `format` is not asked to read an input with no elements
+  if (length(x) < 1L) {
+    return(vec_cast.timespan.default(x, to))
+  }
+
+  vec_cast.timespan(format(x, ...), to)
 }
 
 
@@ -92,15 +122,33 @@ vec_cast.timespan.partial_time <- function(x, to, ...) {
 
 #' Cast an array to a timespan
 #'
+#' The array is the internal representation that [timespan()] describes: one
+#' row for each timespan, the columns of a `partial_time` followed by
+#' `inclusive`, and the two slices `lb` and `ub`. Any other number is refused,
+#' unless every value is missing, which gives missing timespans.
+#'
 #' @inheritParams vctrs::vec_cast
 #' @inherit vec_cast.timespan return
 #'
 #' @exportS3Method vec_cast.timespan numeric
 vec_cast.timespan.numeric <- function(x, to, ...) {
+  if (!is_timespan_array(x)) {
+    return(vec_cast.timespan.default(x, to, ...))
+  }
+
   vctrs::new_rcrd(
     fields = list(tmspn_arr = x),
     class = "timespan"
   )
+}
+
+
+
+# whether `x` has the dimensions and names of the array inside a timespan
+is_timespan_array <- function(x) {
+  length(dim(x)) == 3L &&
+    identical(dimnames(x)[[2L]], c(datetime_parts, "inclusive")) &&
+    identical(dimnames(x)[[3L]], c("lb", "ub"))
 }
 
 
