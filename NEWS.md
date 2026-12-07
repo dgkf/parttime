@@ -69,6 +69,9 @@
   `"2015-04-13T10+05"` and `"2015-04-13T10:30+05:30"` were parsed.
 * `parse_cdisc_datetime()` does not parse an offset written after a time that
   is unknown throughout, such as `"2003-12-15T-Z"`.
+* Seconds written with more digits than a number holds no longer round up to
+  60: `"2015-04-13T10:30:59.99999999999999999"` is a nanosecond below 60
+  seconds, in both parsers.
 
 # parttime 0.1.2
 

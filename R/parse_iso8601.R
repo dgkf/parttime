@@ -84,7 +84,10 @@ re_iso8601 <- paste0(
 #' It reads a decimal fraction, written with a point or a comma, after the
 #' last time component.  A fraction of an hour gives the minute and the second
 #' (`"T08.5"` is 08:30:00) and a fraction of a minute gives the second
-#' (`"T08:30.5"` is 08:30:30), both to the nanosecond.
+#' (`"T08:30.5"` is 08:30:30), both to the nanosecond.  A fraction with more
+#' digits than a number holds, so that it would round up to the next hour,
+#' minute or second (`"T08:30:59.99999999999999999"`), is kept a nanosecond
+#' below it; the CDISC parser does the same for seconds.
 #'
 #' It converts a week date such as `"2006-W02-5"` by the ISO 8601 rule: week 1
 #' is the week that holds 4 January, and weekday 1 is Monday.  The date can
@@ -205,6 +208,7 @@ parse_iso8601_matrix <- function(dates) {
   match_m[, decimal] <- sub(",", ".", match_m[, decimal], fixed = TRUE)
 
   storage.mode(match_m) <- "numeric"
+  match_m[, "sec"] <- cap_below(match_m[, "sec"], 60)
   match_m[, "tzhour"] <- tzhour
 
   match_m
@@ -311,9 +315,8 @@ recalc_ms_from_frac <- function(x) {
 
   # Seconds, rounded to the nanosecond.  The product carries a rounding error
   # (0.55 hours is 1980.0000000000002 seconds) that would show in the second
-  # and, a little below a whole minute, lose that minute.  A fraction that
-  # rounds to 1 stays within its hour or minute.
-  secs <- pmin(round(x[, "frac"] * unit, 9), unit - 1e-9)
+  # and, a little below a whole minute, lose that minute.
+  secs <- cap_below(round(x[, "frac"] * unit, 9), unit)
 
   cbind(
     min = ifelse(of_hour, secs %/% 60, x[, "min"]),

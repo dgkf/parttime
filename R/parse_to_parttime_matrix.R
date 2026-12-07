@@ -74,6 +74,26 @@ captured_tz_offset <- function(m) {
 
 
 
+#' Keep a value read from text below the unit it is a part of
+#'
+#' A fraction with more digits than a double holds is rounded up to the next
+#' whole unit: the text `"59.99999999999999999"` is the number 60.  Such a
+#' value is kept a nanosecond below the unit, so that seconds stay within
+#' their minute.
+#'
+#' @param x a numeric vector, each value read from text that is below `unit`
+#' @param unit the value `x` stays below, one for all of `x` or one for each
+#' @return `x`, with each value that reached its unit a nanosecond below it
+#' @noRd
+cap_below <- function(x, unit) {
+  unit <- rep_len(unit, length(x))
+  reached <- which(x >= unit)
+  x[reached] <- unit[reached] - 1e-9
+  x
+}
+
+
+
 #' Find parsed values that name no real date-time
 #'
 #' A day is impossible when it is past the end of its month.  An unknown month

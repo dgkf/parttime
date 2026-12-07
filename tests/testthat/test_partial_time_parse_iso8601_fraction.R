@@ -146,3 +146,50 @@ test_that("a fraction is read only after the last time component", {
     rep(TRUE, 6)
   )
 })
+
+test_that("seconds that round to 60 stay within their minute", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  # the text is 60 as a double
+  expect_identical(as.numeric("59.99999999999999999"), 60)
+  m <- silent_fields(c(
+    "2015-04-13T10:30:59.99999999999999999", "2015-04-13T10:30:59,99999999999999999",
+    "20150413T103059.99999999999999999", "2015-04-13T10:30:59.99999999999999999Z"
+  ))
+  expect_identical(
+    m,
+    cbind(2015, 4, 13, 10, 30, rep(60 - 1e-9, 4), 0)
+  )
+  expect_identical(
+    silent_fields("2015-04-13T10:30:59.99999999999999999"),
+    rbind(c(2015, 4, 13, 10, 30, 60 - 1e-9, 0))
+  )
+})
+
+test_that("seconds below 60 are left as they were written", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  # 59.9999999999 is above the value given to seconds that round to 60, and
+  # is kept
+  expect_identical(
+    silent_fields(c(
+      "2015-04-13T10:30:59.999", "2015-04-13T10:30:59.9999999999",
+      "2015-04-13T10:30:32.99999999999999999", "2015-04-13T10:30:59",
+      "2015-04-13T10:30:00.0"
+    ))[, 6],
+    c(59.999, 59.9999999999, 33, 59, 0)
+  )
+})
+
+test_that("a value that reached its unit is put a nanosecond below it", {
+  expect_identical(
+    cap_below(c(0, 59.5, 60, NA, 59.9999999999), 60),
+    c(0, 59.5, 60 - 1e-9, NA, 59.9999999999)
+  )
+  # one unit for each value
+  expect_identical(
+    cap_below(c(3600, 60, 59, 3599), c(3600, 60, 60, 3600)),
+    c(3600 - 1e-9, 60 - 1e-9, 59, 3599)
+  )
+  expect_identical(cap_below(numeric(0), 60), numeric(0))
+  expect_identical(cap_below(NA_real_, 60), NA_real_)
+  expect_identical(cap_below(60, 60), 60 - 1e-9)
+})

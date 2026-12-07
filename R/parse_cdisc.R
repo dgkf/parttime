@@ -87,6 +87,7 @@ parse_cdisc_datetime <- function(x, warn = TRUE, ...) {
   m <- m[, datetime_parts, drop = FALSE]
   m[m == "-"] <- ""
   storage.mode(m) <- "numeric"
+  m[, "sec"] <- cap_below(m[, "sec"], 60)
   m[, "tzhour"] <- tzhour
 
   # an offset places a time against UTC, so there must be a time to place

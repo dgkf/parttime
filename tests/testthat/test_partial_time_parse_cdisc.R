@@ -314,3 +314,21 @@ test_that("an offset with no time to place is reported once, through `on.na`", {
     )
   }
 })
+
+test_that("CDISC seconds that round to 60 stay within their minute", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  # the text is 60 as a double
+  expect_identical(as.numeric("59.99999999999999999"), 60)
+  expect_silent(x <- as.parttime(
+    c(
+      "2015-04-13T10:30:59.99999999999999999",
+      "2015-04-13T10:30:59.99999999999999999Z",
+      "2015-04-13T10:30:59.9999999999", "2015-04-13T10:30:32.99999999999999999"
+    ),
+    format = parse_cdisc_datetime
+  ))
+  expect_identical(
+    unname(as.matrix(x)),
+    cbind(2015, 4, 13, 10, 30, c(60 - 1e-9, 60 - 1e-9, 59.9999999999, 33), 0)
+  )
+})
