@@ -49,6 +49,10 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   a fractional hour or minute is a clear error.  See
   `?as.character.partial_time` for the values that are written but not read
   back.
+* `data.frame(t = x)` and `as.data.frame(x)` hold a `partial_time` vector in
+  one column, as a tibble does, where they made seven numeric columns
+  (`t.year`, `t.month`, ...).  `cbind()` and `merge()` of data frames,
+  `df$t <- x`, `write.csv()` and printing the data frame work with the column.
 
 # parttime 0.1.2
 

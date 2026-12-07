@@ -29,6 +29,8 @@ format.partial_time <- function(x, ..., quote = TRUE) {
 #' @param tz a \code{logical} value indicating whether to include timezone
 #'   information. By default, will only display time zones if they are not
 #'   missing and not equal to the assumed timezone option.
+#' @param ... Ignored: the arguments `format.data.frame()` passes to every
+#'   column, such as `digits` and `justify`.
 #'
 #' @keywords internal
 #'
@@ -36,7 +38,7 @@ format.partial_time <- function(x, ..., quote = TRUE) {
 #' @importFrom crayon col_substring
 format_field_matrix <- function(x,
     verbose = getOption("parttime.print_verbose", FALSE),
-    tz) {
+    tz, ...) {
 
   tzcols <- .i(x, 2, "tzhour")
   tzs <- tz_consensus(x)

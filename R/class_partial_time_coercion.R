@@ -492,13 +492,6 @@ tz_offset_text <- function(tzhour, sep) {
 
 
 #' @export
-as.data.frame.partial_time <- function(x, ...) {
-  as.data.frame(vctrs::field(x, "pttm_mat"))
-}
-
-
-
-#' @export
 as.matrix.partial_time <- function(x, ...) {
   vctrs::field(x, "pttm_mat")
 }
