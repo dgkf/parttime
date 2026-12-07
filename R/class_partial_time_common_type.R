@@ -21,6 +21,7 @@
 #' vctrs::vec_c(as.Date("2022-05-06"), x)
 #'
 #' @name vec_ptype2.partial_time
+#' @method vec_ptype2 partial_time.character
 #' @exportS3Method vctrs::vec_ptype2 partial_time.character
 vec_ptype2.partial_time.character <- function(x, y, ...) {
   vctrs::vec_ptype(x)
@@ -29,6 +30,7 @@ vec_ptype2.partial_time.character <- function(x, y, ...) {
 
 
 #' @rdname vec_ptype2.partial_time
+#' @method vec_ptype2 character.partial_time
 #' @exportS3Method vctrs::vec_ptype2 character.partial_time
 vec_ptype2.character.partial_time <- function(x, y, ...) {
   vctrs::vec_ptype(y)
@@ -37,6 +39,7 @@ vec_ptype2.character.partial_time <- function(x, y, ...) {
 
 
 #' @rdname vec_ptype2.partial_time
+#' @method vec_ptype2 partial_time.Date
 #' @exportS3Method vctrs::vec_ptype2 partial_time.Date
 vec_ptype2.partial_time.Date <- function(x, y, ...) {
   vctrs::vec_ptype(x)
@@ -45,6 +48,7 @@ vec_ptype2.partial_time.Date <- function(x, y, ...) {
 
 
 #' @rdname vec_ptype2.partial_time
+#' @method vec_ptype2 Date.partial_time
 #' @exportS3Method vctrs::vec_ptype2 Date.partial_time
 vec_ptype2.Date.partial_time <- function(x, y, ...) {
   vctrs::vec_ptype(y)
@@ -53,6 +57,7 @@ vec_ptype2.Date.partial_time <- function(x, y, ...) {
 
 
 #' @rdname vec_ptype2.partial_time
+#' @method vec_ptype2 partial_time.POSIXct
 #' @exportS3Method vctrs::vec_ptype2 partial_time.POSIXct
 vec_ptype2.partial_time.POSIXct <- function(x, y, ...) {
   vctrs::vec_ptype(x)
@@ -61,6 +66,7 @@ vec_ptype2.partial_time.POSIXct <- function(x, y, ...) {
 
 
 #' @rdname vec_ptype2.partial_time
+#' @method vec_ptype2 POSIXct.partial_time
 #' @exportS3Method vctrs::vec_ptype2 POSIXct.partial_time
 vec_ptype2.POSIXct.partial_time <- function(x, y, ...) {
   vctrs::vec_ptype(y)
