@@ -26,7 +26,6 @@ reference:
   - matches("^min\\b")
   - matches("^pmax\\b")
   - matches("^pmin\\b")
-  - matches("^dim\\b")
   - matches("^format\\b")
   - matches("^xtfrm\\b")
 - subtitle: "stats-style timeseries accessors"
