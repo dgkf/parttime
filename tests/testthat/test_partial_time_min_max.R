@@ -134,7 +134,7 @@ test_that("min(), max() and range() follow the time denoted, not the time writte
   )
 })
 
-test_that("the example of the review: 23:00-05:00 is later than 03:00Z", {
+test_that("23:00-05:00 is later than 03:00Z on the next day", {
   x <- as.parttime(c("2020-01-01T03:00Z", "2019-12-31T23:00-05:00"))
   expect_identical(field_matrix(max(x)), field_matrix(x[2]))
   expect_identical(field_matrix(min(x)), field_matrix(x[1]))

@@ -1,3 +1,7 @@
+# Text written without an offset is read as UTC, the package default, whatever
+# an earlier test file left in the option.
+withr::local_options(parttime.assume_tz_offset = NULL)
+
 ymd <- function(x) unname(vctrs::field(x, "pttm_mat")[, c("year", "month", "day"), drop = FALSE])
 
 test_that("base order() and sort() agree with vctrs", {
@@ -104,7 +108,7 @@ test_that("order() and sort() follow the time denoted, not the time written", {
   expect_identical(sort(field_matrix(x)[, 7]), sort(field_matrix(sort(x))[, 7]))
 })
 
-test_that("the two examples of the review sort by the time denoted", {
+test_that("10:00+05:00 sorts before 08:00Z on the same day", {
   x <- as.parttime(c("2020-01-01T08:00Z", "2020-01-01T10:00+05:00"))
   expect_identical(order(x), c(2L, 1L))
   expect_identical(field_matrix(sort(x))[, 4], c(10, 8))
