@@ -16,9 +16,10 @@ format_field_matrix(
 \item{verbose}{a \code{logical} value indicating whether to include full
 timestamps, even if partially missing.}
 
-\item{tz}{a \code{logical} value indicating whether to include timezone
-information. By default, will only display time zones if they are not
-missing and not equal to the assumed timezone option.}
+\item{tz}{a \code{logical} value indicating whether to include the UTC
+offset of each element. By default, an offset is displayed where it is
+known and differs from the assumed offset (see \link{parttime_options}), so the
+text of an element does not depend on the other elements.}
 }
 \description{
 Format individual components of a parttime matrix
