@@ -22,7 +22,11 @@ element(s).}
 
 \item{i}{indices specifying the elements to extract or replace. For further
 details, see \link[base]{Extract}. Left out, as in \code{x[]} or \code{x[, j]}, it
-means every element.}
+means every element. In \code{x[i] <- value}, a positive position past the end
+lengthens the vector, as it does for a base R vector, and the elements in
+between are missing; \code{rbind()} of data frames relies on that. Any other
+index that \code{x[i]} refuses is refused: one that is \code{NA}, a negative
+position past the end, a logical vector of another length, a name.}
 
 \item{j}{column indices specifying the field(s) to extract or replace. For
 further details, see \link[base]{Extract}.}
@@ -90,5 +94,10 @@ x[c(1, 3)] <- as.parttime(c("2000", "1999"))
 x[,"month"] <- 3
 # <partial_time<YMDhms+tz>[3]>
 # [1] "2000-03" "2019-03" "1999-03"
+
+# a position past the end lengthens the vector
+x[5] <- as.parttime("2021")
+# <partial_time<YMDhms+tz>[5]>
+# [1] "2000-03" "2019-03" "1999-03" NA        "2021"
 
 }
