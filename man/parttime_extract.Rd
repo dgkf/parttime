@@ -10,7 +10,7 @@
 \usage{
 \method{[}{partial_time}(x, i, j, ...)
 
-\method{[[}{partial_time}(x, i, j, ..., value)
+\method{[[}{partial_time}(x, i, j, ...)
 
 \method{[}{partial_time}(x, i, j, ..., reflow = TRUE) <- value
 
@@ -20,19 +20,25 @@
 \item{x}{an object from which to extract element(s) or in which to replace
 element(s).}
 
-\item{i}{indicies specifying elements to extract or replace. For further
-details, see \link[base]{Extract}.}
+\item{i}{indices specifying the elements to extract or replace. For further
+details, see \link[base]{Extract}. Left out, as in \code{x[]} or \code{x[, j]}, it
+means every element.}
 
-\item{j}{column indicies specifying element(s) to extract or replace. For
+\item{j}{column indices specifying the field(s) to extract or replace. For
 further details, see \link[base]{Extract}.}
 
-\item{...}{arguments unused}
+\item{...}{further arguments for indexing the internal matrix, such as
+\code{drop}. They are used only when \code{j} is given.}
 
 \item{reflow}{a \code{logical} indicating whether modified data fields should
 be reflowed, cascading range overflow. Setting to \code{FALSE} permits
 invalid dates, but saves on compute. Generally, it should only be disabled
 when multiple calculations are performed back-to-back and the dates only
 need to be reflowed once at the end of the calculation.}
+
+\item{value}{the replacement. Without \code{j}, a \code{partial_time}, or something
+\code{\link[=as.parttime]{as.parttime()}} converts to one, of length one or of the number of
+elements replaced. With \code{j}, numbers for the field(s).}
 }
 \value{
 A numeric matrix subset of the \code{partial_time} internal matrix
