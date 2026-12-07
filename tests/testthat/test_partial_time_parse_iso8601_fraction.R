@@ -62,8 +62,10 @@ test_that("a fraction of an hour gives the minute and the second", {
     data.frame(text = "2011-06-13T08.25", hour = 8, min = 15, sec = 0, tzhour = 0),
     data.frame(text = "2011-06-13T08.0", hour = 8, min = 0, sec = 0, tzhour = 0),
     data.frame(text = "2011-06-13T08.1", hour = 8, min = 6, sec = 0, tzhour = 0),
-    # 0.35 * 60 is not exactly 21 in floating point
     data.frame(text = "2011-06-13T08.35", hour = 8, min = 21, sec = 0, tzhour = 0),
+    # 0.55 * 3600 is 1980.0000000000002 and 0.07 * 3600 is 252.00000000000003
+    data.frame(text = "2011-06-13T08.55", hour = 8, min = 33, sec = 0, tzhour = 0),
+    data.frame(text = "2011-06-13T08.07", hour = 8, min = 4, sec = 12, tzhour = 0),
     data.frame(text = "2011-06-13T08.51", hour = 8, min = 30, sec = 36, tzhour = 0),
     data.frame(text = "2011-06-13T08.999", hour = 8, min = 59, sec = 56.4, tzhour = 0),
     data.frame(text = "2011-06-13T00.01", hour = 0, min = 0, sec = 36, tzhour = 0),
@@ -89,8 +91,9 @@ test_that("a fraction of a minute gives the second", {
     data.frame(text = "20110613T0830.5", sec = 30, tzhour = 0),
     data.frame(text = "2011-06-13T08:30.0", sec = 0, tzhour = 0),
     data.frame(text = "2011-06-13T08:30.25-05:00", sec = 15, tzhour = -5),
-    # 0.35 * 60 is not exactly 21 in floating point
     data.frame(text = "2011-06-13T08:30.35", sec = 21, tzhour = 0),
+    # 0.03 * 60 is 1.7999999999999998
+    data.frame(text = "2011-06-13T08:30.03", sec = 1.8, tzhour = 0),
     data.frame(text = "2011-06-13T08:30.048", sec = 2.88, tzhour = 0),
     data.frame(text = "2011-06-13T08:30.2169Z", sec = 13.014, tzhour = 0)
   )

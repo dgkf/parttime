@@ -50,8 +50,8 @@
   where the seconds were lost with a base R warning.
 * A fraction of an hour is read as one: `"2011-06-13T08.5"` is 08:30:00, where
   it was read as hour 8 with an unknown minute and 30 seconds.  A fraction of
-  an hour or of a minute is resolved to the nanosecond, so `"T08:30.35"` has
-  exactly 21 seconds.
+  an hour or of a minute is resolved to the nanosecond, so `"T08:30.03"` has
+  1.8 seconds and not 1.7999999999999998.
 
 # parttime 0.1.2
 

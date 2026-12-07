@@ -318,9 +318,10 @@ recalc_ms_from_frac <- function(x) {
   of_hour <- is.na(x[, "min"])
   unit <- ifelse(of_hour, 3600, 60)
 
-  # Seconds, rounded to the nanosecond: 0.35 hours must be 21 minutes and not a
-  # rounding error short of them.  A fraction that rounds to 1 stays within
-  # its hour or minute.
+  # Seconds, rounded to the nanosecond.  The product carries a rounding error
+  # (0.55 hours is 1980.0000000000002 seconds) that would show in the second
+  # and, a little below a whole minute, lose that minute.  A fraction that
+  # rounds to 1 stays within its hour or minute.
   secs <- pmin(round(x[, "frac"] * unit, 9), unit - 1e-9)
 
   cbind(
