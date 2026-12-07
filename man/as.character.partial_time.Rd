@@ -27,8 +27,10 @@ both ends (see \link{parttime_options}).  For text to show a reader, use
 \itemize{
 \item Seconds keep their fraction, with as many decimals as the number has.
 \item The UTC offset is written, as \code{+05:30} or \code{-04:00}, only when it is known
-and is not the assumed offset, which is the rule \code{format()} follows.
-Reading the text fills the assumed offset in again.
+and is not the assumed offset, which is the rule \code{format()} and \code{print()}
+follow.  The two are compared in whole minutes, so an offset within half a
+minute of the assumed one is left out.  Reading the text fills the assumed
+offset in again.
 \item A field that is unknown before one that is known is written as \code{-}, the
 form of the CDISC standards: \code{"2003---15"} is the 15th of an unknown month
 of 2003.  \code{\link[=parse_cdisc_datetime]{parse_cdisc_datetime()}} reads that form and the default parser
@@ -37,17 +39,32 @@ does not, so such a value is read back with
 \item A missing value is \code{NA_character_}.
 }
 
-Three kinds of value are written but do not read back as they were:
+The text is not read back when no parser has a form for it.  It is then read
+as \code{NA}, with the warning \code{\link[=as.parttime]{as.parttime()}} gives for text it cannot parse,
+and never as another value.  The values written in such a form are:
 \itemize{
-\item A value with an offset to write and no time of day, such as the date
-2019-03-04 at +05:30 when UTC is assumed, is written \code{"2019-03-04+05:30"}.
-ISO 8601 has no such form and neither parser reads it.
-\item A value with an offset to write whose time stops at the hour is written
-as ISO 8601 has it, \code{"2019-03-04T10+05:30"}.  The default parser reads an
-offset with minutes only after a time with minutes, so it does not read
-this one.
-\item A value whose offset is unknown, while an offset is assumed, has no offset
-to write and takes the assumed one when read.
+\item a value with no time of day and an offset to write: the year 2019, the
+month 2019-03 or the date 2019-03-04 at +05:30 when UTC is assumed, which
+are written \code{"2019+05:30"}, \code{"2019-03+05:30"} and \code{"2019-03-04+05:30"}.
+ISO 8601 has an offset only after a time;
+\item a value whose time stops at the hour and that has an offset to write,
+\code{"2019-03-04T10+05:30"}.  The default parser reads an offset with minutes
+only after a time with minutes;
+\item a value with a field unknown before a known one that also has an offset to
+write, \code{"2003---15T10:30+05:30"}, or a negative year, \code{"-0044---15"}.  The
+CDISC parser reads neither an offset nor a signed year;
+\item a year of more than four digits, such as the year 10000 that ends the
+timespan of the year 9999;
+\item an offset outside -12:00 to +14:00, which a value cast from a \code{POSIXct} in
+the local mean time of its zone can hold.
+}
+
+Two kinds of value are read back with another offset than they had:
+\itemize{
+\item a value whose offset is unknown, while an offset is assumed, has no offset
+to write and takes the assumed one when read;
+\item an offset that is not a whole number of minutes is written to the nearest
+minute.
 }
 }
 \examples{

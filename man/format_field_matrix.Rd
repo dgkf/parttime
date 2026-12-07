@@ -19,7 +19,9 @@ timestamps, even if partially missing.}
 
 \item{tz}{a \code{logical} value indicating whether to include timezone
 information. By default, will only display time zones if they are not
-missing and not equal to the assumed timezone option.}
+missing and not equal to the assumed timezone option.  The two are
+compared in whole minutes, so an offset within half a minute of the
+assumed one is not displayed.}
 
 \item{...}{Ignored: the arguments \code{format.data.frame()} passes to every
 column, such as \code{digits} and \code{justify}.}

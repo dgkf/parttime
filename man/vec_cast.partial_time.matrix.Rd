@@ -27,7 +27,8 @@ The matrix has one row for each value and one column for each field:
 \code{year}, \code{month}, \code{day}, \code{hour}, \code{min}, \code{sec} and \code{tzhour} (the UTC offset in
 hours).  The columns are found by name, so they may be in any order.  A
 matrix that is not numeric, that lacks a field, names one twice or has any
-other column is an error.
+other column is an error.  A logical matrix that holds only \code{NA}, which is
+what \code{matrix(NA, ...)} makes, is taken as missing numbers.
 }
 \details{
 A row that names no real date-time is made \code{NA} throughout and reported

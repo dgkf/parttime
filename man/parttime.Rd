@@ -61,11 +61,34 @@ seconds hold a fraction;
 \item a field that is infinite or \code{NaN}.
 }
 
-The same check is made however a partial time is created: by \code{parttime()},
-by \code{\link[=as.parttime]{as.parttime()}} from text in any \code{format}, from a matrix, from a \code{Date}
-or from a date-time.  Assigning to a field of an existing vector is not
-checked in this way: \code{x[, "month"] <- 13} carries over into the next year.
+The same check is made when a partial time is created by \code{parttime()}, or by
+\code{\link[=as.parttime]{as.parttime()}} from text in any \code{format}, from a matrix or from a \code{Date}.
+A \code{POSIXct} or \code{POSIXlt} is checked in the same way but for its offset, which
+is the one the time zone database gives for that date-time and is kept
+whatever it is.  Assigning to a field of an existing vector is not checked
+in this way: \code{x[, "month"] <- 13} carries over into the next year.
 }
+\section{In a data frame}{
+
+A \code{partial_time} vector is one column of a data frame, as it is of a tibble.
+\code{data.frame()}, \code{cbind()} and \code{merge()} of data frames, \code{df$t <- x}, taking
+rows, printing, \link[=summary.partial_time]{summary()} and \code{write.csv()} work with
+the column; \code{write.csv()} writes the text of
+\link[=as.character.partial_time]{as.character()}.
+
+Three base functions do not ask a column for its missing values or its text
+unless it is a plain vector, and a \code{partial_time} is a record.  They do not
+see the column as they would see a \code{Date}:
+\itemize{
+\item \code{na.omit(df)} keeps a row whose partial time is missing, without a
+warning.  Use \code{df[!is.na(df$t), ]}.
+\item \code{complete.cases(df)} stops with an error.  Use \code{!is.na(df$t)}, with
+\code{complete.cases()} of the other columns where they matter.
+\item \code{as.matrix(df)} stops with an error.  Turn the column into text first:
+\code{df$t <- as.character(df$t)}.
+}
+}
+
 \examples{
 parttime(2019)
 parttime(2019, 3, 4, 10, 30, 15.5, tzhour = 5.5)
