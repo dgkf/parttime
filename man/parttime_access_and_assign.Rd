@@ -25,6 +25,7 @@
 \alias{month<-.partial_time}
 \alias{month<-,partial_time-method}
 \alias{mday.partial_time}
+\alias{mday<-.partial_time}
 \alias{day<-.partial_time}
 \alias{day<-,partial_time-method}
 \alias{hour.partial_time}
@@ -86,6 +87,8 @@ tz(x) <- value
 
 \method{mday}{partial_time}(x)
 
+\method{mday}{partial_time}(x) <- value
+
 \method{day}{partial_time}(x) <- value
 
 \S4method{day}{partial_time}(x) <- value
@@ -118,13 +121,64 @@ tz(x) <- value
 \item{value}{For assignment, a value to assign}
 }
 \value{
-The numeric vector associated with the accessor field.
+The numeric vector associated with the accessor field.  A
+replacement gives \code{x} with the field replaced.
 }
 \description{
-Datetime component access and assignment functions
+Read or replace one field of every element of a \code{partial_time}: the year,
+the month, the day of the month (\code{mday()} and \code{day()} are the same), the
+hour, the minute, the second, or the UTC offset (\code{tz()}).
+}
+\details{
+A value assigned outside the range of its field carries over into the fields
+above it, as it does in lubridate and in \code{x[, "month"] <- 13}: month 13 is
+January of the next year, day 0 is the last day of the month before, and
+hour -1 is 23:00 of the day before.  A carry of any length is exact, so day
+70 of January is the 11th of March.
+
+A value within the range of its field changes no other field, as long as the
+result is a date that exists.  Where it is not, the day counts on into the
+next month: assigning month 2 to the 31st of January gives the 3rd of March
+(the 2nd in a leap year).  Assigning \code{NA} makes the field unknown and
+changes no other field.
+
+An unknown field absorbs what is carried into it: it stays unknown, nothing
+is carried on from it, and the known fields keep their own remainder.
+Assigning hour 25 to a value with an unknown day gives hour 1 and leaves the
+day unknown.  A day is carried only into a month that is known: with the
+month unknown, a day outside 1 to 31 becomes unknown.  With the month known
+and the year unknown, the day is carried where the result is the same in
+every year, and becomes unknown where it depends on the length of February.
+
+The value assigned must be numeric or \code{NA}, and of length one or the length
+of \code{x}.  For the year, month, day, hour and minute it must be a whole
+number; the second may have a fraction.  A value that cannot be carried
+exactly is an error: one beyond \code{2^52} (about 4.5e15) in size, or one that
+leads to a count of days from 1970-01-01 beyond \code{2^52}.
+
+\code{tz()} gives the UTC offset in minutes, such as 330 for +05:30, and \code{NA}
+where no offset is known.  This differs from \code{lubridate::tz()}, which gives
+the name of a time zone; a \code{partial_time} records an offset and no zone.
+\code{tz(x) <- value} likewise takes minutes, which may have a fraction, and
+stops for a time zone name.  The size of the offset is not checked, as for
+the option \code{parttime.assume_tz_offset} (see \link{parttime_options}).  The
+assignment replaces the offset and leaves the date and the time of day as
+they are, so the value then denotes another instant.
 }
 \note{
-Care is taken to make these functionas as compatible as possible with similar
+Care is taken to make these functions as compatible as possible with similar
 datetime packages. However, some functions may be masked and cause errors
 using their masking functions.
+}
+\examples{
+x <- as.parttime(c("2019-01-31T10:20:30", "2019-06"))
+month(x)
+tz(x)
+
+month(x) <- 13
+x
+
+day(x) <- NA
+x
+
 }

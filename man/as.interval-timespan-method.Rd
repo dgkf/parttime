@@ -14,7 +14,7 @@
 \item{...}{additional arguments to pass to as.interval}
 }
 \value{
-An unaffected \code{partial_timespan}
+The \code{timespan}, unchanged
 }
 \description{
 Wrapper for lubridate as.interval

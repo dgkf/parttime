@@ -1,7 +1,7 @@
 Package: parttime
 Type: Package
 Title: Partial Datetime Handling
-Version: 0.1.2.9000
+Version: 0.1.2.9001
 Authors@R:
     c(
       person(
@@ -32,14 +32,14 @@ Encoding: UTF-8
 BugReports: https://github.com/dgkf/parttime/issues
 URL: https://dgkf.github.io/parttime/, https://github.com/dgkf/parttime
 Depends:
-    R (>= 3.6)
+    R (>= 4.3.0)
 Imports:
     crayon,
     lubridate,
     methods,
     pillar (>= 1.4.0),
     utils,
-    vctrs (>= 0.2.0)
+    vctrs (>= 0.4.0)
 Suggests:
     dplyr,
     withr,

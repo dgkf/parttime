@@ -1,6 +1,6 @@
-# The fields of an imputation time, with its offset unknown.  As parsed the
-# time carries whatever offset parsing assumes, and an unknown offset in a
-# bound would be completed with that one in place of the `tz` it is given.
+# The field matrix of an imputation time, with its offset unknown, so that an
+# unknown offset in a bound is completed with the `tz` it is given and not with
+# an offset of the time's own.
 without_offset <- function(time) {
   time <- vctrs::field(time, "pttm_mat")
   time[, "tzhour"] <- NA

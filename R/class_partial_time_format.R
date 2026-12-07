@@ -29,7 +29,11 @@ format.partial_time <- function(x, ..., quote = TRUE) {
 #' @param tz a \code{logical} value indicating whether to include the UTC
 #'   offset of each element. By default, an offset is displayed where it is
 #'   known and differs from the assumed offset (see [parttime_options]), so the
-#'   text of an element does not depend on the other elements.
+#'   text of an element does not depend on the other elements.  The two are
+#'   compared in whole minutes, so an offset within half a minute of the
+#'   assumed one is not displayed.
+#' @param ... Ignored: the arguments `format.data.frame()` passes to every
+#'   column, such as `digits` and `justify`.
 #'
 #' @keywords internal
 #'
@@ -37,7 +41,7 @@ format.partial_time <- function(x, ..., quote = TRUE) {
 #' @importFrom crayon col_substring
 format_field_matrix <- function(x,
     verbose = getOption("parttime.print_verbose", FALSE),
-    tz) {
+    tz, ...) {
 
   tzcols <- .i(x, 2, "tzhour")
 
@@ -111,12 +115,8 @@ format_field_matrix <- function(x,
   i <- !is.na(x[, "tzhour"])
 
   if (missing(tz)) {
-    assumed_tz <- assumed_tz_offset()
-    if (!is.na(assumed_tz)) {
-      # compared in whole minutes: the offset is held in hours, and a number
-      # of minutes divided by 60 and multiplied back is not always that number
-      i <- i & round(x[, "tzhour"] * 60) != round(assumed_tz)
-    }
+    # the rule `as.character()` follows, compared in whole minutes
+    i <- tz_offset_is_written(x[, "tzhour"])
   } else {
     i <- i & tz
   }
