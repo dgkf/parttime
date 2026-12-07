@@ -289,7 +289,8 @@ vec_cast.partial_time.character <- function(
 #' `year`, `month`, `day`, `hour`, `min`, `sec` and `tzhour` (the UTC offset in
 #' hours).  The columns are found by name, so they may be in any order.  A
 #' matrix that is not numeric, that lacks a field, names one twice or has any
-#' other column is an error.
+#' other column is an error.  A logical matrix that holds only `NA`, which is
+#' what `matrix(NA, ...)` makes, is taken as missing numbers.
 #'
 #' A row that names no real date-time is made `NA` throughout and reported
 #' through `on.na`, as text that names none is; see the Details of

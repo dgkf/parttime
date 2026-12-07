@@ -56,7 +56,8 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
 * `as.parttime()` of a matrix finds the seven field columns by name, so their
   order does not matter: a matrix with `month` before `year` was read with the
   two exchanged.  A matrix that is not numeric, lacks a field, names one twice
-  or has another column is an error that says which.
+  or has another column is an error that says which.  A logical matrix that
+  holds only `NA` is still taken as missing values.
 * A value that names no real date-time is refused however it is made, where
   only the two text parsers refused it: `parttime(2019, 13)`,
   `parttime(2019, 2, 30)`, a matrix and text read with a custom `format` gave

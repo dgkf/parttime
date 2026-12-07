@@ -84,9 +84,11 @@ new_partial_time <- function(fields) {
 
 # The field matrix of a partial time from a matrix a caller supplies: numbers
 # stored as doubles, in exactly the columns of `datetime_parts`, which are
-# found by name and put in that order.
+# found by name and put in that order.  A logical matrix that holds only `NA`
+# is what `matrix(NA, ...)` makes, and says nothing a number would not.
 as_field_matrix <- function(x) {
-  if (!is.numeric(x)) {
+  all_missing <- is.logical(x) && all(is.na(x))
+  if (!is.numeric(x) && !all_missing) {
     stop(
       "A matrix cast to a partial_time must be numeric, and this one is ",
       typeof(x), ".",

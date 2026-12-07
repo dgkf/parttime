@@ -65,6 +65,23 @@ test_that("a matrix with no rows and with one row casts", {
   expect_identical(fields_of(as.parttime(one)), one)
 })
 
+test_that("a logical matrix that holds only NA casts to missing values", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  # what `matrix(NA, ...)` makes
+  missing <- matrix(NA, nrow = 2, ncol = 7, dimnames = list(NULL, field_names))
+  expect_identical(typeof(missing), "logical")
+  expect_silent(x <- as.parttime(missing))
+  expect_identical(is.na(x), c(TRUE, TRUE))
+  expect_identical(fields_of(x), as_type(missing, "double"))
+
+  # in any order of its columns, and with no rows
+  expect_silent(x <- as.parttime(missing[, rev(field_names), drop = FALSE]))
+  expect_identical(fields_of(x), as_type(missing, "double"))
+  expect_silent(x <- as.parttime(missing[0, , drop = FALSE]))
+  expect_length(x, 0L)
+  expect_identical(typeof(fields_of(x)), "double")
+})
+
 test_that("a matrix that is not numeric is refused", {
   m <- field_matrix(2019, 5, 1, NA, NA, NA, 0)
   expect_error(
@@ -72,14 +89,28 @@ test_that("a matrix that is not numeric is refused", {
     "A matrix cast to a partial_time must be numeric, and this one is character.",
     fixed = TRUE
   )
+  # a logical matrix that holds a value is not a matrix of numbers
   expect_error(
     as.parttime(as_type(m, "logical")),
+    "must be numeric, and this one is logical.",
+    fixed = TRUE
+  )
+  one_value <- matrix(NA, nrow = 2, ncol = 7, dimnames = list(NULL, field_names))
+  one_value[2, "year"] <- TRUE
+  expect_error(
+    as.parttime(one_value),
     "must be numeric, and this one is logical.",
     fixed = TRUE
   )
   expect_error(
     as.parttime(as_type(m, "complex")),
     "must be numeric, and this one is complex.",
+    fixed = TRUE
+  )
+  # only a logical `NA` is taken for a missing number
+  expect_error(
+    as.parttime(matrix(NA_character_, nrow = 1, ncol = 7, dimnames = list(NULL, field_names))),
+    "must be numeric, and this one is character.",
     fixed = TRUE
   )
 })
