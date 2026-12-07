@@ -39,6 +39,10 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   gave the length, which made a partial time look like an array to base R.
   `dim()` now gives `NULL`, as for any other vector, so `nrow()` does too; use
   `length()`.
+* `x[] <- value` assigns every element of a partial time, where it stopped.
+  `x[i] <- value` reads `i` as `x[i]` does, so an index that is missing, is
+  past the end, or is a logical vector of another length is an error.  Reading
+  or assigning a field of an empty vector, `x[, "month"]`, works.
 
 # parttime 0.1.2
 

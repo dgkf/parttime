@@ -44,7 +44,7 @@
 `[.partial_time` <- function(x, i, j, ...) {
   # handle case where field(s) are assigned to directly
   if (!missing(j)) {
-    if (missing(i)) i <- TRUE
+    if (missing(i)) i <- seq_along(x)
     return(vctrs::field(x, "pttm_mat")[i, j, ...])
   }
 
@@ -103,7 +103,7 @@
 `[<-.partial_time` <- function(x, i, j, ..., reflow = TRUE, value) {
   # handle case where field(s) are assigned to directly
   if (!missing(j)) {
-    if (missing(i)) i <- TRUE
+    if (missing(i)) i <- seq_along(x)
     vctrs::field(x, "pttm_mat")[i, j, ...] <- value
     if (reflow) {
       vctrs::field(x, "pttm_mat")[i,] <- reflow_fields(vctrs::field(x, "pttm_mat")[i, , drop = FALSE])
@@ -111,11 +111,16 @@
     return(x)
   }
 
-  # handle empty case
-  if (is.numeric(i) && !length(i)) return(x)
-  else if (is.logical(i) && !any(i)) return(x)
+  # `x[] <- value` assigns every element.  A given index is read as `[` reads
+  # it, and one that is missing or names no element is refused.
+  i <- if (missing(i)) {
+    seq_along(x)
+  } else {
+    vctrs::vec_as_location(i, length(x), missing = "error")
+  }
+  if (!length(i)) return(x)
 
-  value <- vctrs::vec_recycle(as.parttime(value), size = length(x[i]))
+  value <- vctrs::vec_recycle(as.parttime(value), size = length(i))
   vctrs::field(x, "pttm_mat")[i, ] <- vctrs::field(value, "pttm_mat")
 
   # clean up rownames
