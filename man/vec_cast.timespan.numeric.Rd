@@ -16,7 +16,7 @@
 dots are only for future extensions and should be empty.}
 }
 \value{
-A \code{partial_timespan} vector
+A \code{timespan} vector
 }
 \description{
 Cast an array to a timespan

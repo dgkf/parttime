@@ -11,12 +11,14 @@ timespan(start, end, inclusive = c(TRUE, FALSE))
 
 \item{end}{vector of datetime objects to end timespans}
 
-\item{inclusive}{vector or matrix of logicals where each row is composed of
-two logical values indicating whether the timespan start and end are
-inclusive respectively}
+\item{inclusive}{whether each timespan includes its start and its end.
+Either a logical vector of length two, the start and then the end, which
+is used for every timespan; or a logical matrix with two columns, the
+start and then the end, and one row for each timespan (a matrix of one row
+is used for every timespan). Missing values are not allowed.}
 }
 \value{
-A \code{partial_timespan} object. See Details for further information.
+A \code{timespan} object. See Details for further information.
 }
 \description{
 Create a partial timespan object
@@ -29,8 +31,19 @@ end are represented similarly to \code{partial_time} objects, and represent a
 lower and upper bound for the timespan, and may be either inclusive or
 exclusive.
 
-Internally, \code{partial_timespan} objects are represented as a three-dimensional
+Internally, \code{timespan} objects are represented as a three-dimensional
 array of partial time fields, with an added column representing whether each
 time is inclusive or exclusive. You may inspect this representation using
 \verb{vctrs::field(<tmspn>, "tmspn_arr")}.
+}
+\examples{
+timespan("2019", "2020")
+
+# one row of `inclusive` for each timespan
+timespan(
+  c("2019", "2020"),
+  c("2020", "2021"),
+  inclusive = rbind(c(TRUE, FALSE), c(TRUE, TRUE))
+)
+
 }
