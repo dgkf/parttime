@@ -32,7 +32,8 @@ offset is placed by the time it denotes and not by the time as written:
 \code{23:00-05:00} is later than \verb{03:00Z} on the next day.  The value returned
 keeps the offset it was written with.  A value whose offset is unknown is
 compared as written.  \code{\link[=xtfrm.partial_time]{xtfrm.partial_time()}} describes the key, which
-\code{sort()} and \code{order()} use too.
+\code{sort()} and \code{order()} use too, and the two cases in which a partial value
+with an offset is placed otherwise than \code{<} finds.
 
 The result is always one of the values given, never a mixture of fields
 from several.  Of no values, or of only missing values with \code{na.rm = TRUE},

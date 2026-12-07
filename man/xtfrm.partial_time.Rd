@@ -42,14 +42,34 @@ written, which is where it would be if it were in UTC.
 \item An unknown field comes after every known value of that field, so of
 values that agree as far as they go, the one that says more comes first:
 \code{"2015-04-13"}, then \code{"2015-04"}, then \code{"2015"}.
-\item A value with no time of day is placed by its date as written, whatever
-its offset, because an offset has no hour to move.
 }
 
 Values with the same key share a rank, so \code{order(x, y)} goes on to \code{y} for
 them.  A wholly missing value ranks \code{NA}, so \code{sort()} drops it as it does
 for any other vector, and \code{order()} puts it last.
 }
+\section{Partial values with an offset}{
+
+The order agrees with \code{<} for values with every field known.  For a partial
+value with an offset other than zero it need not: only the fields that are
+known are converted, so the key can place such a value on the other side of
+a value that \code{<} finds it definitely before or after.  There are two cases.
+\itemize{
+\item A value with no time of day is placed by its date as written, because an
+offset has no hour to move.  The first of January 2020 at \code{+05:00} ends at
+19:00 in UTC on that day, so \code{<} finds it before \verb{2020-01-01T20:00Z}.  Its
+key has the same date and an unknown hour, which comes last, so it is
+sorted after.
+\item A value with its hour known and its minute unknown, at an offset that has
+minutes, has the hours of the offset subtracted and not the minutes.  Ten
+o'clock at \code{+05:30} lies between 04:30 and 05:30 in UTC, so \code{<} finds it
+before \verb{05:45Z} on that day.  Its key has hour 5 and an unknown minute, so
+it is sorted after.
+}
+
+Neither arises for a value at offset zero, which needs no conversion.
+}
+
 \examples{
 x <- as.parttime(c("2015-04-13", "2015", "2015-04", "2014-12-31"))
 order(x)
