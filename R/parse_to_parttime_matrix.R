@@ -3,7 +3,7 @@
 #' @details
 #' A format regular expression should separate the components of a valid
 #' datetime string, capturing strings which can be coerced to numeric values for
-#' each of the nine datetime fields:
+#' each of the seven datetime fields:
 #'
 #' `r paste(c("\\itemize{", sprintf("  \\item{\\code{%s}}", datetime_parts), "}"), collapse = "\n")`
 #'
