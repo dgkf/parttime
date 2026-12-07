@@ -195,3 +195,24 @@ test_that("as.character() handles missing values, a missing offset and length 0"
     )
   })
 })
+
+test_that("format_offset() writes a sign, the hours and the minutes", {
+  cases <- rbind(
+    data.frame(tzhour = 0, expected = "+00:00"),
+    data.frame(tzhour = 5.5, expected = "+05:30"),
+    data.frame(tzhour = -4, expected = "-04:00"),
+    data.frame(tzhour = -0.5, expected = "-00:30"),
+    data.frame(tzhour = -5.75, expected = "-05:45"),
+    data.frame(tzhour = 14, expected = "+14:00"),
+    data.frame(tzhour = -12, expected = "-12:00"),
+    # rounds to no minutes, so it is not behind UTC
+    data.frame(tzhour = -1e-9, expected = "+00:00")
+  )
+  expect_identical(format_offset(cases$tzhour), cases$expected)
+  for (i in seq_len(nrow(cases))) {
+    expect_identical(format_offset(cases$tzhour[i]), cases$expected[i])
+  }
+  expect_identical(format_offset(c(5.5, -4), sep = ""), c("+0530", "-0400"))
+  expect_identical(format_offset(numeric(0)), character(0))
+  expect_identical(format_offset(numeric(0), sep = ""), character(0))
+})

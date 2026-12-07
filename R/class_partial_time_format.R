@@ -145,7 +145,9 @@ format_field_matrix <- function(x,
 format_offset <- function(tzhour, sep = ":") {
   tzsign <- ifelse(round(tzhour * 60) < 0, "-", "+")
   tzmin <- round(abs(tzhour) * 60)
-  paste0(
+  # `sprintf()` gives no text for no offsets, where `paste0()` gives `sep`
+  sprintf(
+    "%s%s%s%s",
     tzsign,
     format_field(tzmin %/% 60, 2, fmt = "%02.f"),
     sep,
