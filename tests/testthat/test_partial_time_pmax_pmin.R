@@ -2,8 +2,6 @@
 # an earlier test file left in the option.
 withr::local_options(parttime.assume_tz_offset = NULL)
 
-pm_fields <- function(x) unname(vctrs::field(x, "pttm_mat"))
-
 # Pairs of complete values, with the UTC instant of each worked out by hand.
 # In several the later value is the one written with the earlier clock time.
 pm_cases <- rbind(
@@ -54,12 +52,12 @@ test_that("pmax() and pmin() of equal lengths pick by the time denoted", {
   earlier <- ifelse(pm_cases$x_later, pm_cases$y, pm_cases$x)
 
   expect_s3_class(pmax(x, y), "partial_time")
-  expect_identical(pm_fields(pmax(x, y)), pm_fields(as.parttime(later)))
-  expect_identical(pm_fields(pmax(y, x)), pm_fields(as.parttime(later)))
-  expect_identical(pm_fields(pmin(x, y)), pm_fields(as.parttime(earlier)))
-  expect_identical(pm_fields(pmin(y, x)), pm_fields(as.parttime(earlier)))
-  expect_identical(pm_fields(pmax(x, y, na.rm = TRUE)), pm_fields(as.parttime(later)))
-  expect_identical(pm_fields(pmin(x, y, na.rm = TRUE)), pm_fields(as.parttime(earlier)))
+  expect_identical(field_matrix(pmax(x, y)), field_matrix(as.parttime(later)))
+  expect_identical(field_matrix(pmax(y, x)), field_matrix(as.parttime(later)))
+  expect_identical(field_matrix(pmin(x, y)), field_matrix(as.parttime(earlier)))
+  expect_identical(field_matrix(pmin(y, x)), field_matrix(as.parttime(earlier)))
+  expect_identical(field_matrix(pmax(x, y, na.rm = TRUE)), field_matrix(as.parttime(later)))
+  expect_identical(field_matrix(pmin(x, y, na.rm = TRUE)), field_matrix(as.parttime(earlier)))
 })
 
 test_that("pmax() and pmin() agree with `<`, max() and min() on complete values", {
@@ -73,8 +71,8 @@ test_that("pmax() and pmin() agree with `<`, max() and min() on complete values"
   expect_identical(as.logical(y < pmin(x, y)), rep(FALSE, n))
 
   for (i in seq_len(n)) {
-    expect_identical(pm_fields(pmax(x, y)[i]), pm_fields(max(x[i], y[i])), info = i)
-    expect_identical(pm_fields(pmin(x, y)[i]), pm_fields(min(x[i], y[i])), info = i)
+    expect_identical(field_matrix(pmax(x, y)[i]), field_matrix(max(x[i], y[i])), info = i)
+    expect_identical(field_matrix(pmin(x, y)[i]), field_matrix(min(x[i], y[i])), info = i)
   }
 })
 
@@ -84,20 +82,20 @@ test_that("pmax() and pmin() recycle", {
 
   larger <- as.parttime(c("2020-06-15", "2021-01-01", "2020-06-15", "2022-01-01"))
   smaller <- as.parttime(c("2019-01-01", "2020-06-15", "2020-06-15", "2020-06-15"))
-  expect_identical(pm_fields(pmax(x, one)), pm_fields(larger))
-  expect_identical(pm_fields(pmax(one, x)), pm_fields(larger))
-  expect_identical(pm_fields(pmin(x, one)), pm_fields(smaller))
-  expect_identical(pm_fields(pmin(one, x)), pm_fields(smaller))
+  expect_identical(field_matrix(pmax(x, one)), field_matrix(larger))
+  expect_identical(field_matrix(pmax(one, x)), field_matrix(larger))
+  expect_identical(field_matrix(pmin(x, one)), field_matrix(smaller))
+  expect_identical(field_matrix(pmin(one, x)), field_matrix(smaller))
 
   # a length that divides the other
   two <- as.parttime(c("2020-06-15", "2018-01-01"))
   expect_identical(
-    pm_fields(pmax(x, two)),
-    pm_fields(as.parttime(c("2020-06-15", "2021-01-01", "2020-06-15", "2022-01-01")))
+    field_matrix(pmax(x, two)),
+    field_matrix(as.parttime(c("2020-06-15", "2021-01-01", "2020-06-15", "2022-01-01")))
   )
   expect_identical(
-    pm_fields(pmin(two, x)),
-    pm_fields(as.parttime(c("2019-01-01", "2018-01-01", "2020-06-15", "2018-01-01")))
+    field_matrix(pmin(two, x)),
+    field_matrix(as.parttime(c("2019-01-01", "2018-01-01", "2020-06-15", "2018-01-01")))
   )
 
   # one that does not is recycled with the warning base R gives
@@ -107,39 +105,38 @@ test_that("pmax() and pmin() recycle", {
     fixed = TRUE
   )
   expect_identical(
-    pm_fields(out),
-    pm_fields(as.parttime(c("2020-06-15", "2021-01-01", "2020-06-15")))
+    field_matrix(out),
+    field_matrix(as.parttime(c("2020-06-15", "2021-01-01", "2020-06-15")))
   )
 
   # more than two arguments
   expect_identical(
-    pm_fields(pmax(x, one, as.parttime("2021-06-01"))),
-    pm_fields(as.parttime(c("2021-06-01", "2021-06-01", "2021-06-01", "2022-01-01")))
+    field_matrix(pmax(x, one, as.parttime("2021-06-01"))),
+    field_matrix(as.parttime(c("2021-06-01", "2021-06-01", "2021-06-01", "2022-01-01")))
   )
   expect_identical(
-    pm_fields(pmin(x, one, as.parttime("2019-06-01"))),
-    pm_fields(as.parttime(c("2019-01-01", "2019-06-01", "2019-06-01", "2019-06-01")))
+    field_matrix(pmin(x, one, as.parttime("2019-06-01"))),
+    field_matrix(as.parttime(c("2019-01-01", "2019-06-01", "2019-06-01", "2019-06-01")))
   )
 })
 
 test_that("pmax() and pmin() treat a missing value as base R does", {
   x <- as.parttime(c("2019-01-01", NA, "2020-06-15", NA))
   y <- as.parttime(c(NA, "2020-01-01", "2021-01-01", NA))
-  years <- function(out) pm_fields(out)[, 1]
 
   expect_identical(is.na(pmax(x, y)), c(TRUE, TRUE, FALSE, TRUE))
-  expect_identical(years(pmax(x, y)), c(NA, NA, 2021, NA))
+  expect_identical(year_field(pmax(x, y)), c(NA, NA, 2021, NA))
   expect_identical(is.na(pmin(x, y)), c(TRUE, TRUE, FALSE, TRUE))
-  expect_identical(years(pmin(x, y)), c(NA, NA, 2020, NA))
+  expect_identical(year_field(pmin(x, y)), c(NA, NA, 2020, NA))
 
   expect_identical(is.na(pmax(x, y, na.rm = TRUE)), c(FALSE, FALSE, FALSE, TRUE))
-  expect_identical(years(pmax(x, y, na.rm = TRUE)), c(2019, 2020, 2021, NA))
+  expect_identical(year_field(pmax(x, y, na.rm = TRUE)), c(2019, 2020, 2021, NA))
   expect_identical(is.na(pmin(x, y, na.rm = TRUE)), c(FALSE, FALSE, FALSE, TRUE))
-  expect_identical(years(pmin(x, y, na.rm = TRUE)), c(2019, 2020, 2020, NA))
+  expect_identical(year_field(pmin(x, y, na.rm = TRUE)), c(2019, 2020, 2020, NA))
 
   # the same answers as for the years alone
-  expect_identical(years(pmax(x, y)), pmax(years(x), years(y)))
-  expect_identical(years(pmin(x, y, na.rm = TRUE)), pmin(years(x), years(y), na.rm = TRUE))
+  expect_identical(year_field(pmax(x, y)), pmax(year_field(x), year_field(y)))
+  expect_identical(year_field(pmin(x, y, na.rm = TRUE)), pmin(year_field(x), year_field(y), na.rm = TRUE))
 })
 
 test_that("pmax() and pmin() of empty and one-element vectors", {
@@ -151,9 +148,9 @@ test_that("pmax() and pmin() of empty and one-element vectors", {
 
   one <- as.parttime("2020-01-01T10:00:00+05:00")
   other <- as.parttime("2020-01-01T08:00:00Z")
-  expect_identical(pm_fields(pmax(one)), pm_fields(one))
-  expect_identical(pm_fields(pmax(one, other)), pm_fields(other))
-  expect_identical(pm_fields(pmin(one, other)), pm_fields(one))
+  expect_identical(field_matrix(pmax(one)), field_matrix(one))
+  expect_identical(field_matrix(pmax(one, other)), field_matrix(other))
+  expect_identical(field_matrix(pmin(one, other)), field_matrix(one))
 })
 
 test_that("where `<` cannot tell, pmax() and pmin() keep the first argument", {
@@ -161,18 +158,18 @@ test_that("where `<` cannot tell, pmax() and pmin() keep the first argument", {
   y <- as.parttime(c("2017-01", "2017-01"))
   expect_identical(as.logical(x < y), c(NA, NA))
 
-  expect_identical(pm_fields(pmax(x, y)), pm_fields(x))
-  expect_identical(pm_fields(pmax(y, x)), pm_fields(y))
-  expect_identical(pm_fields(pmin(x, y)), pm_fields(x))
-  expect_identical(pm_fields(pmin(y, x)), pm_fields(y))
+  expect_identical(field_matrix(pmax(x, y)), field_matrix(x))
+  expect_identical(field_matrix(pmax(y, x)), field_matrix(y))
+  expect_identical(field_matrix(pmin(x, y)), field_matrix(x))
+  expect_identical(field_matrix(pmin(y, x)), field_matrix(y))
 
   # na.rm is about wholly missing values, so it changes nothing here
-  expect_identical(pm_fields(pmax(x, y, na.rm = TRUE)), pm_fields(x))
+  expect_identical(field_matrix(pmax(x, y, na.rm = TRUE)), field_matrix(x))
 
   # a partial value that `<` can place is placed
   z <- as.parttime(c("2018-03", "2016"))
-  expect_identical(pm_fields(pmax(x, z)), pm_fields(as.parttime(c("2018-03", "2017-01-01"))))
-  expect_identical(pm_fields(pmin(x, z)), pm_fields(as.parttime(c("2017", "2016"))))
+  expect_identical(field_matrix(pmax(x, z)), field_matrix(as.parttime(c("2018-03", "2017-01-01"))))
+  expect_identical(field_matrix(pmin(x, z)), field_matrix(as.parttime(c("2017", "2016"))))
 })
 
 test_that("with no offset assumed, values a day apart are left to the first argument", {
@@ -180,7 +177,7 @@ test_that("with no offset assumed, values a day apart are left to the first argu
   x <- as.parttime(c("2014", "2014"))
   y <- as.parttime(c("2015-01", "2015-01-03"))
   expect_identical(as.logical(x < y), c(NA, TRUE))
-  expect_identical(pm_fields(pmax(x, y)), pm_fields(c(x[1], y[2])))
-  expect_identical(pm_fields(pmax(y, x)), pm_fields(y))
-  expect_identical(pm_fields(pmin(x, y)), pm_fields(x))
+  expect_identical(field_matrix(pmax(x, y)), field_matrix(c(x[1], y[2])))
+  expect_identical(field_matrix(pmax(y, x)), field_matrix(y))
+  expect_identical(field_matrix(pmin(x, y)), field_matrix(x))
 })

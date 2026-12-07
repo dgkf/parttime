@@ -68,12 +68,11 @@ test_that("head() and tail() take elements from either end", {
   }
 
   # known answers, read from the year field
-  years <- function(x) unname(x[, "year"])
-  expect_identical(years(head(x, 2)), c(2019, 2020))
-  expect_identical(years(tail(x, 2)), c(2021, 2022))
-  expect_identical(years(head(x, -1)), c(2019, 2020, 2021))
-  expect_identical(years(tail(x, -1)), c(2020, 2021, 2022))
-  expect_identical(years(head(x)), c(2019, 2020, 2021, 2022))
+  expect_identical(year_field(head(x, 2)), c(2019, 2020))
+  expect_identical(year_field(tail(x, 2)), c(2021, 2022))
+  expect_identical(year_field(head(x, -1)), c(2019, 2020, 2021))
+  expect_identical(year_field(tail(x, -1)), c(2020, 2021, 2022))
+  expect_identical(year_field(head(x)), c(2019, 2020, 2021, 2022))
   expect_s3_class(head(x, 2), "partial_time")
   expect_s3_class(tail(x, 2), "partial_time")
 })

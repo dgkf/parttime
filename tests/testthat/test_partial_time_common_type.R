@@ -2,8 +2,6 @@
 # an earlier test file left in the option.
 withr::local_options(parttime.assume_tz_offset = NULL)
 
-ct_fields <- function(x) unname(vctrs::field(x, "pttm_mat"))
-
 # What a partial_time is combined with, and the same values as text.
 ct_cases <- list(
   character = list(
@@ -24,8 +22,8 @@ test_that("the common type with text, a Date and a POSIXct is partial_time", {
   x <- as.parttime(c("2019", "2020-02"))
   empty <- as.parttime(character(0))
   for (case in ct_cases) {
-    expect_identical(ct_fields(vctrs::vec_ptype2(x, case$value)), ct_fields(empty))
-    expect_identical(ct_fields(vctrs::vec_ptype2(case$value, x)), ct_fields(empty))
+    expect_identical(field_matrix(vctrs::vec_ptype2(x, case$value)), field_matrix(empty))
+    expect_identical(field_matrix(vctrs::vec_ptype2(case$value, x)), field_matrix(empty))
     expect_s3_class(vctrs::vec_ptype2(x, case$value), "partial_time")
     expect_s3_class(vctrs::vec_ptype2(case$value, x), "partial_time")
     expect_s3_class(vctrs::vec_ptype_common(case$value, x), "partial_time")
@@ -39,13 +37,13 @@ test_that("c() of a partial_time and another class gives a partial_time", {
     case <- ct_cases[[name]]
     out <- c(x, case$value)
     expect_s3_class(out, "partial_time")
-    expect_identical(ct_fields(out), ct_fields(as.parttime(c(text, case$text))), info = name)
+    expect_identical(field_matrix(out), field_matrix(as.parttime(c(text, case$text))), info = name)
 
     # in the middle, and more than once
     out <- c(x[1], case$value, x[2], case$value[1])
     expect_identical(
-      ct_fields(out),
-      ct_fields(as.parttime(c(text[1], case$text, text[2], case$text[1]))),
+      field_matrix(out),
+      field_matrix(as.parttime(c(text[1], case$text, text[2], case$text[1]))),
       info = name
     )
   }
@@ -58,18 +56,18 @@ test_that("vctrs::vec_c() gives a partial_time in either order", {
     case <- ct_cases[[name]]
     out <- vctrs::vec_c(x, case$value)
     expect_s3_class(out, "partial_time")
-    expect_identical(ct_fields(out), ct_fields(as.parttime(c(text, case$text))), info = name)
+    expect_identical(field_matrix(out), field_matrix(as.parttime(c(text, case$text))), info = name)
 
     out <- vctrs::vec_c(case$value, x)
     expect_s3_class(out, "partial_time")
-    expect_identical(ct_fields(out), ct_fields(as.parttime(c(case$text, text))), info = name)
+    expect_identical(field_matrix(out), field_matrix(as.parttime(c(case$text, text))), info = name)
   }
 
   # every class at once
   out <- vctrs::vec_c(ct_cases$Date$value, x, ct_cases$character$value, ct_cases$POSIXct$value)
   expect_identical(
-    ct_fields(out),
-    ct_fields(as.parttime(c(
+    field_matrix(out),
+    field_matrix(as.parttime(c(
       ct_cases$Date$text, text, ct_cases$character$text, ct_cases$POSIXct$text
     )))
   )
@@ -80,18 +78,18 @@ test_that("the values are converted as as.parttime() converts them", {
   for (name in names(ct_cases)) {
     case <- ct_cases[[name]]
     expect_identical(
-      ct_fields(c(x, case$value))[-1, , drop = FALSE],
-      ct_fields(as.parttime(case$value)),
+      field_matrix(c(x, case$value))[-1, , drop = FALSE],
+      field_matrix(as.parttime(case$value)),
       info = name
     )
   }
 
   # a POSIXct keeps the offset it has at that instant
   est <- as.POSIXct("2021-01-15 10:00:00", tz = "Etc/GMT+5")
-  expect_identical(ct_fields(c(x, est))[2, ], c(2021, 1, 15, 10, 0, 0, -5))
+  expect_identical(field_matrix(c(x, est))[2, ], c(2021, 1, 15, 10, 0, 0, -5))
   # a Date has no time of day
   expect_identical(
-    ct_fields(c(x, as.Date("2021-03-04")))[2, ],
+    field_matrix(c(x, as.Date("2021-03-04")))[2, ],
     c(2021, 3, 4, NA, NA, NA, 0)
   )
 })
@@ -101,7 +99,7 @@ test_that("text that does not parse is missing, with the warning of as.parttime(
   expect_warning(direct <- as.parttime(c("2020-02", "not a date")), "could not be parsed")
   expect_warning(out <- c(x, c("2020-02", "not a date")), "could not be parsed")
   expect_identical(is.na(out), c(FALSE, FALSE, TRUE))
-  expect_identical(ct_fields(out)[-1, ], ct_fields(direct))
+  expect_identical(field_matrix(out)[-1, ], field_matrix(direct))
 
   expect_warning(out <- vctrs::vec_c("not a date", x), "could not be parsed")
   expect_identical(is.na(out), c(TRUE, FALSE))
@@ -111,9 +109,9 @@ test_that("empty, one-element and missing values combine", {
   x <- as.parttime(c("2019", "2020-02"))
   empty <- as.parttime(character(0))
 
-  expect_identical(ct_fields(c(x, character(0))), ct_fields(x))
-  expect_identical(ct_fields(c(x, as.Date(character(0)))), ct_fields(x))
-  expect_identical(ct_fields(c(empty, "2021")), ct_fields(as.parttime("2021")))
+  expect_identical(field_matrix(c(x, character(0))), field_matrix(x))
+  expect_identical(field_matrix(c(x, as.Date(character(0)))), field_matrix(x))
+  expect_identical(field_matrix(c(empty, "2021")), field_matrix(as.parttime("2021")))
   expect_s3_class(c(empty, character(0)), "partial_time")
   expect_identical(length(c(empty, character(0))), 0L)
   expect_s3_class(vctrs::vec_c(as.Date(character(0)), empty), "partial_time")
@@ -142,15 +140,15 @@ test_that("dplyr::bind_rows() combines a partial_time column with the other clas
     out <- dplyr::bind_rows(top, bottom)
     expect_s3_class(out$when, "partial_time")
     expect_identical(out$id, 1:4)
-    expect_identical(ct_fields(out$when), ct_fields(as.parttime(c(text, case$text))), info = name)
+    expect_identical(field_matrix(out$when), field_matrix(as.parttime(c(text, case$text))), info = name)
 
     out <- dplyr::bind_rows(bottom, top)
     expect_s3_class(out$when, "partial_time")
     expect_identical(out$id, c(3L, 4L, 1L, 2L))
-    expect_identical(ct_fields(out$when), ct_fields(as.parttime(c(case$text, text))), info = name)
+    expect_identical(field_matrix(out$when), field_matrix(as.parttime(c(case$text, text))), info = name)
   }
 
   # two data frames that both hold partial_times
   out <- dplyr::bind_rows(top, dplyr::tibble(id = 3L, when = as.parttime("2021-03-04")))
-  expect_identical(ct_fields(out$when), ct_fields(as.parttime(c(text, "2021-03-04"))))
+  expect_identical(field_matrix(out$when), field_matrix(as.parttime(c(text, "2021-03-04"))))
 })

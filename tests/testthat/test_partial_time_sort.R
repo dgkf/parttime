@@ -70,8 +70,6 @@ offset_cases <- rbind(
 )
 offset_cases$instant <- as.POSIXct(offset_cases$utc, tz = "UTC")
 
-all_fields <- function(x) unname(vctrs::field(x, "pttm_mat"))
-
 test_that("the order key is the date and time in UTC", {
   x <- as.parttime(offset_cases$text)
   lt <- as.POSIXlt(offset_cases$instant)
@@ -97,19 +95,19 @@ test_that("order() and sort() follow the time denoted, not the time written", {
 
   expect_identical(order(x), expected)
   expect_identical(vctrs::vec_order(x), expected)
-  expect_identical(all_fields(sort(x)), all_fields(x)[expected, ])
-  expect_identical(all_fields(vctrs::vec_sort(x)), all_fields(x)[expected, ])
-  expect_identical(all_fields(sort(x, decreasing = TRUE)), all_fields(x)[rev(expected), ])
+  expect_identical(field_matrix(sort(x)), field_matrix(x)[expected, ])
+  expect_identical(field_matrix(vctrs::vec_sort(x)), field_matrix(x)[expected, ])
+  expect_identical(field_matrix(sort(x, decreasing = TRUE)), field_matrix(x)[rev(expected), ])
   expect_identical(order(x, decreasing = TRUE), rev(expected))
 
   # the values keep the offsets they were written with
-  expect_identical(sort(all_fields(x)[, 7]), sort(all_fields(sort(x))[, 7]))
+  expect_identical(sort(field_matrix(x)[, 7]), sort(field_matrix(sort(x))[, 7]))
 })
 
 test_that("the two examples of the review sort by the time denoted", {
   x <- as.parttime(c("2020-01-01T08:00Z", "2020-01-01T10:00+05:00"))
   expect_identical(order(x), c(2L, 1L))
-  expect_identical(all_fields(sort(x))[, 4], c(10, 8))
+  expect_identical(field_matrix(sort(x))[, 4], c(10, 8))
 })
 
 test_that("sort() agrees with `<` on every pair of complete values", {
@@ -150,16 +148,16 @@ test_that("a value with an unknown offset is placed as written", {
     "2020-01-01T07:00:00Z",
     "2020-01-01T09:30:00"
   ))
-  expect_identical(all_fields(x)[, 7], c(NA, 5, 0, NA))
+  expect_identical(field_matrix(x)[, 7], c(NA, 5, 0, NA))
   expect_identical(vctrs::vec_proxy_compare(x)$hour, c(6, 5, 7, 9))
   expect_identical(vctrs::vec_proxy_compare(x)$min, c(0, 0, 0, 30))
   expect_identical(order(x), c(2L, 1L, 3L, 4L))
   expect_identical(vctrs::vec_order(x), c(2L, 1L, 3L, 4L))
-  expect_identical(all_fields(sort(x)), all_fields(x)[c(2, 1, 3, 4), ])
+  expect_identical(field_matrix(sort(x)), field_matrix(x)[c(2, 1, 3, 4), ])
 
   # every offset unknown: the order as written
   y <- as.parttime(c("2020-01-02T01:00:00", "2020-01-01T23:00:00", "2020-01-01T08:00:00"))
-  expect_identical(all_fields(y)[, 7], c(NA_real_, NA_real_, NA_real_))
+  expect_identical(field_matrix(y)[, 7], c(NA_real_, NA_real_, NA_real_))
   expect_identical(order(y), c(3L, 2L, 1L))
 })
 
@@ -186,12 +184,12 @@ test_that("the order key of an empty, a one-element and a missing value", {
   one <- as.parttime("2020-01-01T10:00:00+05:00")
   expect_identical(vctrs::vec_proxy_compare(one)$hour, 5)
   expect_identical(order(one), 1L)
-  expect_identical(all_fields(sort(one)), all_fields(one))
+  expect_identical(field_matrix(sort(one)), field_matrix(one))
 
   x <- as.parttime(c("2020-01-01T10:00:00+05:00", NA, "2020-01-01T04:00:00Z"))
   expect_identical(xtfrm(x), c(2L, NA, 1L))
   expect_identical(order(x), c(3L, 1L, 2L))
-  expect_identical(all_fields(sort(x)), all_fields(x)[c(3, 1), ])
+  expect_identical(field_matrix(sort(x)), field_matrix(x)[c(3, 1), ])
 })
 
 test_that("dplyr::arrange() uses the same order", {

@@ -54,8 +54,6 @@ test_that("partial_time assignment with out-of-range values reflows fields", {
   expect_equal(pttm[[1, "day"]], 1)
 })
 
-assigned_fields <- function(x) unname(vctrs::field(x, "pttm_mat"))
-
 test_that("x[] <- value assigns every element", {
   text <- c("2019", "2020-02", "2021-03-04")
 
@@ -64,16 +62,16 @@ test_that("x[] <- value assigns every element", {
   x[] <- as.parttime("2000-05")
   expect_s3_class(x, "partial_time")
   expect_identical(
-    assigned_fields(x),
-    assigned_fields(as.parttime(rep("2000-05", 3)))
+    field_matrix(x),
+    field_matrix(as.parttime(rep("2000-05", 3)))
   )
 
   # one value per element
   x <- as.parttime(text)
   x[] <- as.parttime(c("2001", "2002-02", "2003-03-03"))
   expect_identical(
-    assigned_fields(x),
-    assigned_fields(as.parttime(c("2001", "2002-02", "2003-03-03")))
+    field_matrix(x),
+    field_matrix(as.parttime(c("2001", "2002-02", "2003-03-03")))
   )
 
   # text is cast, as it is for x[i] <- value
@@ -96,7 +94,7 @@ test_that("x[] <- value on an empty and a one-element vector", {
 
   x <- as.parttime("2019-06")
   x[] <- as.parttime("2000-05")
-  expect_identical(assigned_fields(x), assigned_fields(as.parttime("2000-05")))
+  expect_identical(field_matrix(x), field_matrix(as.parttime("2000-05")))
 })
 
 test_that("x[] <- value refuses a value of another length", {
@@ -128,8 +126,8 @@ test_that("x[i] <- value assigns the elements base R would", {
     expected <- text
     expected[i] <- "2000-05"
     expect_identical(
-      assigned_fields(x),
-      assigned_fields(as.parttime(expected)),
+      field_matrix(x),
+      field_matrix(as.parttime(expected)),
       info = deparse(i)
     )
 
@@ -141,8 +139,8 @@ test_that("x[i] <- value assigns the elements base R would", {
     expected <- text
     expected[i] <- value
     expect_identical(
-      assigned_fields(x),
-      assigned_fields(as.parttime(expected)),
+      field_matrix(x),
+      field_matrix(as.parttime(expected)),
       info = deparse(i)
     )
   }
@@ -173,7 +171,7 @@ test_that("x[[i]] <- value assigns one element", {
   x <- as.parttime(c("2019", "2020-02", "2021-03-04"))
   x[[2]] <- as.parttime("2000-05")
   expect_identical(
-    assigned_fields(x),
-    assigned_fields(as.parttime(c("2019", "2000-05", "2021-03-04")))
+    field_matrix(x),
+    field_matrix(as.parttime(c("2019", "2000-05", "2021-03-04")))
   )
 })

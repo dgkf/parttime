@@ -2,8 +2,6 @@
 # an earlier test file left in the option.
 withr::local_options(parttime.assume_tz_offset = NULL)
 
-fields <- function(x) unname(vctrs::field(x, "pttm_mat"))
-
 rep_cases <- list(
   list(2),
   list(times = 2),
@@ -30,8 +28,8 @@ test_that("rep() repeats as base R does for the index vector", {
     expect_identical(out, x[index], info = deparse(args))
     # read from the fields directly, so that the check does not rest on `[`
     expect_identical(
-      fields(out),
-      fields(x)[index, , drop = FALSE],
+      field_matrix(out),
+      field_matrix(x)[index, , drop = FALSE],
       info = deparse(args)
     )
   }
@@ -39,10 +37,10 @@ test_that("rep() repeats as base R does for the index vector", {
 
 test_that("rep(x, 2) repeats the whole vector, not each element", {
   x <- as.parttime(c("2019", "2020"))
-  expect_identical(fields(rep(x, 2))[, 1], c(2019, 2020, 2019, 2020))
-  expect_identical(fields(rep(x, each = 2))[, 1], c(2019, 2019, 2020, 2020))
-  expect_identical(fields(rep(x, times = c(1, 3)))[, 1], c(2019, 2020, 2020, 2020))
-  expect_identical(fields(rep(x, length.out = 3))[, 1], c(2019, 2020, 2019))
+  expect_identical(field_matrix(rep(x, 2))[, 1], c(2019, 2020, 2019, 2020))
+  expect_identical(field_matrix(rep(x, each = 2))[, 1], c(2019, 2019, 2020, 2020))
+  expect_identical(field_matrix(rep(x, times = c(1, 3)))[, 1], c(2019, 2020, 2020, 2020))
+  expect_identical(field_matrix(rep(x, length.out = 3))[, 1], c(2019, 2020, 2019))
 })
 
 test_that("rep() of one element", {
@@ -50,7 +48,7 @@ test_that("rep() of one element", {
   for (args in list(list(3), list(times = 3), list(each = 3), list(length.out = 3))) {
     out <- do.call(rep, c(list(x), args))
     expect_identical(out, x[c(1L, 1L, 1L)], info = deparse(args))
-    expect_identical(fields(out)[, 1:2], cbind(rep(2019, 3), rep(5, 3)))
+    expect_identical(field_matrix(out)[, 1:2], cbind(rep(2019, 3), rep(5, 3)))
   }
   expect_identical(rep(x, 1), x)
   expect_identical(length(rep(x, 0)), 0L)
