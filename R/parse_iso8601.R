@@ -204,6 +204,11 @@ parse_iso8601_matrix <- function(dates) {
     "min", "frac", "sec", "tzhour", "tzmin")
 
   match_m <- match_m[, fields, drop = FALSE]
+
+  # ISO 8601 writes a decimal fraction with a comma or a point
+  decimal <- c("frac", "sec")
+  match_m[, decimal] <- sub(",", ".", match_m[, decimal], fixed = TRUE)
+
   storage.mode(match_m) <- "numeric"
 
   match_m

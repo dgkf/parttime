@@ -46,6 +46,8 @@
 * Day 360 of a year is parsed: `"2019-360"` is 2019-12-26, where it was `NA`.
 * An ordinal date or a week date in a year before 0000 is converted:
   `"-0044-060"` is 29 February of that year, where it kept only the year.
+* A decimal comma is read: `"2011-06-13T08:35:32,123"` has 32.123 seconds,
+  where the seconds were lost with a base R warning.
 
 # parttime 0.1.2
 
