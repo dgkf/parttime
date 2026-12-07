@@ -68,12 +68,20 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
 * The help for `max()` and `min()` says what they return for partial values
   (an unknown field is a missing value, so without `na.rm` the value that says
   least wins among those level so far), and its example runs.
-* A partial time combines with a `Date`, a `POSIXct` or a character vector
-  into a partial time, where `c(x, "2020")` and `c(x, as.Date("2020-01-01"))`
-  stopped.  The other values are converted as `as.parttime()` converts them.
-  This holds for `c()` when its first argument is a partial time, and in any
-  order for `vctrs::vec_c()`, `dplyr::bind_rows()` and the other functions
-  built on vctrs.  See `?vec_ptype2.partial_time`.
+* A partial time combines with a `Date` or a `POSIXct` into a partial time,
+  where `c(x, as.Date("2020-01-01"))` stopped.  The other values are converted
+  as `as.parttime()` converts them.  This holds for `c()` when its first
+  argument is a partial time, and in any order for `vctrs::vec_c()`,
+  `dplyr::bind_rows()`, `dplyr::if_else()`, `dplyr::coalesce()` and joins.  See
+  `?vec_ptype2.partial_time`.
+* `c(x, "2020")` works when `x` is a partial time, where it stopped: `c()`
+  converts text with `as.parttime()`, which warns of text it cannot parse and
+  gives a missing value for it.  Text has no common type with a partial time,
+  so `vctrs::vec_c()`, `dplyr::bind_rows()`, `dplyr::if_else()`,
+  `dplyr::coalesce()` and joins still refuse the combination, as before:
+  otherwise a text column would be read as dates, and a join would match text
+  that does not parse to a missing key.  Convert text with `as.parttime()`
+  first.
 
 # parttime 0.1.2
 
