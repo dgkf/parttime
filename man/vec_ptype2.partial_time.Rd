@@ -10,17 +10,17 @@
 \alias{vec_ptype2.POSIXct.partial_time}
 \title{Common type of a partial_time and a date, date-time or text}
 \usage{
-vec_ptype2.partial_time.character(x, y, ...)
+\method{vec_ptype2}{partial_time.character}(x, y, ...)
 
-vec_ptype2.character.partial_time(x, y, ...)
+\method{vec_ptype2}{character.partial_time}(x, y, ...)
 
-vec_ptype2.partial_time.Date(x, y, ...)
+\method{vec_ptype2}{partial_time.Date}(x, y, ...)
 
-vec_ptype2.Date.partial_time(x, y, ...)
+\method{vec_ptype2}{Date.partial_time}(x, y, ...)
 
-vec_ptype2.partial_time.POSIXct(x, y, ...)
+\method{vec_ptype2}{partial_time.POSIXct}(x, y, ...)
 
-vec_ptype2.POSIXct.partial_time(x, y, ...)
+\method{vec_ptype2}{POSIXct.partial_time}(x, y, ...)
 }
 \arguments{
 \item{x, y}{vectors, one of them a \code{partial_time}}
