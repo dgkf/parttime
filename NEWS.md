@@ -68,6 +68,12 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
 * The help for `max()` and `min()` says what they return for partial values
   (an unknown field is a missing value, so without `na.rm` the value that says
   least wins among those level so far), and its example runs.
+* A partial time combines with a `Date`, a `POSIXct` or a character vector
+  into a partial time, where `c(x, "2020")` and `c(x, as.Date("2020-01-01"))`
+  stopped.  The other values are converted as `as.parttime()` converts them.
+  This holds for `c()` when its first argument is a partial time, and in any
+  order for `vctrs::vec_c()`, `dplyr::bind_rows()` and the other functions
+  built on vctrs.  See `?vec_ptype2.partial_time`.
 
 # parttime 0.1.2
 
