@@ -26,9 +26,10 @@ format.partial_time <- function(x, ..., quote = TRUE) {
 #' @param x a parttime \code{matrix} to format
 #' @param verbose a \code{logical} value indicating whether to include full
 #'   timestamps, even if partially missing.
-#' @param tz a \code{logical} value indicating whether to include timezone
-#'   information. By default, will only display time zones if they are not
-#'   missing and not equal to the assumed timezone option.
+#' @param tz a \code{logical} value indicating whether to include the UTC
+#'   offset of each element. By default, an offset is displayed where it is
+#'   known and differs from the assumed offset (see [parttime_options]), so the
+#'   text of an element does not depend on the other elements.
 #'
 #' @keywords internal
 #'
@@ -39,7 +40,6 @@ format_field_matrix <- function(x,
     tz) {
 
   tzcols <- .i(x, 2, "tzhour")
-  tzs <- tz_consensus(x)
 
   x_omit <- FALSE
   if (!isTRUE(verbose)) {
@@ -50,9 +50,7 @@ format_field_matrix <- function(x,
       dimnames = dimnames(x)
     )
 
-    if (missing(tz) || !tz) {
-      x_omit[, tzcols] <- all(is.na(x[, tzcols])) | all(x[, tzcols] == 0)
-    }
+    x_omit[, tzcols] <- FALSE
 
     x_omit[, -tzcols] <- col(x[, -tzcols, drop = FALSE]) > apply(
       x[, -tzcols, drop = FALSE],
@@ -98,41 +96,51 @@ format_field_matrix <- function(x,
     )
   )
 
-  # optional timezone (timespan/duration have no tz elements)
-  if ("tzhour" %in% colnames(x_str)) {
-    if ((!missing(tz) && tz) || identical(tzs, FALSE)) {
-      i <- !is.na(x[, "tzhour"])
+  # The offset of an element is written or left out on that element's own
+  # value, never on the other elements, so the text of each reads back as it.
+  i <- !is.na(x[, "tzhour"])
 
-      if (missing(tz)) {
-        assumed_tz <- assumed_tz_offset()
-        if (!is.na(assumed_tz)) {
-          i <- i & (x[, "tzhour"] * 60) != assumed_tz
-        }
-      } else {
-        i <- i & tz
-      }
-
-      x_str[!i, "tzhour"] <- ""
-      # The hours and minutes are taken from the magnitude, because `%/%` and
-      # `%%` round towards minus infinity: -5.5 gives -6 and 0.5.  The sign is
-      # then written once.  It is read after rounding to whole minutes, so an
-      # offset that prints as zero takes `+` whichever side of zero it is on.
-      tzsign <- ifelse(round(x[i, "tzhour"] * 60) < 0, "-", "+")
-      tzmin <- round(abs(x[i, "tzhour"]) * 60)
-      x_str[i, "tzhour"] <- paste0(
-        tzsign,
-        format_field(tzmin %/% 60, 2, fmt = "%02.f"),
-        pillar::style_subtle(":"),
-        format_field(tzmin %% 60, 2, fmt = "%02.f")
-      )
-
-    } else {
-      x_str[, "tzhour"] <- ""
+  if (missing(tz)) {
+    assumed_tz <- assumed_tz_offset()
+    if (!is.na(assumed_tz)) {
+      i <- i & (x[, "tzhour"] * 60) != assumed_tz
     }
+  } else {
+    i <- i & tz
   }
+
+  x_str[!i, "tzhour"] <- ""
+  x_str[i, "tzhour"] <- format_offset(
+    x[i, "tzhour"],
+    sep = pillar::style_subtle(":")
+  )
 
   x_str[x_omit] <- ""
   apply(x_str, 1, paste0, collapse = "")
+}
+
+
+
+#' Write a UTC offset as a sign, hours and minutes
+#'
+#' The hours and minutes are taken from the magnitude, because `%/%` and `%%`
+#' round towards minus infinity: -5.5 gives -6 and 0.5.  The sign is then
+#' written once.  It is read after rounding to whole minutes, so an offset that
+#' prints as zero takes `+` whichever side of zero it is on.
+#'
+#' @param tzhour a numeric vector of known UTC offsets, in hours
+#' @param sep the text between the hours and the minutes
+#' @return A character vector such as `"+05:30"`
+#' @noRd
+format_offset <- function(tzhour, sep = ":") {
+  tzsign <- ifelse(round(tzhour * 60) < 0, "-", "+")
+  tzmin <- round(abs(tzhour) * 60)
+  paste0(
+    tzsign,
+    format_field(tzmin %/% 60, 2, fmt = "%02.f"),
+    sep,
+    format_field(tzmin %% 60, 2, fmt = "%02.f")
+  )
 }
 
 

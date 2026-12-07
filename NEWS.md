@@ -36,6 +36,14 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   columns were built with an argument that pillar has since made an error.
   parttime now requires pillar 1.4.0 or later, the version that introduced the
   argument used in its place.
+* The header printed above a `partial_time` vector shows the UTC offset when
+  every element that is not missing has the same known one: `Z` for UTC, and
+  otherwise the offset as `format()` writes it, such as `+05:30`.  It shows
+  `+tz` when the offsets differ or any is unknown.  It showed `+tz` always.
+* `format()` writes or leaves out the UTC offset of an element on that
+  element's own value.  A vector whose offsets were all zero was written
+  without them even when zero was not the assumed offset, so the text read
+  back as a different value.
 
 # parttime 0.1.2
 

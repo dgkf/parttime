@@ -98,6 +98,28 @@ test_that("format() leaves out a negative assumed offset and a missing one", {
   })
 })
 
+test_that("format() writes an offset whatever the other elements hold", {
+  # each case is one vector whose elements all have the same offset, which is
+  # not the assumed one, so leaving it out would change what the text denotes
+  cases <- rbind(
+    data.frame(assumed = -240, text = "2024-03-10T08:00Z", expected = "2024-03-10 08:00+00:00"),
+    data.frame(assumed = NA, text = "2024-03-10T08:00Z", expected = "2024-03-10 08:00+00:00"),
+    data.frame(assumed = 0, text = "2024-03-10T08:00+05:30", expected = "2024-03-10 08:00+05:30"),
+    data.frame(assumed = 330, text = "2024-03-10T08:00+05:30", expected = "2024-03-10 08:00")
+  )
+  for (i in seq_len(nrow(cases))) {
+    withr::with_options(list(parttime.assume_tz_offset = cases$assumed[i]), {
+      one <- as.parttime(cases$text[i])
+      expect_identical(plain(one), cases$expected[i])
+      expect_identical(plain(c(one, one)), rep(cases$expected[i], 2))
+      expect_identical(
+        plain(as.timespan(one)),
+        sprintf("[%s — %s)", cases$expected[i], sub("08:00", "08:01", cases$expected[i]))
+      )
+    })
+  }
+})
+
 test_that("print() and a timespan show the same offset text", {
   withr::with_options(list(parttime.assume_tz_offset = 0), {
     x <- as.parttime(c("2024-03-10T08:00-04:00", "2024-03-10T08:00-05:30", "2024-03-10T08:00+05:45"))
