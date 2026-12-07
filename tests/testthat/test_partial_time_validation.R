@@ -1,15 +1,3 @@
-field_names <- c("year", "month", "day", "hour", "min", "sec", "tzhour")
-
-# The fields of a value without the row names of the matrix that holds them.
-fields_of <- function(x) {
-  m <- vctrs::field(x, "pttm_mat")
-  rownames(m) <- NULL
-  m
-}
-
-# The message is wrapped to the console width, so it is compared as one line.
-one_line <- function(text) gsub("\\s+", " ", text)
-
 # One value, as each way of making a partial time takes it.  `tzhour` is the
 # offset assumed in these tests unless a case is about the offset.
 value <- function(year = NA, month = NA, day = NA, hour = NA, min = NA, sec = NA,
@@ -92,10 +80,11 @@ valid_values <- rbind(
   value(tzhour = NA)
 )
 
-# Text and a pattern that hand each field of a value to `as.parttime()`.
+# Text and a pattern that hand each field of a value to `as.parttime()`: the
+# fields in order with a bar between them, and nothing for an unknown field.
 bar_text <- function(v) {
-  fields <- vapply(v[field_names], function(x) if (is.na(x)) "" else format(x), "")
-  paste(fields, collapse = "|")
+  fields <- unlist(v[field_names])
+  paste(ifelse(is.na(fields), "", format(fields, trim = TRUE)), collapse = "|")
 }
 bar_pattern <- paste0(
   "^", paste0("(?<", field_names, ">[^|]*)", collapse = "\\|"), "$"

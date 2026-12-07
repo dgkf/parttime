@@ -1,10 +1,3 @@
-# The fields of a value without the row names of the matrix that holds them.
-fields_of <- function(x) {
-  m <- vctrs::field(x, "pttm_mat")
-  rownames(m) <- NULL
-  m
-}
-
 # A data frame column that is the vector `x`, whatever names it picked up.
 expect_column <- function(column, x) {
   expect_true(is_partial_time(column))

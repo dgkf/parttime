@@ -1,18 +1,15 @@
-# The fields of a value without the row names of the matrix that holds them.
-fields_of <- function(x) {
-  m <- vctrs::field(x, "pttm_mat")
-  rownames(m) <- NULL
-  m
-}
-
-field_names <- c("year", "month", "day", "hour", "min", "sec", "tzhour")
-
 # One row for each value, in the order of the fields.
 field_matrix <- function(...) {
   matrix(as.numeric(c(...)), ncol = 7, byrow = TRUE, dimnames = list(NULL, field_names))
 }
 
 plain <- function(x) crayon::strip_style(format(x, quote = FALSE))
+
+# A matrix with its values stored as another type.
+as_type <- function(m, type) {
+  storage.mode(m) <- type
+  m
+}
 
 test_that("a matrix with the fields in order casts to the values it holds", {
   withr::local_options(parttime.assume_tz_offset = 0)
@@ -69,10 +66,6 @@ test_that("a matrix with no rows and with one row casts", {
 })
 
 test_that("a matrix that is not numeric is refused", {
-  as_type <- function(m, type) {
-    storage.mode(m) <- type
-    m
-  }
   m <- field_matrix(2019, 5, 1, NA, NA, NA, 0)
   expect_error(
     as.parttime(as_type(m, "character")),

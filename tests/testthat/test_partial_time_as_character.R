@@ -1,10 +1,3 @@
-# The fields of a value without the row names of the matrix that holds them.
-fields_of <- function(x) {
-  m <- vctrs::field(x, "pttm_mat")
-  rownames(m) <- NULL
-  m
-}
-
 # Values whose text reads back as the value it was written from.  `datetime` is
 # the text without an offset and `offset` the offset the value is given, if
 # any.  The default parser reads every row but those with a field missing
@@ -70,6 +63,14 @@ read_text <- function(text, parser) {
   suppressWarnings(as.parttime(text, format = format, on.na = "error"))
 }
 
+# The offset each text ends with, or "" where it has none.
+offset_of <- function(text) {
+  found <- regexpr("[+-][0-9]{2}:[0-9]{2}$", text)
+  out <- rep_len("", length(text))
+  out[found > 0] <- regmatches(text, found)
+  out
+}
+
 test_that("as.character() text reads back as the value it was written from", {
   for (setting in assumed_settings) {
     withr::with_options(list(parttime.assume_tz_offset = setting$option), {
@@ -100,11 +101,12 @@ test_that("as.character() writes a vector as it writes each of its values", {
       iso <- round_trip_values[round_trip_values$parser == "iso8601", ]
       x <- read_text(c(paste0(iso$datetime, iso$offset), NA), "iso8601")
       written <- as.character(x)
-      expect_identical(written, vapply(seq_along(x), function(i) as.character(x[i]), ""))
+      one_at_a_time <- character(length(x))
+      for (i in seq_along(x)) one_at_a_time[i] <- as.character(x[i])
+      expect_identical(written, one_at_a_time)
       expect_identical(written[length(written)], NA_character_)
       expect_true(identical(fields_of(read_text(written, "iso8601")), fields_of(x)))
-    }
-    )
+    })
   }
 })
 
@@ -166,11 +168,6 @@ test_that("seconds are written with the digits that read back the same number", 
 })
 
 test_that("as.character() and format() write an offset for the same values", {
-  # the offset each text ends with, or "" when it has none
-  offset_of <- function(text) {
-    found <- regmatches(text, regexpr("[+-][0-9]{2}:[0-9]{2}$", text))
-    if (length(found)) found else ""
-  }
   text <- c(
     "2019-03-04T10:30", "2019-03-04T10:30Z", "2019-03-04T10:30+05:30",
     "2019-03-04T10:30-04:00", "2019-03-04T10:30:15+05:45"
@@ -183,13 +180,11 @@ test_that("as.character() and format() write an offset for the same values", {
   for (i in seq_along(assumed_settings)) {
     withr::with_options(list(parttime.assume_tz_offset = assumed_settings[[i]]$option), {
       x <- as.parttime(text)
-      written <- vapply(as.character(x), offset_of, "", USE.NAMES = FALSE)
-      shown <- vapply(
-        crayon::strip_style(format(x, quote = FALSE)), offset_of, "",
-        USE.NAMES = FALSE
+      expect_identical(offset_of(as.character(x)), expected[[i]])
+      expect_identical(
+        offset_of(crayon::strip_style(format(x, quote = FALSE))),
+        expected[[i]]
       )
-      expect_identical(written, expected[[i]])
-      expect_identical(shown, expected[[i]])
     })
   }
 })

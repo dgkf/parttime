@@ -10,15 +10,6 @@ instant_conversions <- list(
 # Seconds from 1970-01-01 to 2019-03-04T00:00:00Z: 17959 days.
 midnight_2019_03_04 <- 17959 * 86400
 
-# The message is wrapped to the console width, so it is compared as one line.
-one_line <- function(text) gsub("\\s+", " ", text)
-
-fields_of <- function(x) {
-  m <- vctrs::field(x, "pttm_mat")
-  rownames(m) <- NULL
-  m
-}
-
 test_that("converting a partial value to an instant warns and reads a missing time as zero", {
   withr::local_options(parttime.assume_tz_offset = 0)
   cases <- rbind(
