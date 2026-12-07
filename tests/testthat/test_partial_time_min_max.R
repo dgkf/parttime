@@ -77,7 +77,10 @@ test_that("values level in every field they share do not stop na.rm", {
   )
 
   # a field unknown in every value is passed over for the next one
-  x <- as.parttime(c("2003---15", "2003---16"), format = parse_cdisc_datetime)
+  expect_warning(
+    x <- as.parttime(c("2003---15", "2003---16"), format = parse_cdisc_datetime),
+    "experimental"
+  )
   expect_identical(field_matrix(max(x, na.rm = TRUE, na.warn = FALSE))[, 1:3], c(2003, NA, 16))
   expect_identical(field_matrix(min(x, na.rm = TRUE, na.warn = FALSE))[, 1:3], c(2003, NA, 15))
   expect_identical(field_matrix(max(x))[, 1:3], c(2003, NA, 16))
