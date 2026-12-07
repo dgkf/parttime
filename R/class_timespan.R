@@ -13,27 +13,35 @@ methods::setClass("timespan")
 #' lower and upper bound for the timespan, and may be either inclusive or
 #' exclusive.
 #'
-#' Internally, `partial_timespan` objects are represented as a three-dimensional
+#' Internally, `timespan` objects are represented as a three-dimensional
 #' array of partial time fields, with an added column representing whether each
 #' time is inclusive or exclusive. You may inspect this representation using
 #' `vctrs::field(<tmspn>, "tmspn_arr")`.
 #'
 #' @param start vector of datetime objects to start timespans
 #' @param end vector of datetime objects to end timespans
-#' @param inclusive vector or matrix of logicals where each row is composed of
-#'   two logical values indicating whether the timespan start and end are
-#'   inclusive respectively
+#' @param inclusive whether each timespan includes its start and its end.
+#'   Either a logical vector of length two, the start and then the end, which
+#'   is used for every timespan; or a logical matrix with two columns, the
+#'   start and then the end, and one row for each timespan (a matrix of one row
+#'   is used for every timespan). Missing values are not allowed.
 #'
-#' @return A `partial_timespan` object. See Details for further information.
+#' @return A `timespan` object. See Details for further information.
+#'
+#' @examples
+#' timespan("2019", "2020")
+#'
+#' # one row of `inclusive` for each timespan
+#' timespan(
+#'   c("2019", "2020"),
+#'   c("2020", "2021"),
+#'   inclusive = rbind(c(TRUE, FALSE), c(TRUE, TRUE))
+#' )
 #'
 #' @export
 timespan <- function(start, end, inclusive = c(TRUE, FALSE)) {
   common_size <- vctrs::vec_size_common(start, end)
-
-  inclusive <- t(matrix(
-    rep_len(inclusive, common_size * 2),
-    nrow = 2)
-  )
+  inclusive <- timespan_inclusive(inclusive, common_size)
 
   start <- as.parttime(start)
   start <- vctrs::vec_recycle(start, common_size)
@@ -60,4 +68,46 @@ timespan <- function(start, end, inclusive = c(TRUE, FALSE)) {
       )
     )
   )
+}
+
+
+
+#' Check `inclusive` and give it one row for each timespan
+#'
+#' @param inclusive as for [timespan()]
+#' @param size the number of timespans
+#' @return A logical matrix of `size` rows and two columns, the start and then
+#'   the end
+#' @noRd
+timespan_inclusive <- function(inclusive, size) {
+  if (!is.logical(inclusive) || anyNA(inclusive)) {
+    stop("`inclusive` must be `TRUE` or `FALSE`, with no missing value.")
+  }
+
+  if (is.matrix(inclusive)) {
+    if (ncol(inclusive) != 2 || !nrow(inclusive) %in% c(1L, size)) {
+      stop(
+        "A matrix `inclusive` must have two columns, the start and then the ",
+        "end, and one row for each of the ", size, " timespans (or one row). ",
+        "It has ", nrow(inclusive), " rows and ", ncol(inclusive), " columns."
+      )
+    }
+  } else {
+    if (!is.null(dim(inclusive)) || length(inclusive) != 2) {
+      stop(
+        "`inclusive` must be two values, the start and then the end, or a ",
+        "matrix with two columns and one row for each timespan. It is ",
+        if (is.null(dim(inclusive))) {
+          paste("a vector of length", length(inclusive))
+        } else {
+          paste("an array of", length(dim(inclusive)), "dimensions")
+        },
+        "."
+      )
+    }
+    inclusive <- matrix(inclusive, nrow = 1)
+  }
+
+  # vctrs recycles a matrix by its rows
+  vctrs::vec_recycle(unname(inclusive), size)
 }

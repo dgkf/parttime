@@ -23,7 +23,7 @@ as.timespan.default <- function(x, ...) {
 #' Cast to timespan object
 #'
 #' @inheritParams vctrs::vec_cast
-#' @return A `partial_timespan` vector
+#' @return A `timespan` vector
 #'
 #' @method vec_cast timespan
 #' @exportS3Method vec_cast timespan
@@ -81,7 +81,10 @@ vec_cast.timespan.partial_time <- function(x, to, ...) {
   timespan(
     x,
     minimally_increment(x),
-    inclusive = rbind(TRUE, !is.na(vctrs::field(x, "pttm_mat")[, "sec"]))
+    inclusive = cbind(
+      rep_len(TRUE, length(x)),
+      !is.na(vctrs::field(x, "pttm_mat")[, "sec"])
+    )
   )
 }
 

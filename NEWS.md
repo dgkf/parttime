@@ -49,6 +49,12 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   as `59.000`.  A year before 0000 is written with its sign and four digits as
   ISO 8601 has it, `-0044`, where it was `-044`; `as.parttime()` reads that text
   back as the same year.
+* `timespan(inclusive = )` reads a matrix with one row for each timespan and a
+  column for the start and for the end, as its help says.  It read the matrix
+  by column, so two timespans given `(TRUE, FALSE)` each came out closed at
+  both ends and open at both ends.  A matrix arranged with one column for each
+  timespan, which gave the intended result before, must now be transposed.
+  `inclusive` of any other shape, or with a missing value, is an error.
 
 # parttime 0.1.2
 
