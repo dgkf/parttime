@@ -2,18 +2,12 @@
 % Please edit documentation in R/class_partial_time_common_type.R
 \name{vec_ptype2.partial_time}
 \alias{vec_ptype2.partial_time}
-\alias{vec_ptype2.partial_time.character}
-\alias{vec_ptype2.character.partial_time}
 \alias{vec_ptype2.partial_time.Date}
 \alias{vec_ptype2.Date.partial_time}
 \alias{vec_ptype2.partial_time.POSIXct}
 \alias{vec_ptype2.POSIXct.partial_time}
-\title{Common type of a partial_time and a date, date-time or text}
+\title{Common type of a partial_time and a date or date-time}
 \usage{
-\method{vec_ptype2}{partial_time.character}(x, y, ...)
-
-\method{vec_ptype2}{character.partial_time}(x, y, ...)
-
 \method{vec_ptype2}{partial_time.Date}(x, y, ...)
 
 \method{vec_ptype2}{Date.partial_time}(x, y, ...)
@@ -31,20 +25,27 @@
 An empty \code{partial_time}, the type of the combination.
 }
 \description{
-Combining a \code{partial_time} with a \code{Date}, a \code{POSIXct} or a character vector
-gives a \code{partial_time}, whichever comes first.  That is what
-\code{\link[vctrs:vec_c]{vctrs::vec_c()}}, \code{dplyr::bind_rows()}, \code{dplyr::if_else()} and the like use,
+Combining a \code{partial_time} with a \code{Date} or a \code{POSIXct} gives a
+\code{partial_time}, whichever comes first.  That is what \code{\link[vctrs:vec_c]{vctrs::vec_c()}},
+\code{dplyr::bind_rows()}, \code{dplyr::if_else()}, \code{dplyr::coalesce()} and joins use,
 and \code{c()} when its first argument is a \code{partial_time}.
 }
 \details{
 The other values are converted as \code{\link[=as.parttime]{as.parttime()}} converts them: a \code{Date}
-has no time of day, a \code{POSIXct} keeps the offset it has at that instant, and
-text is parsed as ISO 8601, with a warning and a missing value for text
-that does not parse.
+has no time of day, and a \code{POSIXct} keeps the offset it has at that instant.
+
+Text has no common type with a \code{partial_time}, so those functions refuse
+the combination, as they refuse a \code{Date} with text.  Text that does not
+parse would otherwise become a missing value, and a join would match it to
+a missing key.  Convert text with \code{\link[=as.parttime]{as.parttime()}} first.  \code{c()} with a
+\code{partial_time} first does that itself; see \code{\link[=c.partial_time]{c.partial_time()}}.
 }
 \examples{
 x <- as.parttime(c("2019", "2020-02"))
-vctrs::vec_c(x, "2021-03-04", as.Date("2022-05-06"))
+vctrs::vec_c(x, as.Date("2022-05-06"))
 vctrs::vec_c(as.Date("2022-05-06"), x)
+
+# text is converted first
+vctrs::vec_c(x, as.parttime("2021-03-04"))
 
 }
