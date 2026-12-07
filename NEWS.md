@@ -48,6 +48,10 @@
   `"-0044-060"` is 29 February of that year, where it kept only the year.
 * A decimal comma is read: `"2011-06-13T08:35:32,123"` has 32.123 seconds,
   where the seconds were lost with a base R warning.
+* A fraction of an hour is read as one: `"2011-06-13T08.5"` is 08:30:00, where
+  it was read as hour 8 with an unknown minute and 30 seconds.  A fraction of
+  an hour or of a minute is resolved to the nanosecond, so `"T08:30.35"` has
+  exactly 21 seconds.
 
 # parttime 0.1.2
 

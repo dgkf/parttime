@@ -73,6 +73,11 @@ re_iso8601 <- paste0(
 #' `parttime.assume_tz_offset` (see [parttime_options]) is the user's choice and
 #' is not checked.
 #'
+#' A decimal fraction, written with a point or a comma, may follow the last
+#' time component.  A fraction of an hour gives the minute and the second
+#' (`"T08.5"` is 08:30:00) and a fraction of a minute gives the second
+#' (`"T08:30.5"` is 08:30:30), both to the nanosecond.
+#'
 #' A week date such as `"2006-W02-5"` is converted by the ISO 8601 rule: week 1
 #' is the week that holds 4 January, and weekday 1 is Monday.  The date can
 #' fall in the calendar year before or after the year written, so
@@ -119,9 +124,9 @@ parse_iso8601_datetime <- function(x, warn = TRUE, ...) {
   i <- i & !no_yearday
   x[i, c("month", "day")] <- recalc_md_from_yearday(x[i, , drop = FALSE])
 
-  # add sec, secfrac when frac (minfrac) is available
-  i <- is_iso8601_minfrac(x)
-  x[i, "sec"] <- recalc_sec_from_minfrac(x[i, , drop = FALSE])
+  # a fraction of the hour gives min and sec, a fraction of the minute sec
+  i <- is_iso8601_frac(x)
+  x[i, c("min", "sec")] <- recalc_ms_from_frac(x[i, , drop = FALSE])
 
   # collapse tzmin component into tzhour
   x[, "tzhour"] <- x[, "tzhour"] + (x[, "tzmin"] %|NA|% 0) / 60
@@ -256,7 +261,7 @@ is_iso8601_yearday <- function(x) {
 
 #' @keywords internal
 #' @rdname parse_iso8601_helpers
-is_iso8601_minfrac <- function(x) {
+is_iso8601_frac <- function(x) {
   is_iso8601_form(x, "frac")
 }
 
@@ -283,6 +288,9 @@ is_missing_iso8601_week <- function(x) {
 #' the last days of the last week in the calendar year after, so the year is
 #' recalculated with the month and day.
 #'
+#' `recalc_ms_from_frac()` reads `frac` as a fraction of the last time field
+#' written: of the hour when there is no minute, and of the minute otherwise.
+#'
 #' @keywords internal
 #' @rdname parse_iso8601_helpers
 #'
@@ -306,6 +314,17 @@ recalc_md_from_yearday <- function(x) {
 
 #' @keywords internal
 #' @rdname parse_iso8601_helpers
-recalc_sec_from_minfrac <- function(x) {
-  x[, "frac"] * 60
+recalc_ms_from_frac <- function(x) {
+  of_hour <- is.na(x[, "min"])
+  unit <- ifelse(of_hour, 3600, 60)
+
+  # Seconds, rounded to the nanosecond: 0.35 hours must be 21 minutes and not a
+  # rounding error short of them.  A fraction that rounds to 1 stays within
+  # its hour or minute.
+  secs <- pmin(round(x[, "frac"] * unit, 9), unit - 1e-9)
+
+  cbind(
+    min = ifelse(of_hour, secs %/% 60, x[, "min"]),
+    sec = ifelse(of_hour, round(secs %% 60, 9), secs)
+  )
 }

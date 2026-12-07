@@ -50,3 +50,96 @@ test_that("the CDISC parser still refuses a decimal comma", {
   )
   expect_true(is.na(x))
 })
+
+test_that("a fraction of an hour gives the minute and the second", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  cases <- rbind(
+    data.frame(text = "2011-06-13T08.5", hour = 8, min = 30, sec = 0, tzhour = 0),
+    data.frame(text = "2011-06-13T08,5", hour = 8, min = 30, sec = 0, tzhour = 0),
+    data.frame(text = "20110613T08.5", hour = 8, min = 30, sec = 0, tzhour = 0),
+    data.frame(text = "20110613T08,5", hour = 8, min = 30, sec = 0, tzhour = 0),
+    data.frame(text = "2011-06-13 08.5", hour = 8, min = 30, sec = 0, tzhour = 0),
+    data.frame(text = "2011-06-13T08.25", hour = 8, min = 15, sec = 0, tzhour = 0),
+    data.frame(text = "2011-06-13T08.0", hour = 8, min = 0, sec = 0, tzhour = 0),
+    data.frame(text = "2011-06-13T08.1", hour = 8, min = 6, sec = 0, tzhour = 0),
+    # 0.35 * 60 is not exactly 21 in floating point
+    data.frame(text = "2011-06-13T08.35", hour = 8, min = 21, sec = 0, tzhour = 0),
+    data.frame(text = "2011-06-13T08.51", hour = 8, min = 30, sec = 36, tzhour = 0),
+    data.frame(text = "2011-06-13T08.999", hour = 8, min = 59, sec = 56.4, tzhour = 0),
+    data.frame(text = "2011-06-13T00.01", hour = 0, min = 0, sec = 36, tzhour = 0),
+    data.frame(text = "2011-06-13T23.75Z", hour = 23, min = 45, sec = 0, tzhour = 0),
+    data.frame(text = "2011-06-13T08.5+05", hour = 8, min = 30, sec = 0, tzhour = 5),
+    data.frame(text = "2011-06-13T08,5-05", hour = 8, min = 30, sec = 0, tzhour = -5)
+  )
+  expect_identical(
+    silent_fields(cases$text),
+    cbind(2011, 6, 13, cases$hour, cases$min, cases$sec, cases$tzhour)
+  )
+  expect_identical(
+    silent_fields("2011-06-13T08.5"),
+    rbind(c(2011, 6, 13, 8, 30, 0, 0))
+  )
+})
+
+test_that("a fraction of a minute gives the second", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  cases <- rbind(
+    data.frame(text = "2011-06-13T08:30.5", sec = 30, tzhour = 0),
+    data.frame(text = "2011-06-13T08:30,5", sec = 30, tzhour = 0),
+    data.frame(text = "20110613T0830.5", sec = 30, tzhour = 0),
+    data.frame(text = "2011-06-13T08:30.0", sec = 0, tzhour = 0),
+    data.frame(text = "2011-06-13T08:30.25-05:00", sec = 15, tzhour = -5),
+    # 0.35 * 60 is not exactly 21 in floating point
+    data.frame(text = "2011-06-13T08:30.35", sec = 21, tzhour = 0),
+    data.frame(text = "2011-06-13T08:30.048", sec = 2.88, tzhour = 0),
+    data.frame(text = "2011-06-13T08:30.2169Z", sec = 13.014, tzhour = 0)
+  )
+  expect_identical(
+    silent_fields(cases$text),
+    cbind(2011, 6, 13, 8, 30, cases$sec, cases$tzhour)
+  )
+})
+
+test_that("every hundredth and thousandth of an hour is the right time", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  # a hundredth of an hour is 36 seconds
+  hundredths <- 0:99
+  expect_identical(
+    silent_fields(sprintf("2011-06-13T08.%02d", hundredths))[, 5:6],
+    cbind((hundredths * 36) %/% 60, (hundredths * 36) %% 60)
+  )
+  # a thousandth of an hour is 36 tenths of a second
+  thousandths <- 0:999
+  expect_identical(
+    silent_fields(sprintf("2011-06-13T08.%03d", thousandths))[, 5:6],
+    cbind((thousandths * 36) %/% 600, ((thousandths * 36) %% 600) / 10)
+  )
+  # a hundredth of a minute is 6 tenths of a second
+  expect_identical(
+    silent_fields(sprintf("2011-06-13T08:30.%02d", hundredths))[, 5:6],
+    cbind(30, (hundredths * 6) / 10)
+  )
+})
+
+test_that("a fraction that rounds to one stays within its hour or minute", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  # seventeen nines are 1 as a double
+  expect_identical(as.numeric(".99999999999999999"), 1)
+  m <- silent_fields(c(
+    "2011-06-13T08.99999999999999999", "2011-06-13T08:30.99999999999999999"
+  ))
+  expect_identical(m[, 4:5], rbind(c(8, 59), c(8, 30)))
+  expect_equal(m[, 6], c(60 - 1e-9, 60 - 1e-9), tolerance = 1e-12)
+  expect_true(all(m[, 6] < 60))
+})
+
+test_that("a fraction is read only after the last time component", {
+  x <- c(
+    "2011-06-13T08.5:30", "2011-06-13T08:30.5:15", "2011-06-13T08.", "2011-06-13T08:30.",
+    "2011-06-13T.5", "2011-06-13.5"
+  )
+  expect_identical(
+    unname(is.na(suppressWarnings(as.parttime(x)))),
+    rep(TRUE, 6)
+  )
+})
