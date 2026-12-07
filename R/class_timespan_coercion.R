@@ -1,17 +1,24 @@
 #' Cast an object to a timespan
 #'
 #' @details
-#' Text is read by `format`. Text that `format` cannot read becomes a missing
-#' timespan and is reported as `on.na` says, by default with a warning. That
-#' includes an interval written with a solidus, such as
-#' `"2003-12-15T10:00/2003-12-15T10:30"`, which the default `format` does not
-#' read. A `partial_time` becomes the span of the times it
-#' can denote: `"2019"` runs from the start of 2019 to the start of 2020. A
-#' `Date` or a date-time (`POSIXct`, `POSIXlt`) is cast as [as.parttime()]
-#' casts it and then treated the same way, so a `Date` is the whole of its day.
-#' A missing value, of any type, becomes a missing timespan, and a `timespan`
-#' is returned as it is. A numeric array is taken as the internal
-#' representation that [timespan()] describes. Any other value is an error.
+#' What `x` becomes depends on its class:
+#'
+#' * Text is read by `format`. Text that `format` cannot read becomes a missing
+#'   timespan and is reported as `on.na` says, by default with a warning. That
+#'   includes an interval written with a solidus, such as
+#'   `"2003-12-15T10:00/2003-12-15T10:30"`, which the default `format` does not
+#'   read.
+#' * A `partial_time` becomes the span of the times it can denote: `"2019"`
+#'   runs from the start of 2019 to the start of 2020.
+#' * A `Date` or a date-time (`POSIXct`, `POSIXlt`) is cast as [as.parttime()]
+#'   casts it and then treated as a `partial_time`, so a `Date` is the whole of
+#'   its day.
+#' * A missing value of any type becomes a missing timespan.
+#' * A `timespan` is returned as it is.
+#' * A numeric array is taken as the internal representation that [timespan()]
+#'   describes.
+#'
+#' Any other value is an error.
 #'
 #' @param x an object to cast
 #' @param ... Additional arguments passed to the cast for the class of `x`. For
@@ -44,9 +51,9 @@ as.timespan <- function(
 
 #' @export
 as.timespan.default <- function(x, ...) {
-  # The casts are called directly, as `as.parttime()` calls its own.
-  # `vctrs::vec_cast()` takes no argument to pass on, so `format` could not be
-  # given, and it answers a logical `NA` or a timespan without calling a cast.
+  # The casts are called directly, as `as.parttime()` calls its own:
+  # `vctrs::vec_cast()` accepts no further argument such as `format`, and it
+  # answers a logical `NA` itself, without calling a cast.
   vec_cast.timespan(x, structure(0L, class = "timespan"), ...)
 }
 
