@@ -7,15 +7,25 @@
 \method{c}{partial_time}(...)
 }
 \arguments{
-\item{...}{\code{partial_time} objects to concatenate}
+\item{...}{\code{partial_time} objects to concatenate, or values of a class that
+has a common type with one.  The first must be a \code{partial_time}.}
 }
 \value{
 A \code{partial_time} object.
 }
 \description{
-Concatenate partial_time objects
+A \code{Date}, a \code{POSIXct} or a character vector among the arguments is converted
+as \code{\link[=as.parttime]{as.parttime()}} converts it, so the result is a \code{partial_time}; see
+\link{vec_ptype2.partial_time}.  Any other class is an error.
+}
+\details{
+\code{c()} chooses its method by its first argument alone, so this method is
+reached only when that is a \code{partial_time}: \code{c("2020", x)} is base R's
+concatenation of text and does not give a \code{partial_time}.
+\code{\link[vctrs:vec_c]{vctrs::vec_c()}} gives a \code{partial_time} in any order.
 }
 \examples{
 c(as.parttime("2015-04"), as.parttime("2016-08-01"))
+c(as.parttime("2015-04"), "2016-08-01", as.Date("2017-01-01"))
 
 }
