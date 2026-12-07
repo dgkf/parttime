@@ -10,14 +10,17 @@
 \method{range}{partial_time}(..., na.rm = FALSE, na.warn = TRUE)
 }
 \arguments{
-\item{...}{partial_time objects}
+\item{...}{\code{partial_time} vectors, or values \code{\link[=as.parttime]{as.parttime()}} converts.  They
+are combined into one vector.}
 
-\item{na.rm}{whether \code{NA} should be removed when calculating max}
+\item{na.rm}{whether missing values and unknown fields are set aside.  See
+"Partial values".}
 
-\item{na.warn}{whether to raise a warning for \code{NA}}
+\item{na.warn}{whether to warn, when \code{na.rm} is \code{TRUE}, of the fields that
+are unknown in every value.}
 }
 \value{
-For \code{max()}, a \code{partial_time} scalar.  For \code{range()}, a
+For \code{max()}, a \code{partial_time} of length one.  For \code{range()}, a
 \code{partial_time} of length two: the minimum, then the maximum.
 }
 \description{
@@ -30,7 +33,35 @@ offset is placed by the time it denotes and not by the time as written:
 keeps the offset it was written with.  A value whose offset is unknown is
 compared as written.  \code{\link[=xtfrm.partial_time]{xtfrm.partial_time()}} describes the key, which
 \code{sort()} and \code{order()} use too.
+
+The result is always one of the values given, never a mixture of fields
+from several.  Of no values, or of only missing values with \code{na.rm = TRUE},
+it is a missing value, with a warning.
 }
+\section{Partial values}{
+
+An unknown field is treated as \code{NA} is in \code{max(c(1, NA))}.  The fields are
+compared in turn from the year down, each among the values that are still
+level on the fields before it.
+\itemize{
+\item With \code{na.rm = FALSE}, when any of the values still level has the field
+unknown, those values stay and the others are set aside: what is unknown
+could be anything, so a value that says more cannot be preferred to it.
+Both \code{max()} and \code{min()} of \code{"2019"} and \code{"2019-02"} are therefore
+\code{"2019"}.  The result is the value that says least among those that share
+the greatest (for \code{min()}, the least) leading fields.  A wholly missing
+value has every field unknown, so the result is missing when there is one.
+\item With \code{na.rm = TRUE}, an unknown field is set aside instead: the values
+that have the field are compared and the others are dropped, so \code{max()}
+of \code{"2019"} and \code{"2019-02"} is \code{"2019-02"}.  Wholly missing values are
+dropped first.  Unless \code{na.warn = FALSE}, a warning names the fields that
+are unknown in every value, which stay unknown in the result.
+}
+
+A field unknown in every value still level decides nothing, and the next
+field is compared.
+}
+
 \section{Elementwise extremes}{
 
 parttime has no \code{pmax()} or \code{pmin()} of its own.  \code{\link[base:pmax]{base::pmax()}} and
@@ -47,6 +78,19 @@ concerns wholly missing values only, not unknown fields.
 }
 
 \examples{
-max(parttime(c("2019", "2018", "2019-02", "2018-03")))
+x <- as.parttime(c("2019", "2018", "2019-02", "2018-03"))
+
+# the month of "2019" is unknown, so it may be later than February 2019
+max(x)
+# and that of "2018" may be earlier than March 2018
+min(x)
+range(x)
+
+# setting unknown fields aside
+max(x, na.rm = TRUE, na.warn = FALSE)
+min(x, na.rm = TRUE, na.warn = FALSE)
+
+# 23:00-05:00 is 04:00 in UTC on the next day
+max(as.parttime(c("2020-01-01T03:00Z", "2019-12-31T23:00-05:00")))
 
 }
