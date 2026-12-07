@@ -9,7 +9,11 @@
 #'   element(s).
 #' @param i indices specifying the elements to extract or replace. For further
 #'   details, see \link[base]{Extract}. Left out, as in `x[]` or `x[, j]`, it
-#'   means every element.
+#'   means every element. In `x[i] <- value`, a positive position past the end
+#'   lengthens the vector, as it does for a base R vector, and the elements in
+#'   between are missing; `rbind()` of data frames relies on that. Any other
+#'   index that `x[i]` refuses is refused: one that is `NA`, a negative
+#'   position past the end, a logical vector of another length, a name.
 #' @param j column indices specifying the field(s) to extract or replace. For
 #'   further details, see \link[base]{Extract}.
 #' @param ... further arguments for indexing the internal matrix, such as
@@ -97,6 +101,11 @@
 #' # <partial_time<YMDhms+tz>[3]>
 #' # [1] "2000-03" "2019-03" "1999-03"
 #'
+#' # a position past the end lengthens the vector
+#' x[5] <- as.parttime("2021")
+#' # <partial_time<YMDhms+tz>[5]>
+#' # [1] "2000-03" "2019-03" "1999-03" NA        "2021"
+#'
 #' @rdname parttime_extract
 #' @export
 `[<-.partial_time` <- function(x, i, j, ..., reflow = TRUE, value) {
@@ -111,11 +120,13 @@
   }
 
   # `x[] <- value` assigns every element.  A given index is read as `[` reads
-  # it, and one that is missing or names no element is refused.
-  i <- if (missing(i)) {
-    seq_along(x)
+  # it, once positive positions past the end have extended the vector, and one
+  # that is missing or names no element is refused.
+  if (missing(i)) {
+    i <- seq_along(x)
   } else {
-    vctrs::vec_as_location(i, length(x), missing = "error")
+    x <- extend_to_positions(x, i)
+    i <- vctrs::vec_as_location(i, length(x), missing = "error")
   }
   if (!length(i)) return(x)
 
@@ -129,6 +140,22 @@
   rownames(vctrs::field(x, "pttm_mat"))[i] <- rownames(vctrs::field(value, "pttm_mat"))
 
   x
+}
+
+
+
+# `x`, lengthened with missing values to the greatest of the positions `i`, as
+# base R lengthens a vector that is assigned to past its end;
+# `rbind.data.frame()` grows a column that way.  Only whole positions that are
+# positive or zero do this.  For any other index `x` comes back unchanged, and
+# `vctrs::vec_as_location()` accepts or refuses the index.
+extend_to_positions <- function(x, i) {
+  if (!is.numeric(i) || !all(is.finite(i)) || any(i < 0) || any(i %% 1 != 0)) {
+    return(x)
+  }
+  extra <- max(i, length(x)) - length(x)
+  if (extra == 0) return(x)
+  x[c(seq_along(x), rep(NA_integer_, extra))]
 }
 
 

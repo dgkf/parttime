@@ -40,9 +40,12 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   `dim()` now gives `NULL`, as for any other vector, so `nrow()` does too; use
   `length()`.
 * `x[] <- value` assigns every element of a partial time, where it stopped.
-  `x[i] <- value` reads `i` as `x[i]` does, so an index that is missing, is
-  past the end, or is a logical vector of another length is an error.  Reading
-  or assigning a field of an empty vector, `x[, "month"]`, works.
+  `x[i] <- value` reads `i` as `x[i]` does, so an index that is missing, is a
+  negative position past the end, or is a logical vector of another length is
+  an error.  A positive position past the end lengthens the vector, as it does
+  for a base R vector, with missing values in between, so `rbind()` of data
+  frames that hold a partial time column works.  Reading or assigning a field
+  of an empty vector, `x[, "month"]`, works.
 * `max()` and `min()` of one partial time with `na.rm = TRUE` return it, where
   they stopped.  Of no values, or of only missing values with `na.rm = TRUE`,
   they return a missing value with a warning, where they stopped; base R gives
