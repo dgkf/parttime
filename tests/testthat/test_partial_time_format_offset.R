@@ -216,3 +216,27 @@ test_that("format_offset() writes a sign, the hours and the minutes", {
   expect_identical(format_offset(numeric(0)), character(0))
   expect_identical(format_offset(numeric(0), sep = ""), character(0))
 })
+
+test_that("format() leaves out the assumed offset for every whole minute", {
+  # every offset from -12:00 to +14:00; 48 of them, such as -511 minutes, do
+  # not come back exactly from hours
+  assumed <- -720:840
+  # the offset in hours that a value takes from each assumed offset
+  x <- parttime(2024, 3, 10, 8, 0, tzhour = assumed / 60)
+  text <- character(length(assumed))
+  for (i in seq_along(assumed)) {
+    withr::with_options(list(parttime.assume_tz_offset = assumed[i]), {
+      text[i] <- plain(x[i])
+    })
+  }
+  expect_identical(assumed[text != "2024-03-10 08:00"], integer(0))
+  expect_identical(unique(text), "2024-03-10 08:00")
+
+  withr::with_options(list(parttime.assume_tz_offset = -511), {
+    x <- as.parttime(c("2024-03-10T08:00", "2024-03-10T08:00-08:31", "2024-03-10T08:00-08:30"))
+    expect_identical(
+      plain(x),
+      c("2024-03-10 08:00", "2024-03-10 08:00", "2024-03-10 08:00-08:30")
+    )
+  })
+})

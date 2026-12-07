@@ -113,7 +113,9 @@ format_field_matrix <- function(x,
   if (missing(tz)) {
     assumed_tz <- assumed_tz_offset()
     if (!is.na(assumed_tz)) {
-      i <- i & (x[, "tzhour"] * 60) != assumed_tz
+      # compared in whole minutes: the offset is held in hours, and a number
+      # of minutes divided by 60 and multiplied back is not always that number
+      i <- i & round(x[, "tzhour"] * 60) != round(assumed_tz)
     }
   } else {
     i <- i & tz
