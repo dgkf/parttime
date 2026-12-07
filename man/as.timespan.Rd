@@ -4,7 +4,12 @@
 \alias{as.timespan}
 \title{Cast an object to a timespan}
 \usage{
-as.timespan(x, ..., format = parse_iso8601_datetime_as_timespan)
+as.timespan(
+  x,
+  ...,
+  format = parse_iso8601_datetime_as_timespan,
+  on.na = "warning"
+)
 }
 \arguments{
 \item{x}{an object to cast}
@@ -16,6 +21,10 @@ a character \code{x} they are passed on to \code{format}.}
 character vector and returns the timespans it denotes, either as a
 \code{timespan} vector or as the array that \code{\link[=timespan]{timespan()}} describes. The default
 reads ISO 8601 date-times.}
+
+\item{on.na}{a \code{function} used to signal a condition for new \code{NA} values
+introduced by coercion, a \code{character} value among \code{"error"}, \code{"warning"} or
+\code{"suppress"} (for silencing messages) or \code{NULL} equivalent to \code{"suppress"}.}
 }
 \value{
 A \code{timespan} object. See the Details section of \link{timespan}
@@ -25,7 +34,11 @@ for more information.
 Cast an object to a timespan
 }
 \details{
-Text is read by \code{format}. A \code{partial_time} becomes the span of the times it
+Text is read by \code{format}. Text that \code{format} cannot read becomes a missing
+timespan and is reported as \code{on.na} says, by default with a warning. That
+includes an interval written with a solidus, such as
+\code{"2003-12-15T10:00/2003-12-15T10:30"}, which the default \code{format} does not
+read. A \code{partial_time} becomes the span of the times it
 can denote: \code{"2019"} runs from the start of 2019 to the start of 2020. A
 \code{Date} or a date-time (\code{POSIXct}, \code{POSIXlt}) is cast as \code{\link[=as.parttime]{as.parttime()}}
 casts it and then treated the same way, so a \code{Date} is the whole of its day.
@@ -36,5 +49,9 @@ representation that \code{\link[=timespan]{timespan()}} describes. Any other val
 \examples{
 as.timespan(c("2019", "2019-03-04", NA))
 as.timespan(as.parttime("2019-03-04T10:30"))
+
+# text that cannot be read is missing, with a warning unless `on.na` says
+# otherwise
+as.timespan(c("2019", "sometime in 2019"), on.na = "suppress")
 
 }

@@ -4,7 +4,13 @@
 \alias{vec_cast.timespan.character}
 \title{Cast text to a timespan}
 \usage{
-\method{vec_cast}{timespan.character}(x, to, ..., format = parse_iso8601_datetime_as_timespan)
+\method{vec_cast}{timespan.character}(
+  x,
+  to,
+  ...,
+  format = parse_iso8601_datetime_as_timespan,
+  on.na = "warning"
+)
 }
 \arguments{
 \item{x}{Vectors to cast.}
@@ -19,6 +25,10 @@ dots are only for future extensions and should be empty.}
 character vector and returns the timespans it denotes, either as a
 \code{timespan} vector or as the array that \code{\link[=timespan]{timespan()}} describes. The default
 reads ISO 8601 date-times.}
+
+\item{on.na}{a \code{function} used to signal a condition for new \code{NA} values
+introduced by coercion, a \code{character} value among \code{"error"}, \code{"warning"} or
+\code{"suppress"} (for silencing messages) or \code{NULL} equivalent to \code{"suppress"}.}
 }
 \value{
 A \code{timespan} vector
