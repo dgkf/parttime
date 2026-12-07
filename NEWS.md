@@ -32,6 +32,9 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   0.  A time zone name in the option
   is an error, where it was read as the offset that zone had on 1970-01-01;
   handling of time zones is planned.
+* `rep()` of a partial time repeats as base R does: `rep(x, 2)` repeats the
+  whole vector, where it repeated each element, and `times` takes one count per
+  element.
 
 # parttime 0.1.2
 
