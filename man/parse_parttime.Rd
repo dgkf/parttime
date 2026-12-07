@@ -58,7 +58,9 @@ Parse a character vector to create a matrix of datetime fields
 value, \verb{YYYY-MM-DDThh:mm:ss(.n+)?(((+|-)hh:mm)|Z)?}.  A component that was
 not collected is left off the end or, before a component that is known,
 written as \code{-}.  A UTC offset is read only after a time, as an uppercase \code{Z}
-or as a sign, hours and minutes with a colon (\code{+05:30}).
+or as a sign, hours and minutes with a colon (\code{+05:30}).  The time must
+have a known component: an offset after a time that is unknown throughout
+(\code{"2003-12-15T-Z"}) is not parsed.
 
 A value that names no real date-time is not parsed: its row is \code{NA}
 throughout, as for text that does not fit the format, so \code{\link[=as.parttime]{as.parttime()}}
@@ -78,7 +80,10 @@ lowercase \code{z} too, which RFC 3339 allows.
 It reads a decimal fraction, written with a point or a comma, after the
 last time component.  A fraction of an hour gives the minute and the second
 (\code{"T08.5"} is 08:30:00) and a fraction of a minute gives the second
-(\code{"T08:30.5"} is 08:30:30), both to the nanosecond.
+(\code{"T08:30.5"} is 08:30:30), both to the nanosecond.  A fraction with more
+digits than a number holds, so that it would round up to the next hour,
+minute or second (\code{"T08:30:59.99999999999999999"}), is kept a nanosecond
+below it; the CDISC parser does the same for seconds.
 
 It converts a week date such as \code{"2006-W02-5"} by the ISO 8601 rule: week 1
 is the week that holds 4 January, and weekday 1 is Monday.  The date can
