@@ -3,7 +3,7 @@
 #' @param x an object to cast
 #' @inheritParams as.parttime
 #'
-#' @return A `partial_time` object. See the Details section of \link{timespan}
+#' @return A `timespan` object. See the Details section of \link{timespan}
 #'   for more information.
 #'
 #' @export
