@@ -1,35 +1,47 @@
-min_max_handler <- function(f, ..., na.rm = FALSE, na.warn = TRUE) {
-  dots <- lapply(list(...), as.parttime)
-  x <- do.call(rbind, lapply(dots, vctrs::field, "pttm_mat"))
+# The least or the greatest of the values in `...`, by `f`, which is `min` or
+# `max` and is named by `fname` in the warning for no values.
+min_max_handler <- function(f, fname, ..., na.rm = FALSE, na.warn = TRUE) {
+  x <- do.call(vctrs::vec_c, lapply(list(...), as.parttime))
+  if (na.rm) x <- x[!is.na(x)]
 
-  x <- min_max_parttime_matrix_list(f, x, na.rm = na.rm, na.warn = na.warn)
+  if (!length(x)) {
+    warning("no non-missing arguments to ", fname, "; returning NA")
+    return(vctrs::vec_init(x, 1L))
+  }
 
-  out <- parttime(NA)
-  vctrs::field(out, "pttm_mat") <- x[1, , drop = FALSE]
-  out
+  fields <- vctrs::field(x, "pttm_mat")
+  all_na <- colSums(!is.na(fields)) == 0
+  if (na.rm && na.warn && any(all_na)) {
+    warning("no non-missing arguments for parttime fields ",
+      spoken_list(colnames(fields)[all_na], quote = TRUE),
+      "; leaving as NA.")
+  }
+
+  x[min_max_row(f, fields, na.rm = na.rm)]
 }
 
 
 
-min_max_parttime_matrix_list <- function(f, x, na.rm = FALSE, na.warn = TRUE) {
-  # if entire field column is NA, warn about method of handling
-  if (na.rm && na.warn && any(all_na <- apply(apply(x, 2, is.na), 2, all))) {
-    warning("no non-missing arguments for parttime fields ",
-      spoken_list(colnames(x)[all_na], quote = TRUE),
-      "; leaving as NA.")
-    x[, all_na] <- NA
+# The row of `fields` holding the least or the greatest value, by `f`.  The
+# fields are compared from the first column on, among the rows still level
+# after the columns before.  An unknown field is a missing value: with `na.rm`
+# the rows where it is known are compared and the others set aside; without,
+# the rows where it is unknown stay level and the others are set aside, as an
+# `NA` wins in `max(c(1, NA))`.  A column unknown in every row settles nothing.
+min_max_row <- function(f, fields, na.rm = FALSE) {
+  rows <- seq_len(nrow(fields))
+  for (j in seq_len(ncol(fields))) {
+    if (length(rows) == 1) break
+    values <- fields[rows, j]
+    known <- !is.na(values)
+    if (!any(known)) next
+    if (na.rm || all(known)) {
+      rows <- rows[known][values[known] == f(values[known])]
+    } else {
+      rows <- rows[!known]
+    }
   }
-
-  # work our way down time resolution scale, filtering down for max values
-  f_handler <- function(i) i == f(i, na.rm = na.rm) | (!na.rm & is.na(i))
-  for (i in seq_len(ncol(x))) {
-    max_mask_i <- f_handler(x[, i])
-    max_mask_i[is.na(max_mask_i)] <- FALSE
-    x <- x[max_mask_i, , drop = FALSE]
-    if (nrow(x) == 1) break
-  }
-
-  x[1, , drop = FALSE]
+  rows[1]
 }
 
 
@@ -47,7 +59,7 @@ min_max_parttime_matrix_list <- function(f, x, na.rm = FALSE, na.warn = TRUE) {
 #'
 #' @export
 max.partial_time <- function(..., na.rm = FALSE, na.warn = TRUE) {
-  min_max_handler(max, ..., na.rm = na.rm, na.warn = na.warn)
+  min_max_handler(max, "max", ..., na.rm = na.rm, na.warn = na.warn)
 }
 
 
@@ -62,7 +74,7 @@ max.partial_time <- function(..., na.rm = FALSE, na.warn = TRUE) {
 #'
 #' @export
 min.partial_time <- function(..., na.rm = FALSE, na.warn = TRUE) {
-  min_max_handler(min, ..., na.rm = na.rm, na.warn = na.warn)
+  min_max_handler(min, "min", ..., na.rm = na.rm, na.warn = na.warn)
 }
 
 
