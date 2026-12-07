@@ -3,6 +3,7 @@ minimally_increment <- function(x) {
 }
 
 
+#' @export
 minimally_increment.partial_time <- function(x) {
   vctrs::field(x, "pttm_mat") <- minimally_increment(vctrs::field(x, "pttm_mat"))
   x
@@ -14,6 +15,7 @@ minimally_increment.partial_time <- function(x) {
 # 13th of an unknown month of 2015 ends as 14 December begins.  A row known to
 # the second is not stepped; once the unknown fields to its left are filled it
 # names its own latest time.  A row with no known field is left as it is.
+#' @export
 minimally_increment.matrix <- function(x_mat) {
   col_inc <- colnames(x_mat) %in% "inclusive"
   col_tz <- colnames(x_mat) == "tzhour"
