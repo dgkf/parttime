@@ -65,6 +65,12 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
 * `as.timespan()` casts a `Date`, a `POSIXct` and a `POSIXlt`, by way of
   `as.parttime()`: a `Date` is the whole of its day and a date-time is the one
   time it names.  They were refused.
+* `as.timespan()` warns when text cannot be read, as `as.parttime()` does and
+  with the same message, and takes the same `on.na` argument to make that an
+  error or to silence it.  Such text, for example the interval
+  `"2003-12-15T10:00/2003-12-15T10:30"` or an empty string, became a missing
+  timespan without a word.  An `on.na` that is not one of the documented
+  values is now an error in both functions whether or not a value fails.
 
 # parttime 0.1.2
 

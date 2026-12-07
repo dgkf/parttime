@@ -326,7 +326,7 @@ test_that("a vector mixing real, impossible and missing values keeps its length"
 
 test_that("a timespan is not built from an impossible value", {
   withr::with_options(list(parttime.assume_tz_offset = 0), {
-    x <- as.timespan(c("2015-02-28", "2015-02-30", "2015-04-13T"))
+    x <- as.timespan(c("2015-02-28", "2015-02-30", "2015-04-13T"), on.na = "suppress")
     expect_equal(unname(is.na(x)), c(FALSE, TRUE, TRUE))
     expect_equal(
       crayon::strip_style(format(x[1], quote = FALSE)),

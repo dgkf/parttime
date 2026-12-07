@@ -1,7 +1,11 @@
 #' Cast an object to a timespan
 #'
 #' @details
-#' Text is read by `format`. A `partial_time` becomes the span of the times it
+#' Text is read by `format`. Text that `format` cannot read becomes a missing
+#' timespan and is reported as `on.na` says, by default with a warning. That
+#' includes an interval written with a solidus, such as
+#' `"2003-12-15T10:00/2003-12-15T10:30"`, which the default `format` does not
+#' read. A `partial_time` becomes the span of the times it
 #' can denote: `"2019"` runs from the start of 2019 to the start of 2020. A
 #' `Date` or a date-time (`POSIXct`, `POSIXlt`) is cast as [as.parttime()]
 #' casts it and then treated the same way, so a `Date` is the whole of its day.
@@ -16,6 +20,7 @@
 #'   character vector and returns the timespans it denotes, either as a
 #'   `timespan` vector or as the array that [timespan()] describes. The default
 #'   reads ISO 8601 date-times.
+#' @inheritParams as.parttime
 #'
 #' @return A `timespan` object. See the Details section of \link{timespan}
 #'   for more information.
@@ -24,8 +29,14 @@
 #' as.timespan(c("2019", "2019-03-04", NA))
 #' as.timespan(as.parttime("2019-03-04T10:30"))
 #'
+#' # text that cannot be read is missing, with a warning unless `on.na` says
+#' # otherwise
+#' as.timespan(c("2019", "sometime in 2019"), on.na = "suppress")
+#'
 #' @export
-as.timespan <- function(x, ..., format = parse_iso8601_datetime_as_timespan) {
+as.timespan <- function(
+    x, ...,
+    format = parse_iso8601_datetime_as_timespan, on.na = "warning") {
   UseMethod("as.timespan")
 }
 
@@ -85,7 +96,9 @@ vec_cast.timespan.default <- function(x, to, ...) {
 #'
 vec_cast.timespan.character <- function(
     x, to, ...,
-    format = parse_iso8601_datetime_as_timespan) {
+    format = parse_iso8601_datetime_as_timespan, on.na = "warning") {
+  on.na <- on_na_handler(on.na)
+
   if (!is.function(format)) {
     stop("`format` must be a function that reads text as timespans.")
   }
@@ -95,7 +108,48 @@ vec_cast.timespan.character <- function(
     return(vec_cast.timespan.default(x, to))
   }
 
-  vec_cast.timespan(format(x, ...), to)
+  res <- vec_cast.timespan(format(x, ...), to)
+  if (length(res) != length(x)) {
+    stop(
+      "`format` returned ", length(res), " timespans for ", length(x),
+      " values."
+    )
+  }
+
+  if (any(is.na(res) & !is.na(x))) {
+    on.na(parse_failure_message(x, res))
+  }
+
+  res
+}
+
+
+
+#' The function that `on.na` names
+#'
+#' @param on.na as for [as.parttime()]
+#' @return A function of one argument, the message about the values that
+#'   became `NA`, which signals a condition or does nothing
+#' @noRd
+on_na_handler <- function(on.na) {
+  if (is.null(on.na)) {
+    on.na <- "suppress"
+  }
+
+  if (is.character(on.na) && length(on.na) == 1L) {
+    on.na <- switch(on.na,
+      warning = warning,
+      error = stop,
+      suppress = identity,
+      NULL
+    )
+  }
+
+  if (!is.function(on.na)) {
+    stop("Invalid argument passed to `on.na`. See ?as.parttime for details.")
+  }
+
+  on.na
 }
 
 

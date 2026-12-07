@@ -250,18 +250,7 @@ vec_cast.partial_time.POSIXt <- function(
 vec_cast.partial_time.character <- function(
     x, to, ...,
     format = parse_iso8601_datetime, on.na = warning) {
-  if (is.null(on.na)) {
-    on.na <- "suppress"
-  }
-
-  if (is.character(on.na)) {
-    on.na <- switch(on.na,
-      warning = warning,
-      error = stop,
-      suppress = identity,
-      stop("Invalid argument passed to `on.na`. See ?as.parttime for details.")
-    )
-  }
+  on.na <- on_na_handler(on.na)
 
   pttm_mat <- if (length(x) > 0L) {
     if (is.function(format)) {

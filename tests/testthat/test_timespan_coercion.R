@@ -228,3 +228,95 @@ test_that("as.timespan() passes the components never collected to the cast", {
     "[2019-03-04 \u2014 2019-03-05)"
   )
 })
+
+test_that("as.timespan() warns about text it cannot read, as as.parttime() does", {
+  # the intervals of the SDTMIG, which the default parser does not read
+  expect_warning(
+    x <- as.timespan(cdisc_intervals),
+    "Values could not be parsed (4 of 4 (100.0%))",
+    fixed = TRUE
+  )
+  expect_identical(is.na(x), rep(TRUE, 4))
+
+  text <- c("2019", "2003-12-15T10:00/2003-12-15T10:30", NA, "", "2019-03")
+  expect_warning(
+    x <- as.timespan(text),
+    "Values could not be parsed (2 of 5 (40.0%))",
+    fixed = TRUE
+  )
+  expect_identical(is.na(x), c(FALSE, TRUE, TRUE, TRUE, FALSE))
+  expect_identical(
+    plain_timespan(x),
+    c("[2019 \u2014 2020)", "NA", "NA", "NA", "[2019-03 \u2014 2019-04)")
+  )
+
+  # the message names the text that failed, and is the one as.parttime() gives
+  for_timespan <- tryCatch(as.timespan(text), warning = conditionMessage)
+  for_parttime <- tryCatch(as.parttime(text), warning = conditionMessage)
+  expect_identical(for_timespan, for_parttime)
+  expect_match(for_timespan, "'2003-12-15T10:00/2003-12-15T10:30'", fixed = TRUE)
+
+  # one element
+  expect_warning(
+    x <- as.timespan("sometime in 2019"),
+    "Values could not be parsed (1 of 1 (100.0%))",
+    fixed = TRUE
+  )
+  expect_identical(is.na(x), TRUE)
+})
+
+test_that("as.timespan() is silent when nothing fails to parse", {
+  expect_silent(as.timespan(c("2019", NA, "2019-03-04T10:30:15")))
+  expect_silent(as.timespan(NA_character_))
+  expect_silent(as.timespan(character(0)))
+  expect_silent(as.timespan("2019"))
+})
+
+test_that("as.timespan() reports unread text as `on.na` says", {
+  text <- c("2019", "sometime in 2019")
+
+  expect_error(as.timespan(text, on.na = "error"), "Values could not be parsed (1 of 2 (50.0%))", fixed = TRUE)
+  expect_warning(as.timespan(text, on.na = "warning"), "Values could not be parsed")
+  expect_warning(as.timespan(text, on.na = warning), "Values could not be parsed")
+  expect_message(as.timespan(text, on.na = message), "Values could not be parsed")
+
+  for (quiet in list("suppress", NULL, identity)) {
+    expect_silent(x <- as.timespan(text, on.na = quiet))
+    expect_identical(is.na(x), c(FALSE, TRUE))
+  }
+
+  # `on.na` is checked even when every value parses
+  for (bad in list("bogus", 5, NA, TRUE, c("warning", "error"), character(0))) {
+    expect_error(as.timespan("2019", on.na = bad), "Invalid argument passed to `on.na`")
+    expect_error(as.timespan(text, on.na = bad), "Invalid argument passed to `on.na`")
+  }
+})
+
+test_that("on_na_handler() gives the function that `on.na` names", {
+  expect_identical(on_na_handler("warning"), warning)
+  expect_identical(on_na_handler("error"), stop)
+  expect_identical(on_na_handler("suppress"), identity)
+  expect_identical(on_na_handler(NULL), identity)
+  expect_identical(on_na_handler(message), message)
+  for (bad in list("bogus", 5, NA, c("warning", "error"), character(0), list())) {
+    expect_error(on_na_handler(bad), "Invalid argument passed to `on.na`")
+  }
+})
+
+test_that("as.parttime() still reports unread text as `on.na` says", {
+  expect_warning(as.parttime("sometime"), "Values could not be parsed")
+  expect_error(as.parttime("sometime", on.na = "error"), "Values could not be parsed")
+  expect_silent(as.parttime("sometime", on.na = "suppress"))
+  expect_silent(as.parttime("sometime", on.na = NULL))
+  expect_error(as.parttime("sometime", on.na = "bogus"), "Invalid argument passed to `on.na`")
+  expect_error(as.parttime("2019", on.na = 5), "Invalid argument passed to `on.na`")
+})
+
+test_that("as.timespan() refuses a `format` that loses or adds elements", {
+  one_for_all <- function(x, ...) timespan("2019", "2020")
+  expect_error(
+    as.timespan(c("2019", "2020"), format = one_for_all),
+    "`format` returned 1 timespans for 2 values",
+    fixed = TRUE
+  )
+})
