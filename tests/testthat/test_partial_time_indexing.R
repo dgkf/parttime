@@ -116,3 +116,8 @@ test_that("a field is read with matrix-style indexing", {
   )
   expect_identical(dim(x[, "month", drop = FALSE]), c(3L, 1L))
 })
+
+test_that("the extracting methods take no `value` argument", {
+  expect_identical(names(formals(`[[.partial_time`)), c("x", "i", "j", "..."))
+  expect_identical(names(formals(`[.partial_time`)), c("x", "i", "j", "..."))
+})

@@ -5,13 +5,15 @@
 #' Whenever \code{j} is provided, the individual fields are indexed out of an
 #' internal matrix.
 #'
-#' @param x an object from which to extract element(s).
-#' @param i row indicies specifying element(s) to extract or replace. For
+#' @param x an object from which to extract element(s) or in which to replace
+#'   element(s).
+#' @param i indices specifying the elements to extract or replace. For further
+#'   details, see \link[base]{Extract}. Left out, as in `x[]` or `x[, j]`, it
+#'   means every element.
+#' @param j column indices specifying the field(s) to extract or replace. For
 #'   further details, see \link[base]{Extract}.
-#' @param j column indicies specifying element(s) to extract or replace. For
-#'   further details, see \link[base]{Extract}.
-#' @inheritParams base::`[`
-#' @param ... arguments unused
+#' @param ... further arguments for indexing the internal matrix, such as
+#'   `drop`. They are used only when `j` is given.
 #'
 #' @return A numeric matrix subset of the `partial_time` internal matrix
 #'   representation. See the Details section of \link{parttime} for further
@@ -57,7 +59,7 @@
 #' @rdname parttime_extract
 #' @return A `numeric` vector of the provided parttime field
 #' @export
-`[[.partial_time` <- function(x, i, j, ..., value) {
+`[[.partial_time` <- function(x, i, j, ...) {
   if (!missing(j)) {
     return(vctrs::field(x, "pttm_mat")[[i, j, ...]])
   }
@@ -70,17 +72,14 @@
 
 #' Subsetting assignment of partial_time objects
 #'
-#' @param x an object from which to extract element(s) or in which to replace
-#'   element(s).
-#' @param i indicies specifying elements to extract or replace. For further
-#'   details, see \link[base]{Extract}.
 #' @param reflow a \code{logical} indicating whether modified data fields should
 #'   be reflowed, cascading range overflow. Setting to \code{FALSE} permits
 #'   invalid dates, but saves on compute. Generally, it should only be disabled
 #'   when multiple calculations are performed back-to-back and the dates only
 #'   need to be reflowed once at the end of the calculation.
-#' @inheritParams base::`[<-`
-#' @param ... arguments unused
+#' @param value the replacement. Without `j`, a `partial_time`, or something
+#'   [as.parttime()] converts to one, of length one or of the number of
+#'   elements replaced. With `j`, numbers for the field(s).
 #'
 #' @return the new value of the assigned `partial_time` object after
 #'   modification.
