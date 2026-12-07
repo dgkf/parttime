@@ -66,7 +66,11 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   are a month, day, hour, minute or second outside its range, a day past the
   end of its month, a UTC offset outside -12:00 to +14:00 that is not the
   assumed one, a fraction in any field but the seconds, and an infinite field.
-  Assigning to a field (`x[, "month"] <- 13`) still carries over into the next
+  The offset of a `POSIXct` or `POSIXlt` is the one the time zone database
+  gives and is kept whatever it is: the local mean time of `Asia/Manila` in
+  1800 is 15:56 behind UTC.  `as.POSIXct()` and the other conversions give the
+  instant of such a value, where an offset more than 14 hours from UTC gave
+  `NA`.  Assigning to a field (`x[, "month"] <- 13`) still carries over into the next
   field.  The warning or error for a refused value, and the one for text that
   did not parse, no longer name the internal call the value passed through.
 

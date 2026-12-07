@@ -170,6 +170,12 @@ drop_component <- function(observed, drop, size, arg) {
 #' instant, so a zone observing daylight saving gives different offsets either
 #' side of the change.
 #'
+#' That offset is kept whatever it is.  The range of -12:00 to +14:00 that
+#' [parttime()] holds a written offset to is not applied, because the time zone
+#' database gives offsets outside it for some real date-times: the local mean
+#' time of `Asia/Manila` in 1800 is 15:56 behind UTC, and that of
+#' `America/Juneau` in 1850 is 15:02 ahead.
+#'
 #' Reading a value collected to a coarser precision fills the components below
 #' it, so a day-precision observation arrives at midnight in some zone.  Every
 #' component, the offset included, can be marked per element, so a column
@@ -201,7 +207,7 @@ vec_cast.partial_time.POSIXt <- function(
     missing_tz = FALSE) {
   lt <- as.POSIXlt(x)
   size <- length(x)
-  parttime(
+  fields <- field_matrix_of(
     year = drop_component(lt$year + 1900L, missing_year, size, "missing_year"),
     month = drop_component(lt$mon + 1L, missing_month, size, "missing_month"),
     day = drop_component(lt$mday, missing_day, size, "missing_day"),
@@ -215,6 +221,11 @@ vec_cast.partial_time.POSIXt <- function(
       interpret_tz(format(x, "%z")) / 60, missing_tz, size, "missing_tz"
     )
   )
+
+  # The offset is what the time zone database gives for the date-time, so its
+  # range is not judged: a zone's local mean time can be outside the range a
+  # written offset is held to.
+  checked_partial_time(fields, judge_offset = FALSE)
 }
 
 
@@ -334,21 +345,26 @@ coerce_partial_time_to_POSIXlt <- function(x, tz = "GMT", ..., warn = TRUE) {
   m <- vctrs::field(x, "pttm_mat")
   # The seconds are written whole and fraction together.  Formatted apart, the
   # whole part rounds on its own: 0.7 gives "01" beside its ".700".
-  out <- strptime(
+  clock <- strptime(
     sprintf(
-      "%04.f-%02.f-%02.fT%02.f:%02.f:%06.3f%s",
+      "%04.f-%02.f-%02.fT%02.f:%02.f:%06.3f",
       m[, "year"] %|NA|% 0,
       m[, "month"] %|NA|% 0,
       m[, "day"] %|NA|% 0,
       m[, "hour"] %|NA|% 0,
       m[, "min"] %|NA|% 0,
-      m[, "sec"] %|NA|% 0,
-      tz_offset_text(m[, "tzhour"] %|NA|% 0, sep = "")
+      m[, "sec"] %|NA|% 0
     ),
-    format = "%Y-%m-%dT%H:%M:%OS%z",
-    tz = tz, # sets origin for tz offset - assumes "GMT" as per iso8601
+    format = "%Y-%m-%dT%H:%M:%OS",
+    tz = "UTC",
     ...
   )
+
+  # The clock time is read as UTC and the offset then taken out by arithmetic,
+  # in whole minutes.  `strptime()` reads an offset through `%z` only within 14
+  # hours of UTC, and the local mean time of some zones is further from it.
+  offset_seconds <- unname(round((m[, "tzhour"] %|NA|% 0) * 60) * 60)
+  out <- as.POSIXlt(as.POSIXct(clock) - offset_seconds, tz = tz)
 
   # A value with no year, month, day or offset names no instant.  The zero
   # written for it above is not read: `strptime()` takes year 0 as a year.

@@ -27,10 +27,12 @@ methods::setClass("partial_time")
 #' * a UTC offset outside -12:00 to +14:00, unless it is the assumed offset;
 #' * a field that is infinite or `NaN`.
 #'
-#' The same check is made however a partial time is created: by `parttime()`,
-#' by [as.parttime()] from text in any `format`, from a matrix, from a `Date`
-#' or from a date-time.  Assigning to a field of an existing vector is not
-#' checked in this way: `x[, "month"] <- 13` carries over into the next year.
+#' The same check is made when a partial time is created by `parttime()`, or by
+#' [as.parttime()] from text in any `format`, from a matrix or from a `Date`.
+#' A `POSIXct` or `POSIXlt` is checked in the same way but for its offset, which
+#' is the one the time zone database gives for that date-time and is kept
+#' whatever it is.  Assigning to a field of an existing vector is not checked
+#' in this way: `x[, "month"] <- 13` carries over into the next year.
 #'
 #' @param year numeric vector to use for partial time year component
 #' @param month numeric vector to use for partial time month component
@@ -61,15 +63,20 @@ parttime <- function(
   args <- as.list(sys.call()[-1])
   if (!length(args)) return(parttime(NA)[0])
 
-  fields <- vctrs::vec_recycle_common(year, month, day, hour, min, sec, tzhour)
-  names(fields) <- names(formals())
+  as.parttime(field_matrix_of(year, month, day, hour, min, sec, tzhour))
+}
 
-  l <- length(fields[[1]])
-  as.parttime(matrix(
+
+
+# The field matrix of values given one field at a time, each field recycled to
+# the length of the longest.
+field_matrix_of <- function(year, month, day, hour, min, sec, tzhour) {
+  fields <- vctrs::vec_recycle_common(year, month, day, hour, min, sec, tzhour)
+  matrix(
     unlist(lapply(fields, as.numeric)),
     ncol = length(fields),
-    dimnames = list(rep(NA_character_, l), names(fields))
-  ))
+    dimnames = list(rep(NA_character_, length(fields[[1]])), datetime_parts)
+  )
 }
 
 
@@ -158,10 +165,13 @@ datetime_field_limits <- rbind(
 #' is not judged.  The year has no range.
 #'
 #' @param m a field matrix, as `as_field_matrix()` gives it
+#' @param judge_offset whether the range of the offset is judged.  It is for an
+#'   offset somebody wrote, and not for one the time zone database gave for a
+#'   date-time, which is real whatever it is
 #' @return A character vector with one element for each row: why the row names
 #'   no real date-time, or `NA` where it names one
 #' @noRd
-invalid_datetime_reason <- function(m) {
+invalid_datetime_reason <- function(m, judge_offset = TRUE) {
   reason <- rep(NA_character_, nrow(m))
 
   for (field in datetime_parts) {
@@ -196,7 +206,7 @@ invalid_datetime_reason <- function(m) {
 
   # the offset that is not written beside a value is the assumed one
   judged <- m
-  judged[!tz_offset_is_written(m[, "tzhour"]), "tzhour"] <- NA
+  judged[!judge_offset | !tz_offset_is_written(m[, "tzhour"]), "tzhour"] <- NA
   impossible <- which(is.na(reason))
   impossible <- impossible[is_impossible_datetime(judged[impossible, , drop = FALSE])]
 
@@ -229,9 +239,9 @@ note_invalid_field <- function(reason, bad, field, value, fault) {
 
 # A partial time from a field matrix in the form `as_field_matrix()` gives,
 # with the rows that name no real date-time made `NA` and reported through
-# `on.na`.
-checked_partial_time <- function(fields, on.na = "warning") {
-  reason <- invalid_datetime_reason(fields)
+# `on.na`.  `judge_offset` is as for `invalid_datetime_reason()`.
+checked_partial_time <- function(fields, on.na = "warning", judge_offset = TRUE) {
+  reason <- invalid_datetime_reason(fields, judge_offset = judge_offset)
   invalid <- !is.na(reason)
   if (any(invalid)) {
     fields[invalid, ] <- NA
