@@ -40,7 +40,7 @@ Imports:
     methods,
     pillar,
     utils,
-    vctrs (>= 0.2.0)
+    vctrs (>= 0.4.0)
 Suggests:
     dplyr,
     withr,

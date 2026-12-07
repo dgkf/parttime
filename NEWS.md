@@ -90,6 +90,10 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   otherwise a text column would be read as dates, and a join would match text
   that does not parse to a missing key.  Convert text with `as.parttime()`
   first.
+* parttime requires vctrs 0.4.0 or later, where it asked for 0.2.0.  Assignment
+  with `x[i] <- value` needs `vctrs::vec_as_location(missing = "error")` to
+  refuse every form of `NA` index, and ordering needs `vctrs::vec_order()` to
+  use the comparison proxy of the class.
 
 # parttime 0.1.2
 
