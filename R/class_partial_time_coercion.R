@@ -295,20 +295,6 @@ vec_cast.partial_time.matrix <- function(x, to, ...) {
 
 
 
-#' Cast partial time to logical
-#'
-#' @inheritParams vctrs::vec_cast
-#'
-#' @return A `partial_time` vector
-#'
-#' @importFrom vctrs vec_cast.logical
-#' @exportS3Method vec_cast.logical partial_time
-vec_cast.logical.partial_time <- function(x, to, ...) {
-  unname(is.na(x))
-}
-
-
-
 coerce_partial_time_to_POSIXlt <- function(x, tz = "GMT", ..., warn = TRUE) {
   if (warn) warn_partial(x)
   # `%z` reads a sign, then the hours and minutes as magnitudes.  The offset is

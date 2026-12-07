@@ -1,0 +1,39 @@
+withr::local_options(parttime.assume_tz_offset = 0, .local_envir = teardown_env())
+
+test_that("a partial_time is not cast to a logical", {
+  cases <- list(
+    several = as.parttime(c("2019", NA, "2019-03-04T10:30:15")),
+    one = as.parttime("2019"),
+    missing = as.parttime(NA),
+    empty = as.parttime(character(0))
+  )
+  for (nm in names(cases)) {
+    x <- cases[[nm]]
+    expect_error(
+      vctrs::vec_cast(x, logical()),
+      class = "vctrs_error_incompatible_type",
+      info = nm
+    )
+    expect_error(as.logical(x), class = "vctrs_error_incompatible_type", info = nm)
+  }
+  expect_error(
+    vctrs::vec_cast(cases$several, logical()),
+    "Can't convert `cases$several` <partial_time> to <logical>",
+    fixed = TRUE
+  )
+})
+
+test_that("a partial_time is refused where a logical is asked for", {
+  expect_error(
+    as.parttime(as.Date("2019-03-01"), missing_day = as.parttime("2019")),
+    "Can't convert `missing_day` <partial_time> to <logical>",
+    fixed = TRUE
+  )
+})
+
+test_that("a logical NA is still cast to a missing partial_time", {
+  x <- as.parttime(c("2019", "2020"))
+  expect_identical(is.na(vctrs::vec_cast(NA, x)), TRUE)
+  expect_identical(is.na(vctrs::vec_c(x, NA)), c(FALSE, FALSE, TRUE))
+  expect_identical(is.na(as.parttime(NA)), TRUE)
+})

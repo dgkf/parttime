@@ -76,6 +76,9 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   partial times are with `<`, so only an end that is before the start for every
   time the two can denote is refused: `timespan("2019-06", "2019")` and a
   timespan with a missing start or end are kept.
+* A `partial_time` cannot be cast to a logical: `vctrs::vec_cast(x, logical())`
+  and `as.logical(x)` are errors.  They returned `is.na(x)`, so a partial time
+  given where `TRUE` or `FALSE` was wanted was taken as `FALSE`.
 
 # parttime 0.1.2
 
