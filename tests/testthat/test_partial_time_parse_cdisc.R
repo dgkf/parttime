@@ -226,3 +226,27 @@ test_that("the missing-in-the-middle warning is given once for a vector", {
     "experimental"
   )
 })
+
+test_that("`warn = FALSE` silences the missing-in-the-middle warning, and only it", {
+  x <- c("2003---15", "--12-15", "2003-12-15T-:15")
+  expect_warning(parse_cdisc_datetime(x), "experimental")
+  expect_warning(parse_cdisc_datetime(x, warn = TRUE), "experimental")
+  expect_silent(m <- parse_cdisc_datetime(x, warn = FALSE))
+  expect_identical(m, suppressWarnings(parse_cdisc_datetime(x)))
+
+  # through `as.parttime()`, as for the ISO 8601 parser's warning
+  expect_silent(
+    out <- as.parttime(x, format = parse_cdisc_datetime, warn = FALSE)
+  )
+  expect_identical(unname(is.na(out)), rep(FALSE, 3))
+  expect_silent(as.parttime("2003---15", format = parse_cdisc_datetime, warn = FALSE))
+
+  # a value that is not parsed is still reported
+  expect_warning(
+    out <- as.parttime(
+      c("2003---15", "2003-13"), format = parse_cdisc_datetime, warn = FALSE
+    ),
+    "could not be parsed"
+  )
+  expect_identical(unname(is.na(out)), c(FALSE, TRUE))
+})

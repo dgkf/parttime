@@ -61,6 +61,9 @@
   value with an unknown component before a known one, such as `"2003---15"`
   and `"2003-12-15T-:15"`, where it warned only when the year was the unknown
   one (`"--12-15"`, which still warns).
+* `parse_cdisc_datetime(warn = FALSE)` silences its missing-in-the-middle
+  warning, as `warn = FALSE` silences the warning of `parse_iso8601_datetime()`;
+  the argument was accepted and ignored.
 
 # parttime 0.1.2
 

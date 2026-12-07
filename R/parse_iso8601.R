@@ -56,8 +56,12 @@ re_iso8601 <- paste0(
 #' Parse iso8601 datetime strings as parttime matrix
 #'
 #' @param x A \code{character} vector of iso8601 datetime strings
-#' @param warn A \code{logical} indicating whether to warn when information
-#'   would be loss when coercing to a \code{parttime} matrix.
+#' @param warn A `logical`: whether to warn of a value that is parsed but that
+#'   a partial time holds only in part, or handles only experimentally.
+#'   `parse_iso8601_datetime()` warns of a week with no weekday, of which only
+#'   the year is kept, and `parse_cdisc_datetime()` of an unknown component
+#'   before a known one.  A value that cannot be parsed is reported by
+#'   [as.parttime()] through `on.na`, whatever `warn` is.
 #' @param ... Additional arguments unused
 #'
 #' @details
