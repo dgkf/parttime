@@ -1,4 +1,4 @@
-# parttime 0.1.2.9000
+# parttime 0.1.2.9001
 
 The `dev` branch of `billdenney/parttime`: `dgkf/parttime` main at 0.1.2 with
 the pull requests open there merged in, so that packages can depend on the
@@ -32,6 +32,202 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   0.  A time zone name in the option
   is an error, where it was read as the offset that zone had on 1970-01-01;
   handling of time zones is planned.
+* `parse_to_parttime_matrix()`, `parse_iso8601_datetime()` and
+  `parse_cdisc_datetime()` give a matrix with no rows for an empty vector,
+  where they stopped with an error.
+* An ISO 8601 week date is converted by the ISO 8601 rule: week 1 is the week
+  that holds 4 January and weekday 1 is Monday, so `"2006-W02-5"` is 2006-01-13
+  (it was read as 2006-01-12) and `"2009-W01-1"` is 2008-12-29, in the year
+  before.  A week that its year does not have is not parsed: week 00, or week
+  53 of a year that has 52.  `as.timespan("2005-W13")` is the seven days from
+  Monday 2005-03-28, where it started on Sunday 2005-03-27.
+* Day 360 of a year is parsed: `"2019-360"` is 2019-12-26, where it was `NA`.
+* An ordinal date or a week date in a year before 0000 is converted:
+  `"-0044-060"` is 29 February of that year, where it kept only the year.
+* A decimal comma is read: `"2011-06-13T08:35:32,123"` has 32.123 seconds,
+  where the seconds were lost with a base R warning.
+* A fraction of an hour is read as one: `"2011-06-13T08.5"` is 08:30:00, where
+  it was read as hour 8 with an unknown minute and 30 seconds.  A fraction of
+  an hour or of a minute is resolved to the nanosecond, so `"T08:30.03"` has
+  1.8 seconds and not 1.7999999999999998.
+* A lowercase `z` after a time is read as UTC, as RFC 3339 allows:
+  `"2011-06-13T08:35:32z"` took the assumed offset, or none.
+* `parse_cdisc_datetime()` reads a UTC offset or `Z` after a time, in the form
+  the SDTMIG gives (`"2003-12-15T13:14:17+05:00"`, `"2003-12-15T13:14:17Z"`),
+  where every value with one was `NA`.
+* `parse_cdisc_datetime()` gives its missing-in-the-middle warning for every
+  value with an unknown component before a known one, such as `"2003---15"`
+  and `"2003-12-15T-:15"`, where it warned only when the year was the unknown
+  one (`"--12-15"`, which still warns).
+* `parse_cdisc_datetime(warn = FALSE)` silences its missing-in-the-middle
+  warning, as `warn = FALSE` silences the warning of `parse_iso8601_datetime()`;
+  the argument was accepted and ignored.
+* An offset with minutes is read after a time that has only an hour:
+  `"2015-04-13T10+05:30"` and `"2015-04-13T10.5+05:30"` were `NA`, while
+  `"2015-04-13T10+05"` and `"2015-04-13T10:30+05:30"` were parsed.
+* `parse_cdisc_datetime()` does not parse an offset written after a time that
+  is unknown throughout, such as `"2003-12-15T-Z"`.
+* Seconds written with more digits than a number holds no longer round up to
+  60: `"2015-04-13T10:30:59.99999999999999999"` is a nanosecond below 60
+  seconds, in both parsers.
+* A comparison recycles a side of length one, so
+  `as.parttime(c("2019", "2021")) < as.parttime("2020")` answers for each
+  element where it stopped with "non-conformable arrays".  Lengths that do not
+  recycle are an error that gives the two lengths.  The ordering of two
+  timespans recycles the same way.
+* A partial time compares with a `Date`, a `POSIXct` or `POSIXlt` and a
+  character vector on either side, which is read with `as.parttime()` first: a
+  `Date` as a day with no time of day, a date-time as the one time it is at its
+  own UTC offset.  A bare `NA`, which is logical, compares as a missing value.
+  Any other type stops with one error that names it, where every such
+  comparison stopped with "'list' object cannot be coerced to type 'double'" or
+  a similar message.  That includes a missing number: `x == NA_real_` and
+  `x == NA_integer_` are "not defined", as `x == 1` is.
+  This uses `chooseOpsMethod()`, so the package now needs R 4.3.0.
+* An operator that is not defined for a partial time or a timespan stops once,
+  with an error that names the operator and the classes of both operands:
+  `x - y`, `x + 1`, `-x`, `diff(x)`, and `==` or any arithmetic on timespans.
+  These warned "not defined" and then stopped with an unrelated error.
+* `includes()` reads a character vector, a `Date` and a date-time as a partial
+  time, so `includes(x, "2019-03")` answers where it stopped, and it has
+  methods for a timespan: `includes(timespan("2019-03", "2019-06"), x)` is
+  `TRUE` for the values that lie wholly within the timespan.  Both arguments
+  are recycled, and a type with no reading as a partial time is an error that
+  names it.
+* A subset of a comparison, such as `(x < y)[1:2]`, is still a comparison, so
+  `possibly()` and `definitely()` apply to it where they stopped with "no
+  applicable method".
+* Assigning into a comparison, as in `cmp[2] <- TRUE` or `cmp[[2]] <- TRUE`, is
+  an error.  It changed the value underneath and not the answers at each
+  resolution, so printing, `as.logical()`, `possibly()` and `definitely()` went
+  on giving the old answer.  Convert the comparison with `possibly()`,
+  `definitely()` or `as.logical()` first.  `ifelse()` assigns into its test, so
+  it needs the converted comparison too; it returned an object that printed as
+  the comparison.
+* `has_partial()` takes a component held in a variable, as in
+  `comp <- "month"; has_partial(x, comp)`, which stopped because the name of
+  the variable was read in place of its value.  A bare component name such as
+  `has_partial(x, month)` is still that component, and `components =` is
+  always evaluated.  The bare name is an error when it is ambiguous, which is
+  when a variable of that name holds the name of another component, as in
+  `month <- "day"` or a function argument or loop variable called `month`:
+  write `"month"` for the component or `components = month` for the variable.
+* `mday(x) <- value` works for a `partial_time`, as `day(x) <- value` did; it
+  stopped for want of a method.
+* The replacement accessors (`year(x) <- value`, `month(x) <- value` and the
+  others) carry a value outside the range of its field into the fields above,
+  as lubridate's do and as `x[, "month"] <- 13` does: `month(x) <- 13` is
+  January of the next year, where it stored month 13.  A carry of any length is
+  right, such as `day(x) <- 70`.  Assigning `NA` makes the field unknown.  A
+  value that is not numeric, not finite, of the wrong length, or fractional for
+  a field other than the second is an error, as is a time zone name given to
+  `tz(x) <- value`, which takes minutes.
+* A lubridate period can be added to a `partial_time` and subtracted from one:
+  `x + days(1)`, `days(1) + x` and `x - days(1)`, for one period or a vector of
+  them.  Adding always stopped ("replacement has length zero") and the other
+  two forms had no method.  Each field of the period goes to the same field of
+  the value; an unknown field stays unknown, a sum out of range carries over,
+  and a missing period gives a missing value, where it gave the value back
+  unchanged.
+* A field out of range is carried over exactly however far it goes, wherever
+  the package does it: assignment into a field (`x[, "day"] <- 70`), the
+  replacement accessors, period arithmetic and `to_gmt()`.  A day was taken no
+  further than the month beside its own, so `x[, "day"] <- 70` on the 2nd of
+  January gave the 8th of March (now the 11th) and `x[, "day"] <- 60` gave the
+  29th of February 2019 (now the 1st of March).  A value too large to carry
+  exactly, beyond `2^52` in size, is an error.
+* Carrying over keeps the known fields of a value that has an unknown field
+  above them, such as `"2003-12--T13:15:17"` or `"2003-12-15T13:-:17"`: the
+  unknown field takes the carry and stays unknown, and each known field keeps
+  its own remainder.  Such a value lost every field below the unknown one, for
+  example its time of day in `to_gmt()`.
+* The `tz` argument of `impute_time()` and the functions beside it is read as
+  the option `parttime.assume_tz_offset` is.  It keeps the minutes of an
+  offset, where `"+0530"` imputed +05:00 and `"-0530"` imputed -06:00.  A time
+  zone name is an error, where it was read as the offset that zone had on
+  1970-01-01, and so is a bare number as text such as `"5"`, where it was read
+  as five minutes.  Both the argument and the option now also take `"Z"`,
+  `"+HH:MM"` and `"+HH"`.
+* `impute_time_min()` and `impute_time_max()` give the earliest and the latest
+  time of a value whose UTC offset is unknown: the minimum imputes +14:00 and
+  the maximum -12:00, where they imputed the reverse and the maximum could
+  come before the minimum.  They, and `impute_time_mid()`, impute their `tz`
+  for an unknown offset whatever offset `parttime.assume_tz_offset` assumes.
+* `to_gmt()` returns a value whose UTC offset is unknown as it is, where it
+  removed the hour, minute and second and labelled the value +00:00.  A
+  missing value is returned as it is too, with no offset, where it came back
+  labelled +00:00.
+* `impute_time(res = )` and the functions beside it stop with an error for a
+  resolution that is not a field, such as `"week"`, where they imputed every
+  field.
+* A `POSIXct` given to `impute_time()` as the time to impute from keeps its
+  time of day and its UTC offset.  It was read through `as.character()`, which
+  writes midnight as a date alone, so only the date was imputed, and the
+  offset was lost.  A value of a type that `as.parttime()` does not convert,
+  such as a number, is now an error, where it was read as text.
+* `rep()` of a partial time repeats as base R does: `rep(x, 2)` repeats the
+  whole vector, where it repeated each element, and `times` takes one count per
+  element.
+* `head()` and `tail()` of a partial time work.  They stopped because `dim()`
+  gave the length, which made a partial time look like an array to base R.
+  `dim()` now gives `NULL`, as for any other vector, so `nrow()` does too; use
+  `length()`.
+* `x[] <- value` assigns every element of a partial time, where it stopped.
+  `x[i] <- value` reads `i` as `x[i]` does, so an index that is missing, is a
+  negative position past the end, or is a logical vector of another length is
+  an error.  A positive position past the end lengthens the vector, as it does
+  for a base R vector, with missing values in between, so `rbind()` of data
+  frames that hold a partial time column works.  Reading or assigning a field
+  of an empty vector, `x[, "month"]`, works.
+* `max()` and `min()` of one partial time with `na.rm = TRUE` return it, where
+  they stopped.  Of no values, or of only missing values with `na.rm = TRUE`,
+  they return a missing value with a warning, where they stopped; base R gives
+  an infinite `Date` in that case, which a partial time cannot hold.  Values
+  that agree in every field they share no longer stop `na.rm = TRUE`.
+* `sort()`, `order()`, `min()`, `max()` and `range()` place a partial time by
+  the time it denotes, in UTC, where they compared the fields as written:
+  `10:00+05:00` now sorts before `08:00Z`, and for values with every field
+  known they agree with `<`.  A partial value with an offset other than zero
+  can still be placed otherwise than `<` finds, because only its known fields
+  are converted: one with no time of day, and one with its hour known and its
+  minute unknown at an offset that has minutes.
+  `vctrs::vec_order()`, `vctrs::vec_sort()` and `dplyr::arrange()` use the same
+  key.  A value with an unknown offset is placed as written.  Values at the
+  same time share a rank, so `order(x, y)` goes on to `y` for them.  `range()`
+  has a method and returns `min()` then `max()`.  See `?xtfrm.partial_time`.
+* `parttime::pmax()` and `parttime::pmin()` no longer exist, so attaching the
+  package no longer masks base R's for every class.  `base::pmax()` and
+  `base::pmin()` work on a partial time and are what `pmax(x, y)` now calls:
+  they recycle, treat a missing value as for any vector, and follow the UTC
+  offset as `<` does.  Two things differ from the removed functions.  Where
+  `<` cannot say which value is the earlier (`"2017"` and `"2017-01"`), the
+  value of the first argument is kept, where the less complete one was
+  returned; and `na.rm = TRUE` concerns wholly missing values only, where it
+  also made the more complete value win.  Give them partial times: convert
+  other arguments with `as.parttime()` first.  The first argument must be a
+  partial time, since `pmax("2020", x)` returns a list without a warning, as it
+  did before.  See "Elementwise extremes" in `?max.partial_time`.
+* The help for `max()` and `min()` says what they return for partial values
+  (an unknown field is a missing value, so without `na.rm` the value that says
+  least wins among those level so far), and its example runs.
+* A partial time combines with a `Date` or a `POSIXct` into a partial time,
+  where `c(x, as.Date("2020-01-01"))` stopped.  The other values are converted
+  as `as.parttime()` converts them.  This holds for `c()` when its first
+  argument is a partial time, and in any order for `vctrs::vec_c()`,
+  `dplyr::bind_rows()`, `dplyr::if_else()`, `dplyr::coalesce()` and joins.  See
+  `?vec_ptype2.partial_time`.
+* `c(x, "2020")` works when `x` is a partial time, where it stopped: `c()`
+  converts text with `as.parttime()`, which warns of text it cannot parse and
+  gives a missing value for it.  Text has no common type with a partial time,
+  so `vctrs::vec_c()`, `dplyr::bind_rows()`, `dplyr::if_else()`,
+  `dplyr::coalesce()` and joins still refuse the combination, as before:
+  otherwise a text column would be read as dates, and a join would match text
+  that does not parse to a missing key.  Convert text with `as.parttime()`
+  first.
+* parttime requires vctrs 0.4.0 or later, where it asked for 0.2.0.  Assignment
+  with `x[i] <- value` needs `vctrs::vec_as_location(missing = "error")` to
+  refuse every form of `NA` index, and ordering needs `vctrs::vec_order()` to
+  use the comparison proxy of the class.
 * `as.POSIXct()`, `as.POSIXlt()`, `as.Date()`, `as.double()` and `as.numeric()`
   warn when a value is partial, as they were written to: the warning never
   fired.  It names the missing fields and says what the conversion does with

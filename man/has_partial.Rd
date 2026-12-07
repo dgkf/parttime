@@ -9,10 +9,12 @@ has_partial(x, ..., components = NULL)
 \arguments{
 \item{x}{a partial_time object to test for incompleteness}
 
-\item{...}{additional arguments unused}
+\item{...}{the components to test: bare component names, or expressions
+that give a character vector of component names. See Details. When any
+are given they are used in place of \code{components}.}
 
-\item{components}{components to include in testing. Defaults to every
-component the object carries.}
+\item{components}{a character vector of the components to test. Defaults
+to every component the object carries.}
 }
 \value{
 A logical vector indicating whether each element of a \code{partial_time}
@@ -21,8 +23,27 @@ has any missing datetime fields.
 \description{
 Test whether a partial_time object is incomplete
 }
+\details{
+A component given in \code{...} is read in one of two ways. A bare name that is
+the name of a component, such as \code{month}, is that component. Anything else
+is evaluated and must give a character vector of component names, so a
+literal \code{"month"}, a variable holding it and a call such as
+\code{c("year", "month")} all work.
+
+A bare component name is ambiguous, and an error, when a variable of that
+name holds a character value that names another component: with
+\code{month <- "day"}, \code{has_partial(x, month)} could mean either. Write
+\code{"month"} in quotes for the component, or pass the variable through
+\code{components}, which is always evaluated. A name that is unbound, bound to
+something that is not character (such as the lubridate function \code{month()})
+or bound to its own name is the component.
+}
 \examples{
 has_partial(as.parttime(c("2015", "2015-04-13T10:30:15")))
 has_partial(as.parttime("2015-04"), "year", "month")
+has_partial(as.parttime("2015-04"), day)
+
+comp <- c("year", "day")
+has_partial(as.parttime("2015-04"), comp)
 
 }

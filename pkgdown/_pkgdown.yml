@@ -24,9 +24,6 @@ reference:
   - starts_with("is.na")
   - matches("^max\\b")
   - matches("^min\\b")
-  - matches("^pmax\\b")
-  - matches("^pmin\\b")
-  - matches("^dim\\b")
   - matches("^format\\b")
   - matches("^xtfrm\\b")
   - as.character.partial_time
@@ -56,6 +53,7 @@ reference:
   - starts_with("\\+,")
   - starts_with("definitely")
   - starts_with("possibly")
+  - "[.partial_time_logical"
 - title: Imputation
   contents:
   - starts_with("impute")

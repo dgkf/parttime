@@ -18,11 +18,11 @@ impute_time(x, time, tz, ...)
 
 impute_date(x, time, ..., res = "day")
 
-impute_time_min(x, tz = "-1200", ...)
+impute_time_min(x, tz = "+1400", ...)
 
 impute_date_min(x, ..., res = "day")
 
-impute_time_max(x, tz = "+1400", ...)
+impute_time_max(x, tz = "-1200", ...)
 
 impute_date_max(x, ..., res = "day")
 
@@ -39,18 +39,27 @@ impute_date_mid(x, ..., res = "day")
 \arguments{
 \item{x}{a datetime-like object to impute}
 
-\item{time}{a datetime-like object to use for imputation}
+\item{time}{the time to impute from: a \code{partial_time}, or a value that
+\code{\link[=as.parttime]{as.parttime()}} converts to one, such as text, a \code{Date} or a \code{POSIXct}.
+A \code{POSIXct} gives its time of day and its own UTC offset, and a \code{Date}
+gives a date only.  Text with no offset takes the assumed one, as any
+value read from text does (see \link{parttime_options}).}
 
-\item{tz}{a character timezone name for imputation, a character value to use
-as the timezone part of the datetime or an numeric minute offset.}
+\item{tz}{the UTC offset to impute where neither \code{x} nor \code{time} has one: a
+number of minutes, text among \code{"UTC"}, \code{"GMT"}, \code{"Z"}, \code{"+HHMM"},
+\code{"+HH:MM"} and \code{"+HH"}, or \code{NA} to leave the offset unknown.  It is read
+as the option \code{parttime.assume_tz_offset} is (see \link{parttime_options}), so
+a time zone name is an error.  When \code{res} stops before the offset, the
+offset of \code{time} is set aside and \code{tz} is imputed in its place.}
 
 \item{...}{additional individual named fields to impute. Can be one of
 "year", "month", "day", "hour", "min", "sec", "tzhour"}
 
-\item{res}{the highest resolution datetime field used for imputation. Either
-a character value represented the highest resolution field or \code{NULL}
-to impute all fields. For the \code{impute_date} family of functions,
-defaults to \code{"day"}, or \code{NULL} otherwise.}
+\item{res}{the last field to impute: one of \code{"year"}, \code{"month"}, \code{"day"},
+\code{"hour"}, \code{"min"}, \code{"sec"} and \code{"tzhour"}, or \code{NULL} to impute every
+field, which \code{"tzhour"} does too.  Anything else is an error.  For the
+\code{impute_date} family of functions, defaults to \code{"day"}, or \code{NULL}
+otherwise.}
 }
 \value{
 a new \code{partial_time} with specified fields imputed by values provided
@@ -58,4 +67,10 @@ by the imputation \code{time}
 }
 \description{
 Impute a partial time object with a timestamp or specific fields
+}
+\details{
+\code{impute_time_min()} and \code{impute_time_max()} give the earliest and the latest
+time a value can denote.  Where the offset of a value is unknown they impute
+the offset at which a clock time comes first, +14:00, and last, -12:00.
+\code{impute_time_mid()} imputes UTC there.
 }

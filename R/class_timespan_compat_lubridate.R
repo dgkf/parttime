@@ -2,7 +2,7 @@
 #'
 #' @inheritParams lubridate::as.interval
 #'
-#' @return An unaffected `partial_timespan`
+#' @return The `timespan`, unchanged
 #'
 #' @importFrom methods setMethod signature
 #' @importFrom lubridate as.interval
