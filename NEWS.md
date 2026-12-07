@@ -52,6 +52,8 @@
   it was read as hour 8 with an unknown minute and 30 seconds.  A fraction of
   an hour or of a minute is resolved to the nanosecond, so `"T08:30.03"` has
   1.8 seconds and not 1.7999999999999998.
+* A lowercase `z` after a time is read as UTC, as RFC 3339 allows:
+  `"2011-06-13T08:35:32z"` took the assumed offset, or none.
 
 # parttime 0.1.2
 

@@ -57,6 +57,23 @@ clean_parsed_parttime_matrix <- function(m) {
 
 
 
+#' Read the UTC offset a pattern captured
+#'
+#' @param m a character matrix of captures with the columns `tz` (the offset
+#'   as written), `tzpm` (its sign), `tzhour` and `tzmin`
+#' @return The offset in hours, `NA` where the text states none.  A `Z` or a
+#'   `z` is UTC.
+#' @noRd
+captured_tz_offset <- function(m) {
+  sign <- ifelse(m[, "tzpm"] == "-", -1, 1)
+  minutes <- as.numeric(m[, "tzmin"]) %|NA|% 0
+  hours <- sign * (as.numeric(m[, "tzhour"]) + minutes / 60)
+  hours[m[, "tz"] %in% c("Z", "z")] <- 0
+  hours
+}
+
+
+
 #' Find parsed values that name no real date-time
 #'
 #' A day is impossible when it is past the end of its month.  An unknown month

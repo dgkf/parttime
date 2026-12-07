@@ -73,6 +73,9 @@ re_iso8601 <- paste0(
 #' `parttime.assume_tz_offset` (see [parttime_options]) is the user's choice and
 #' is not checked.
 #'
+#' A `Z` after the time is UTC, and so is a lowercase `z`, which RFC 3339
+#' allows.
+#'
 #' A decimal fraction, written with a point or a comma, may follow the last
 #' time component.  A fraction of an hour gives the minute and the second
 #' (`"T08.5"` is 08:30:00) and a fraction of a minute gives the second
@@ -127,9 +130,6 @@ parse_iso8601_datetime <- function(x, warn = TRUE, ...) {
   # a fraction of the hour gives min and sec, a fraction of the minute sec
   i <- is_iso8601_frac(x)
   x[i, c("min", "sec")] <- recalc_ms_from_frac(x[i, , drop = FALSE])
-
-  # collapse tzmin component into tzhour
-  x[, "tzhour"] <- x[, "tzhour"] + (x[, "tzmin"] %|NA|% 0) / 60
 
   x[no_week | no_yearday | is_impossible_datetime(x), ] <- NA
 
@@ -188,25 +188,10 @@ parse_iso8601_datetime_as_timespan <- function(x, ...) {
 #'
 parse_iso8601_matrix <- function(dates) {
   match_m <- parse_to_parttime_matrix(dates, regex = re_iso8601)
-
-  # fix missing tzhour, tzmin when tz is available
-  match_m[match_m[, "tz"] == "Z", c("tzhour", "tzmin")] <- "00"
-
-  # apply offset sign to tzhour and tzmin
-  match_m[, "tzhour"] <- ifelse(
-    nchar(match_m[, "tzhour"]),
-    paste0(match_m[, "tzpm"], match_m[, "tzhour"]),
-    ""
-  )
-
-  match_m[, "tzmin"]  <- ifelse(
-    nchar(match_m[, "tzmin"]),
-    paste0(match_m[, "tzpm"], match_m[, "tzmin"]),
-    ""
-  )
+  tzhour <- captured_tz_offset(match_m)
 
   fields <- c("year", "month", "day", "week", "weekday", "yearday", "hour",
-    "min", "frac", "sec", "tzhour", "tzmin")
+    "min", "frac", "sec", "tzhour")
 
   match_m <- match_m[, fields, drop = FALSE]
 
@@ -215,6 +200,7 @@ parse_iso8601_matrix <- function(dates) {
   match_m[, decimal] <- sub(",", ".", match_m[, decimal], fixed = TRUE)
 
   storage.mode(match_m) <- "numeric"
+  match_m[, "tzhour"] <- tzhour
 
   match_m
 }
