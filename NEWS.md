@@ -71,6 +71,11 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   `"2003-12-15T10:00/2003-12-15T10:30"` or an empty string, became a missing
   timespan without a word.  An `on.na` that is not one of the documented
   values is now an error in both functions whether or not a value fails.
+* `timespan()` refuses an end that is before its start, such as
+  `timespan("2020", "2019")`, which it accepted.  The two are compared as
+  partial times are with `<`, so only an end that is before the start for every
+  time the two can denote is refused: `timespan("2019-06", "2019")` and a
+  timespan with a missing start or end are kept.
 
 # parttime 0.1.2
 

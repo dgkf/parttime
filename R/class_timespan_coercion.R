@@ -162,9 +162,11 @@ on_na_handler <- function(on.na) {
 #'
 #' @exportS3Method vec_cast.timespan partial_time
 vec_cast.timespan.partial_time <- function(x, to, ...) {
-  # a value known to the second names its own latest time, so its span ends
-  # on that time rather than before it
-  timespan(
+  # A value known to the second names its own latest time, so its span ends
+  # on that time rather than before it.  The span is built unchecked:
+  # `timespan()` compares its end with its start, and a comparison casts both
+  # to timespans through here.
+  new_timespan(
     x,
     minimally_increment(x),
     inclusive = cbind(
