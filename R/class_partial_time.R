@@ -137,10 +137,10 @@ whole_number_fields <- c("year", "month", "day", "hour", "min")
 # the ranges the parsers' patterns read, which have no hour 24.  Seconds run
 # from 0 to under 60, with no sixty-first second, and are checked beside these.
 datetime_field_limits <- rbind(
-  data.frame(field = "month", least = 1, most = 12),
-  data.frame(field = "day", least = 1, most = 31),
-  data.frame(field = "hour", least = 0, most = 23),
-  data.frame(field = "min", least = 0, most = 59)
+  month = c(least = 1, most = 12),
+  day = c(least = 1, most = 31),
+  hour = c(least = 0, most = 23),
+  min = c(least = 0, most = 59)
 )
 
 
@@ -177,13 +177,13 @@ invalid_datetime_reason <- function(m) {
     )
   }
 
-  for (i in seq_len(nrow(datetime_field_limits))) {
-    least <- datetime_field_limits$least[i]
-    most <- datetime_field_limits$most[i]
-    value <- m[, datetime_field_limits$field[i]]
+  for (field in rownames(datetime_field_limits)) {
+    least <- datetime_field_limits[field, "least"]
+    most <- datetime_field_limits[field, "most"]
+    value <- m[, field]
     reason <- note_invalid_field(
-      reason, value < least | value > most, datetime_field_limits$field[i],
-      value, paste0("is not from ", least, " to ", most)
+      reason, value < least | value > most, field, value,
+      paste0("is not from ", least, " to ", most)
     )
   }
 
