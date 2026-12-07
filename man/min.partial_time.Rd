@@ -19,3 +19,11 @@ A \code{partial_time} scalar
 \description{
 Get the minimum of aparttime vector
 }
+\details{
+Values are compared as they read in UTC, so a value recorded with a UTC
+offset is placed by the time it denotes and not by the time as written:
+\code{23:00-05:00} is later than \verb{03:00Z} on the next day.  The value returned
+keeps the offset it was written with.  A value whose offset is unknown is
+compared as written.  \code{\link[=xtfrm.partial_time]{xtfrm.partial_time()}} describes the key, which
+\code{sort()} and \code{order()} use too.
+}

@@ -2,9 +2,12 @@
 % Please edit documentation in R/class_partial_time_min_max.R
 \name{max.partial_time}
 \alias{max.partial_time}
+\alias{range.partial_time}
 \title{Get the maximum of a parttime vector}
 \usage{
 \method{max}{partial_time}(..., na.rm = FALSE, na.warn = TRUE)
+
+\method{range}{partial_time}(..., na.rm = FALSE, na.warn = TRUE)
 }
 \arguments{
 \item{...}{partial_time objects}
@@ -14,10 +17,19 @@
 \item{na.warn}{whether to raise a warning for \code{NA}}
 }
 \value{
-A \code{partial_time} scalar
+For \code{max()}, a \code{partial_time} scalar.  For \code{range()}, a
+\code{partial_time} of length two: the minimum, then the maximum.
 }
 \description{
 Get the maximum of a parttime vector
+}
+\details{
+Values are compared as they read in UTC, so a value recorded with a UTC
+offset is placed by the time it denotes and not by the time as written:
+\code{23:00-05:00} is later than \verb{03:00Z} on the next day.  The value returned
+keeps the offset it was written with.  A value whose offset is unknown is
+compared as written.  \code{\link[=xtfrm.partial_time]{xtfrm.partial_time()}} describes the key, which
+\code{sort()} and \code{order()} use too.
 }
 \examples{
 max(parttime(c("2019", "2018", "2019-02", "2018-03")))
