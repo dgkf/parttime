@@ -32,6 +32,13 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   0.  A time zone name in the option
   is an error, where it was read as the offset that zone had on 1970-01-01;
   handling of time zones is planned.
+* `as.POSIXct()`, `as.POSIXlt()`, `as.Date()`, `as.double()` and `as.numeric()`
+  warn when a value is partial, as they were written to: the warning never
+  fired.  It names the missing fields and says what the conversion does with
+  them (a missing time of day is read as zero; a value with no year, month, day
+  or UTC offset converts to `NA`).  `warn = FALSE` turns it off.  A value with
+  no year now converts to `NA`, where it gave a date in year 0.  The
+  conversions are documented in `?partial_time_conversion`.
 
 # parttime 0.1.2
 

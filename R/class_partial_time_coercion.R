@@ -322,22 +322,23 @@ vec_cast.logical.partial_time <- function(x, to, ...) {
 
 coerce_partial_time_to_POSIXlt <- function(x, tz = "GMT", ..., warn = TRUE) {
   if (warn) warn_partial(x)
+  m <- vctrs::field(x, "pttm_mat")
   # `%z` reads a sign, then the hours and minutes as magnitudes.  The offset is
   # split after its sign is set aside because `%/%` and `%%` round towards
   # minus infinity: -5.5 gives -6 and 0.5, which would read as -06:30.
   #
   # The seconds are written whole and fraction together.  Formatted apart, the
   # whole part rounds on its own: 0.7 gives "01" beside its ".700".
-  tzmin <- round(x[, "tzhour"] * 60) %|NA|% 0
+  tzmin <- round(m[, "tzhour"] * 60) %|NA|% 0
   out <- strptime(
     sprintf(
       "%04.f-%02.f-%02.fT%02.f:%02.f:%06.3f%s%02.f%02.f",
-      x[, "year"] %|NA|% 0,
-      x[, "month"] %|NA|% 0,
-      x[, "day"] %|NA|% 0,
-      x[, "hour"] %|NA|% 0,
-      x[, "min"] %|NA|% 0,
-      x[, "sec"] %|NA|% 0,
+      m[, "year"] %|NA|% 0,
+      m[, "month"] %|NA|% 0,
+      m[, "day"] %|NA|% 0,
+      m[, "hour"] %|NA|% 0,
+      m[, "min"] %|NA|% 0,
+      m[, "sec"] %|NA|% 0,
       ifelse(tzmin < 0, "-", "+"),
       abs(tzmin) %/% 60,
       abs(tzmin) %% 60
@@ -347,9 +348,12 @@ coerce_partial_time_to_POSIXlt <- function(x, tz = "GMT", ..., warn = TRUE) {
     ...
   )
 
-  # A value with no offset names no instant.  Parsing leaves the offset missing
-  # when `parttime.assume_tz_offset` is `NA`, which asks that none be assumed.
-  out[is.na(x[, "tzhour"])] <- NA
+  # A value with no year, month, day or offset names no instant.  The zero
+  # written for it above is not read: `strptime()` takes year 0 as a year.
+  # Parsing leaves the offset missing when `parttime.assume_tz_offset` is `NA`,
+  # which asks that none be assumed.
+  instant <- c("year", "month", "day", "tzhour")
+  out[rowSums(is.na(m[, instant, drop = FALSE])) > 0] <- NA
   out
 }
 
@@ -398,6 +402,55 @@ as.matrix.partial_time <- function(x, ...) {
 
 
 
+#' Convert a partial time to a date or a date-time
+#'
+#' `as.POSIXct()`, `as.POSIXlt()` and `as.double()` give the instant a value
+#' names, and `as.Date()` gives the date of that instant.  `as.numeric()` calls
+#' `as.double()`.
+#'
+#' These classes hold complete values, so a partial value does not convert
+#' exactly:
+#'
+#' * a missing hour, minute or second is read as zero, so `"2019-03-04"`
+#'   converts to midnight;
+#' * a value with no year, no month or no day converts to `NA`;
+#' * a value with no UTC offset names no instant and converts to `NA`.  A value
+#'   has no offset only when it was made while the option
+#'   `parttime.assume_tz_offset` was `NA`, or was given none; see
+#'   [parttime_options].
+#'
+#' A conversion that meets one of these gives one warning.  `as.Date()` reads
+#' the time of day only to place the instant, so it warns for a missing year,
+#' month, day or offset and not for a missing time.  To choose the missing
+#' values, fill them in with [impute_time()] before converting.  A value that
+#' is wholly missing converts to `NA` without a warning.
+#'
+#' The UTC offset is taken out, so two values that name the same instant with
+#' different offsets convert to the same result.  `as.Date()` gives the date of
+#' the instant on the clock of `tz`, which is not always the date that was
+#' written: `"2019-03-04T23:30-05:00"` is 04:30 UTC on 5 March, and converts to
+#' `2019-03-05`.
+#'
+#' @param x A `partial_time` vector.
+#' @param tz The time zone whose clock the result is shown on.  It does not
+#'   change the instant.  `as.POSIXct()`, `as.POSIXlt()` and `as.double()` take
+#'   it through `...`.
+#' @param ... Further arguments passed to [strptime()].
+#' @param warn `TRUE` (the default) to warn when a value is partial.
+#'
+#' @return `as.POSIXct()` gives a `POSIXct` vector, `as.POSIXlt()` a `POSIXlt`
+#'   vector and `as.Date()` a `Date` vector.  `as.double()` gives the seconds
+#'   since 1970-01-01 00:00 UTC.
+#'
+#' @examples
+#' x <- as.parttime(c("2019-03-04T10:30:00", "2019-03-04T10:30:00+05:30"))
+#' as.POSIXct(x)
+#' as.Date(x)
+#'
+#' # a date alone is partial: choose its time of day before converting
+#' as.POSIXct(impute_time_min(as.parttime("2019-03-04")))
+#'
+#' @name partial_time_conversion
 #' @export
 as.POSIXlt.partial_time <- function(x, ..., warn = TRUE) {
   if (warn) warn_partial(x)
@@ -406,24 +459,27 @@ as.POSIXlt.partial_time <- function(x, ..., warn = TRUE) {
 
 
 
+#' @rdname partial_time_conversion
 #' @export
 as.Date.partial_time <- function(x, tz = "GMT", ..., warn = TRUE) {
-  if (warn) warn_partial(x, "year", "month", "day")
+  if (warn) warn_partial(x, "year", "month", "day", "tzhour")
   as.Date(as.POSIXlt(x, tz = tz, ..., warn = FALSE))
 }
 
 
 
+#' @rdname partial_time_conversion
 #' @export
 as.double.partial_time <- function(x, ..., warn = TRUE) {
-  if (warn) warn_partial(x, "year", "month", "day", "hour", "min", "sec")
+  if (warn) warn_partial(x)
   as.numeric(as.POSIXlt(x, ..., warn = FALSE))
 }
 
 
 
+#' @rdname partial_time_conversion
 #' @export
 as.POSIXct.partial_time <- function(x, ..., warn = TRUE) {
-  if (warn) warn_partial(x, "year", "month", "day", "hour", "min", "sec")
+  if (warn) warn_partial(x)
   as.POSIXct(as.POSIXlt(x, ..., warn = FALSE))
 }

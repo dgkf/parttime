@@ -69,7 +69,7 @@ test_that("as.parttime.character on.na respects NULL input options ", {
 test_that("as.POSIXct can convert partial_time to representative posix time", {
   expect_silent({
     pttms <- as.parttime(iso8601_dates, warn = FALSE)
-    pttms_ct <- as.POSIXct(pttms)
+    pttms_ct <- as.POSIXct(pttms, warn = FALSE)
   })
 
   # expect that any date defined down to the day provides a valid POSIXct value
@@ -82,7 +82,7 @@ test_that("as.POSIXct can convert partial_time to representative posix time", {
 test_that("as.POSIXct can convert partial_time to representative posix time", {
   expect_silent({
     pttms <- as.parttime(iso8601_dates, warn = FALSE)
-    pttms_ct <- as.POSIXlt(pttms)
+    pttms_ct <- as.POSIXlt(pttms, warn = FALSE)
   })
 
   # expect that any date defined down to the day provides a valid POSIXlt value

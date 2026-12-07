@@ -74,22 +74,31 @@ warn_repr_data_loss <- function(x, includes, excludes) {
 
 
 
-warn_partial <- function(x, ..., envir = parent.frame()) {
+# Warn when a conversion needs a field that a value does not record.  `...`
+# names the fields the conversion reads, and every field when empty.  A value
+# that records nothing converts to `NA` as any missing value does, and is not
+# reported.  The warning carries the call of the conversion, not this one.
+warn_partial <- function(x, ...) {
   fields <- c(...)
-  if (!length(fields)) fields <- colnames(x)
+  if (!length(fields)) fields <- datetime_parts
 
-  if (any(is.na(attr(x, "fields")[, fields])))
-    warning(
-      call. = FALSE,
-      "In ", format(deparse(sys.call(which = -1L)), envir = envir), " :\n",
-      wrap(
-        "Coercing partial_time, which will assume an imputation method. ",
-        "To avoid warnings, explicitly apply imputations with `impute_time()` ",
-        "prior to coersion, specifying datetime fields ",
-        spoken_list(fields, quote = TRUE),
-        "."
-      )
-    )
+  unknown <- is.na(vctrs::field(x, "pttm_mat")[, fields, drop = FALSE])
+  partial <- !is.na(x) & rowSums(unknown) > 0
+  if (!any(partial)) return(invisible(NULL))
+
+  lacking <- fields[colSums(unknown[partial, , drop = FALSE]) > 0]
+  warning(simpleWarning(
+    wrap(
+      "Converting a partial_time that is missing ",
+      spoken_list(lacking, quote = TRUE),
+      sprintf(" (%.f of %.f values). ", sum(partial), length(partial)),
+      "A missing hour, minute or second is read as zero, and a value with no ",
+      "year, month, day or UTC offset converts to NA. To choose the missing ",
+      "values, and to avoid this warning, use `impute_time()` before ",
+      "converting."
+    ),
+    call = sys.call(-1L)
+  ))
 }
 
 
