@@ -19,5 +19,8 @@ dots are only for future extensions and should be empty.}
 A \code{timespan} vector
 }
 \description{
-Cast an array to a timespan
+The array is the internal representation that \code{\link[=timespan]{timespan()}} describes: one
+row for each timespan, the columns of a \code{partial_time} followed by
+\code{inclusive}, and the two slices \code{lb} and \code{ub}. Any other number is refused,
+unless every value is missing, which gives missing timespans.
 }

@@ -9,15 +9,13 @@ as.timespan(x, ..., format = parse_iso8601_datetime_as_timespan)
 \arguments{
 \item{x}{an object to cast}
 
-\item{...}{Additional arguments passed to \code{format} when a function is
-provided.}
+\item{...}{Additional arguments passed to the cast for the class of \code{x}. For
+a character \code{x} they are passed on to \code{format}.}
 
-\item{format}{a \code{function} or \code{character} value. If a
-\code{function}, it should accept a character vector and return a matrix of
-parttime components. If a \code{character} it should provide a regular
-exprssion which contains capture groups for each of the parttime
-components.  See \link{parse_to_parttime_matrix}'s \code{regex} parameter
-for more details.}
+\item{format}{a \code{function} used to read a character \code{x}. It accepts a
+character vector and returns the timespans it denotes, either as a
+\code{timespan} vector or as the array that \code{\link[=timespan]{timespan()}} describes. The default
+reads ISO 8601 date-times.}
 }
 \value{
 A \code{timespan} object. See the Details section of \link{timespan}
@@ -25,4 +23,16 @@ for more information.
 }
 \description{
 Cast an object to a timespan
+}
+\details{
+Text is read by \code{format}. A \code{partial_time} becomes the span of the times it
+can denote: \code{"2019"} runs from the start of 2019 to the start of 2020. A
+missing value, of any type, becomes a missing timespan, and a \code{timespan} is
+returned as it is. A numeric array is taken as the internal representation
+that \code{\link[=timespan]{timespan()}} describes. Any other value is an error.
+}
+\examples{
+as.timespan(c("2019", "2019-03-04", NA))
+as.timespan(as.parttime("2019-03-04T10:30"))
+
 }
