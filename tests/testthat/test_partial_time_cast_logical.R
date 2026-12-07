@@ -31,6 +31,15 @@ test_that("a partial_time is refused where a logical is asked for", {
   )
 })
 
+test_that("ifelse() with a partial_time as its test stops", {
+  # ifelse() asks its test for a logical
+  for (x in list(as.parttime(c("2019", NA)), as.parttime("2019"), as.parttime(NA))) {
+    expect_error(ifelse(x, "yes", "no"), class = "vctrs_error_incompatible_type")
+  }
+  x <- as.parttime(c("2019", NA))
+  expect_identical(ifelse(is.na(x), "missing", "known"), c("known", "missing"))
+})
+
 test_that("a logical NA is still cast to a missing partial_time", {
   x <- as.parttime(c("2019", "2020"))
   expect_identical(is.na(vctrs::vec_cast(NA, x)), TRUE)

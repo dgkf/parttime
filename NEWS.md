@@ -328,10 +328,18 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   timespan with a missing start or end are kept.
 * A `partial_time` cannot be cast to a logical: `vctrs::vec_cast(x, logical())`
   and `as.logical(x)` are errors.  They returned `is.na(x)`, so a partial time
-  given where `TRUE` or `FALSE` was wanted was taken as `FALSE`.
+  given where `TRUE` or `FALSE` was wanted was taken as `FALSE`.  `ifelse()`
+  with a partial time as its test is an error for that reason, where it chose
+  by which values were missing; write `ifelse(is.na(x), ...)` for that.
 * Printing a `partial_time` or a `timespan` vector longer than
   `getOption("max.print")` stops at that many elements.  It printed every
-  element and then said that some had been left out.
+  element and then said that some had been left out.  The line that says how
+  many were left out ends with a newline, so what is printed next starts on
+  its own line.
+* The methods of the internal generic `minimally_increment()` for a
+  `partial_time` and for a matrix are registered as S3 methods.  They were
+  found only because the generic is called from inside the package, and
+  roxygen2 warned of them on every run.  Nothing that a user calls changes.
 
 # parttime 0.1.2
 
