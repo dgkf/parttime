@@ -64,6 +64,9 @@
 * `parse_cdisc_datetime(warn = FALSE)` silences its missing-in-the-middle
   warning, as `warn = FALSE` silences the warning of `parse_iso8601_datetime()`;
   the argument was accepted and ignored.
+* An offset with minutes is read after a time that has only an hour:
+  `"2015-04-13T10+05:30"` and `"2015-04-13T10.5+05:30"` were `NA`, while
+  `"2015-04-13T10+05"` and `"2015-04-13T10:30+05:30"` were parsed.
 
 # parttime 0.1.2
 

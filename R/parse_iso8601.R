@@ -43,7 +43,8 @@ re_iso8601 <- paste0(
         "(?<tzpm>[\\+-])",
         "(?<tzhour>[01]\\d|2[0-3])",
         "(?:",
-          "\\g{timesep}",
+          # as for {timesep}, which is not set when the time has no minute
+          "(?(<dash>):|)",
           "(?<tzmin>[0-5]\\d)",
         ")?",
       ")?",

@@ -52,3 +52,99 @@ test_that("each written offset is read with its sign, hours and minutes", {
   expect_identical(offset_hours(NA_character_), NA_real_)
   expect_identical(length(as.parttime(character(0))), 0L)
 })
+
+# Times of each precision, in the form with separators and the form without.
+offset_times <- rbind(
+  data.frame(extended = "T10", basic = "T10", hour = 10, min = NA, sec = NA),
+  data.frame(extended = "T10.5", basic = "T10.5", hour = 10, min = 30, sec = 0),
+  data.frame(extended = "T10,25", basic = "T10,25", hour = 10, min = 15, sec = 0),
+  data.frame(extended = "T10:30", basic = "T1030", hour = 10, min = 30, sec = NA),
+  data.frame(extended = "T10:30.5", basic = "T1030.5", hour = 10, min = 30, sec = 30),
+  data.frame(extended = "T10:30:15", basic = "T103015", hour = 10, min = 30, sec = 15),
+  data.frame(extended = "T10:30:15.25", basic = "T103015.25", hour = 10, min = 30, sec = 15.25)
+)
+
+# Offsets in both forms; hours alone and `Z` are written the same in each.
+offset_forms <- rbind(
+  data.frame(extended = "", basic = "", tzhour = NA),
+  data.frame(extended = "Z", basic = "Z", tzhour = 0),
+  data.frame(extended = "z", basic = "z", tzhour = 0),
+  data.frame(extended = "+05", basic = "+05", tzhour = 5),
+  data.frame(extended = "-05", basic = "-05", tzhour = -5),
+  data.frame(extended = "+05:30", basic = "+0530", tzhour = 5.5),
+  data.frame(extended = "-05:30", basic = "-0530", tzhour = -5.5),
+  data.frame(extended = "-00:30", basic = "-0030", tzhour = -0.5),
+  data.frame(extended = "+00:00", basic = "+0000", tzhour = 0),
+  data.frame(extended = "+14:00", basic = "+1400", tzhour = 14)
+)
+
+test_that("an offset is read after a time of every precision", {
+  # no offset is assumed, so that the seventh field is the one written
+  withr::local_options(parttime.assume_tz_offset = NA)
+  for (i in seq_len(nrow(offset_times))) {
+    time <- offset_times[i, ]
+    expected <- cbind(
+      2015, 4, 13, time$hour, time$min, time$sec, offset_forms$tzhour
+    )
+    extended <- paste0("2015-04-13", time$extended, offset_forms$extended)
+    expect_silent(x <- as.parttime(extended))
+    expect_identical(unname(as.matrix(x)), expected)
+
+    basic <- paste0("20150413", time$basic, offset_forms$basic)
+    expect_silent(x <- as.parttime(basic))
+    expect_identical(unname(as.matrix(x)), expected)
+  }
+})
+
+test_that("an offset with minutes is read after an hour alone", {
+  withr::local_options(parttime.assume_tz_offset = NA)
+  expect_silent(x <- as.parttime(c(
+    "2015-04-13T10+05:30", "2015-04-13T10.5+05:30", "2015-04-13T10,5-00:30",
+    "20150413T10+0530", "2015-04-13 10+05:30", "2015-103T10-05:30",
+    "2015-W16-1T10+05:45"
+  )))
+  expect_identical(
+    unname(as.matrix(x)),
+    rbind(
+      c(2015, 4, 13, 10, NA, NA, 5.5),
+      c(2015, 4, 13, 10, 30, 0, 5.5),
+      c(2015, 4, 13, 10, 30, 0, -0.5),
+      c(2015, 4, 13, 10, NA, NA, 5.5),
+      c(2015, 4, 13, 10, NA, NA, 5.5),
+      c(2015, 4, 13, 10, NA, NA, -5.5),
+      c(2015, 4, 13, 10, NA, NA, 5.75)
+    )
+  )
+  expect_identical(
+    unname(as.matrix(as.parttime("2015-04-13T10+05:30"))),
+    rbind(c(2015, 4, 13, 10, NA, NA, 5.5))
+  )
+})
+
+test_that("an offset in the other form than its time is not parsed", {
+  with_minutes <- offset_forms$tzhour %in% c(5.5, -5.5, -0.5, 14) |
+    offset_forms$extended == "+00:00"
+  for (i in seq_len(nrow(offset_times))) {
+    time <- offset_times[i, ]
+    x <- c(
+      paste0("2015-04-13", time$extended, offset_forms$basic[with_minutes]),
+      paste0("20150413", time$basic, offset_forms$extended[with_minutes])
+    )
+    expect_identical(
+      unname(is.na(suppressWarnings(as.parttime(x)))),
+      rep(TRUE, length(x))
+    )
+  }
+})
+
+test_that("an offset after an hour alone has two digits of minutes or none", {
+  x <- c(
+    "2015-04-13T10+05:3", "2015-04-13T10+05:", "2015-04-13T10+05:300",
+    "2015-04-13T10+05:60", "20150413T10+053", "2015-04-13T10+5:30",
+    "2015-04-13T10+15:00", "2015-04-13T10-12:30"
+  )
+  expect_identical(
+    unname(is.na(suppressWarnings(as.parttime(x)))),
+    rep(TRUE, length(x))
+  )
+})
