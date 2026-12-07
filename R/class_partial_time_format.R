@@ -69,7 +69,11 @@ format_field_matrix <- function(x,
   )
 
   # date
-  x_str[, "year"] <- format_field(x[, "year"], 4)
+  # ISO 8601 writes a year before 0000 as a sign and four digits: -0044.
+  x_str[, "year"] <- paste0(
+    ifelse(!is.na(x[, "year"]) & x[, "year"] < 0, "-", ""),
+    format_field(abs(x[, "year"]), 4)
+  )
 
   x_str[, "month"] <- paste0(
     pillar::style_subtle("-"),
@@ -86,13 +90,19 @@ format_field_matrix <- function(x,
 
   x_str[, "min"] <- paste0(pillar::style_subtle(":"), format_field(x[, "min"], 2))
 
+  # The milliseconds shown are truncated, not rounded: 59.9996 is in second 59
+  # and prints as 59.999, where rounding would carry into a second that the
+  # text cannot show.  The fraction is first rounded to the nanosecond, so that
+  # 0.017 held in binary as 0.016999... keeps its millisecond.
+  sec_whole <- x[, "sec"] %/% 1
+  sec_milli <- pmin(floor(round((x[, "sec"] - sec_whole) * 1000, 6)), 999)
   x_str[, "sec"] <- paste0(
     pillar::style_subtle(":"),
-    format_field(x[, "sec"] %/% 1, 2),
+    format_field(sec_whole, 2),
     ifelse(
-      is.na(x[,"sec"]) | (r <- round(x[, "sec"] %% 1, 3)) == 0,
+      is.na(sec_milli) | sec_milli == 0,
       "",
-      substring(format_field(r, fmt = "%.3f"), 2)
+      sprintf(".%03.f", sec_milli)
     )
   )
 

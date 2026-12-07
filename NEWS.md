@@ -44,6 +44,11 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   element's own value.  A vector whose offsets were all zero was written
   without them even when zero was not the assumed offset, so the text read
   back as a different value.
+* `format()` and printing show the second a value is in: 59.9996 seconds is
+  written as `59.999`, truncated to the milliseconds shown, where it was written
+  as `59.000`.  A year before 0000 is written with its sign and four digits as
+  ISO 8601 has it, `-0044`, where it was `-044`; `as.parttime()` reads that text
+  back as the same year.
 
 # parttime 0.1.2
 

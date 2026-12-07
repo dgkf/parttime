@@ -39,3 +39,84 @@ test_that("parttime formats to iso8601-style as character", {
       expect_no_match(fmt_no_tz, sprintf("%04.f$", pttm[, "tzhour"] * 60))
   })
 })
+
+plain_format <- function(x, ...) crayon::strip_style(format(x, ..., quote = FALSE))
+
+test_that("format() truncates seconds to the milliseconds it shows", {
+  cases <- rbind(
+    # rounding these would carry into second 60 or 1, which is not their second
+    data.frame(sec = 59.9996, expected = "2019-01-01 00:00:59.999"),
+    data.frame(sec = 59.9999999999, expected = "2019-01-01 00:00:59.999"),
+    data.frame(sec = 0.9996, expected = "2019-01-01 00:00:00.999"),
+    data.frame(sec = 59.9994, expected = "2019-01-01 00:00:59.999"),
+    data.frame(sec = 59.999, expected = "2019-01-01 00:00:59.999"),
+    # below a millisecond nothing is shown after the second
+    data.frame(sec = 12.0004, expected = "2019-01-01 00:00:12"),
+    data.frame(sec = 0.0009, expected = "2019-01-01 00:00:00"),
+    data.frame(sec = 0.001, expected = "2019-01-01 00:00:00.001"),
+    data.frame(sec = 1.5, expected = "2019-01-01 00:00:01.500"),
+    # held in binary a little below the millisecond written
+    data.frame(sec = 16.017, expected = "2019-01-01 00:00:16.017"),
+    data.frame(sec = 0.2169 * 60, expected = "2019-01-01 00:00:13.014"),
+    data.frame(sec = 0, expected = "2019-01-01 00:00:00"),
+    data.frame(sec = 59, expected = "2019-01-01 00:00:59"),
+    data.frame(sec = NA, expected = "2019-01-01 00:00")
+  )
+  withr::local_options(parttime.assume_tz_offset = 0)
+  expect_identical(plain_format(parttime(2019, 1, 1, 0, 0, cases$sec)), cases$expected)
+  for (i in seq_len(nrow(cases))) {
+    expect_identical(
+      plain_format(parttime(2019, 1, 1, 0, 0, cases$sec[i])),
+      cases$expected[i]
+    )
+  }
+})
+
+test_that("format() writes every millisecond of a second as it was given", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  milli <- 1:999
+  for (second in c(0, 7, 59)) {
+    expect_identical(
+      plain_format(parttime(2019, 1, 1, 0, 0, second + milli / 1000)),
+      sprintf("2019-01-01 00:00:%02d.%03d", second, milli)
+    )
+  }
+})
+
+test_that("format() writes a year before 0000 as a sign and four digits", {
+  cases <- rbind(
+    data.frame(year = -44, expected = "-0044"),
+    data.frame(year = -1, expected = "-0001"),
+    data.frame(year = -9999, expected = "-9999"),
+    data.frame(year = 0, expected = "0000"),
+    data.frame(year = 44, expected = "0044"),
+    data.frame(year = 2019, expected = "2019"),
+    data.frame(year = 9999, expected = "9999")
+  )
+  withr::local_options(parttime.assume_tz_offset = 0)
+  expect_identical(plain_format(parttime(cases$year)), cases$expected)
+  expect_identical(
+    plain_format(parttime(cases$year, 3, 15)),
+    paste0(cases$expected, "-03-15")
+  )
+  for (i in seq_len(nrow(cases))) {
+    expect_identical(plain_format(parttime(cases$year[i])), cases$expected[i])
+  }
+  # a value with no year keeps its placeholder, with no sign
+  expect_identical(plain_format(parttime(NA, 3, 15)), "????-03-15")
+  expect_identical(plain_format(parttime(NA)), "NA")
+  expect_identical(plain_format(parttime(2019)[0]), character(0))
+})
+
+test_that("the text of a year before 0000 reads back as the same value", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  x <- parttime(c(-44, -1, -9999, 0, 44), 3, 15, 10, 30, 15.25)
+  expect_identical(
+    plain_format(x),
+    paste0(c("-0044", "-0001", "-9999", "0000", "0044"), "-03-15 10:30:15.250")
+  )
+  expect_identical(
+    unname(as.matrix(as.parttime(plain_format(x)))),
+    unname(as.matrix(x))
+  )
+})
