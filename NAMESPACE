@@ -75,7 +75,6 @@ S3method(vctrs::vec_ptype_abbr,partial_time)
 S3method(vctrs::vec_ptype_full,partial_time)
 S3method(vec_cast,partial_time)
 S3method(vec_cast,timespan)
-S3method(vec_cast.logical,partial_time)
 S3method(vec_cast.partial_time,Date)
 S3method(vec_cast.partial_time,POSIXt)
 S3method(vec_cast.partial_time,character)
@@ -185,7 +184,6 @@ importFrom(vctrs,
   obj_print_header,
   stop_incompatible_cast,
   vec_cast,
-  vec_cast.logical,
   vec_ptype_abbr,
   vec_ptype_full,
   vec_recycle
