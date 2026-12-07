@@ -181,3 +181,65 @@ test_that("with no offset assumed, values a day apart are left to the first argu
   expect_identical(field_matrix(pmax(y, x)), field_matrix(y))
   expect_identical(field_matrix(pmin(x, y)), field_matrix(x))
 })
+
+# A Date or a POSIXct after the first argument is compared as as.parttime()
+# reads it, because `<` is defined between a partial_time and either class.
+pm_other_classes <- list(
+  "one Date" = as.Date("2020-06-15"),
+  "Dates" = as.Date(c("2018-05-05", "2021-01-02", "2020-06-15", "2022-01-01")),
+  "one POSIXct" = as.POSIXct("2020-06-15 12:00:00", tz = "UTC"),
+  "POSIXcts" = as.POSIXct(
+    c("2018-05-05 01:00:00", "2021-01-01 00:00:01", "2020-06-15 00:00:00", "2022-01-01 05:00:01"),
+    tz = "UTC"
+  )
+)
+
+test_that("pmax() and pmin() take a Date or a POSIXct after a partial_time", {
+  x <- as.parttime(c("2019-01-01", "2021-01-01", "2020-06-15", "2022-01-01T10:00:00+05:00"))
+
+  for (nm in names(pm_other_classes)) {
+    d <- pm_other_classes[[nm]]
+    expect_s3_class(pmax(x, d), "partial_time")
+    expect_identical(field_matrix(pmax(x, d)), field_matrix(pmax(x, as.parttime(d))), info = nm)
+    expect_identical(field_matrix(pmin(x, d)), field_matrix(pmin(x, as.parttime(d))), info = nm)
+  }
+
+  # the values themselves.  A Date is a day with no time of day, so `<` cannot
+  # place a time within that day against it and the first argument is kept
+  # (the fourth element with "Dates"); the same holds for a day against a
+  # POSIXct within it (the second and third elements with "POSIXcts").
+  expect_identical(
+    field_matrix(pmax(x, pm_other_classes[["one Date"]])),
+    field_matrix(as.parttime(c("2020-06-15", "2021-01-01", "2020-06-15", "2022-01-01T10:00:00+05:00")))
+  )
+  expect_identical(
+    field_matrix(pmin(x, pm_other_classes[["Dates"]])),
+    field_matrix(as.parttime(c("2018-05-05", "2021-01-01", "2020-06-15", "2022-01-01T10:00:00+05:00")))
+  )
+  # 10:00 at +05:00 is 05:00 UTC, a second before the fourth POSIXct
+  expect_identical(
+    field_matrix(pmax(x, pm_other_classes[["POSIXcts"]])),
+    field_matrix(c(x[1:3], as.parttime(pm_other_classes[["POSIXcts"]][4])))
+  )
+  expect_identical(
+    field_matrix(pmin(x, pm_other_classes[["POSIXcts"]])),
+    field_matrix(c(as.parttime(pm_other_classes[["POSIXcts"]][1]), x[2:4]))
+  )
+})
+
+test_that("pmax() and pmin() with a Date or a POSIXct: empty, missing and one element", {
+  empty <- as.parttime(character(0))
+  expect_s3_class(pmax(empty, as.Date(character(0))), "partial_time")
+  expect_identical(length(pmax(empty, as.Date(character(0)))), 0L)
+  expect_identical(length(pmin(empty, as.POSIXct(character(0), tz = "UTC"))), 0L)
+
+  one <- as.parttime("2020-01-01T10:00:00+05:00")
+  later <- as.POSIXct("2020-01-01 08:00:00", tz = "UTC")
+  expect_identical(field_matrix(pmax(one, later)), field_matrix(as.parttime(later)))
+  expect_identical(field_matrix(pmin(one, later)), field_matrix(one))
+  expect_identical(field_matrix(pmax(one, as.Date("2019-12-31"))), field_matrix(one))
+
+  expect_identical(is.na(pmax(one, as.Date(NA))), TRUE)
+  expect_identical(is.na(pmin(one, as.POSIXct(NA, tz = "UTC"))), TRUE)
+  expect_identical(field_matrix(pmax(one, as.Date(NA), na.rm = TRUE)), field_matrix(one))
+})

@@ -93,10 +93,6 @@ min_max_row <- function(f, fields, na.rm = FALSE) {
 #'
 #' * The first argument must be a `partial_time`.  With text first, as in
 #'   `pmax("2020", x)`, base R returns a list and gives no warning.
-#' * A `Date` or a `POSIXct` among the arguments stops with the error
-#'   "'list' object cannot be coerced to type 'double'", because `<` is not
-#'   defined between one of those and a `partial_time`.
-#'   `pmax(x, as.parttime(d))` works.
 #'
 #' Where `<` cannot say which of two values is the earlier, the value of the
 #' argument that comes first is kept, so the result can depend on the order of
