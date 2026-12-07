@@ -132,36 +132,6 @@ vec_cast.timespan.character <- function(
 
 
 
-#' The function that `on.na` names
-#'
-#' @param on.na as for [as.parttime()]
-#' @return A function of one argument, the message about the values that
-#'   became `NA`, which signals a condition or does nothing
-#' @noRd
-on_na_handler <- function(on.na) {
-  if (is.null(on.na)) {
-    on.na <- "suppress"
-  }
-
-  if (is.character(on.na) && length(on.na) == 1L) {
-    on.na <- switch(on.na,
-      warning = warning,
-      error = stop,
-      suppress = identity,
-      NULL
-    )
-  }
-
-  if (!is.function(on.na)) {
-    stop("Invalid argument passed to `on.na`. See ?as.parttime for details.")
-  }
-
-  on.na
-}
-
-
-
-
 #' Cast partial time to timespan, representing uncertainty as a range
 #'
 #' @inheritParams vctrs::vec_cast

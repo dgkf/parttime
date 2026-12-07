@@ -344,21 +344,27 @@ invalid_datetime_message <- function(reason, made_na = TRUE) {
 
 
 # The function that signals values made `NA`, from the `on.na` argument of
-# `as.parttime()`.
+# `as.parttime()` and `as.timespan()`: a function of one argument, the message
+# about those values.  Anything that names no such function is refused here,
+# before a value is read.
 on_na_handler <- function(on.na) {
   if (is.null(on.na)) {
     on.na <- "suppress"
   }
 
-  if (is.character(on.na)) {
+  if (is.character(on.na) && length(on.na) == 1L) {
     on.na <- switch(on.na,
       warning = warn_user,
       error = stop_user,
       suppress = identity,
-      stop(
-        "Invalid argument passed to `on.na`. See ?as.parttime for details.",
-        call. = FALSE
-      )
+      NULL
+    )
+  }
+
+  if (!is.function(on.na)) {
+    stop(
+      "Invalid argument passed to `on.na`. See ?as.parttime for details.",
+      call. = FALSE
     )
   }
 

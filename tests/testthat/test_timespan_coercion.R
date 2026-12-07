@@ -296,14 +296,27 @@ test_that("as.timespan() reports unread text as `on.na` says", {
 })
 
 test_that("on_na_handler() gives the function that `on.na` names", {
-  expect_identical(on_na_handler("warning"), warning)
-  expect_identical(on_na_handler("error"), stop)
+  # the named ones signal without the internal call the values went through
+  expect_identical(on_na_handler("warning"), warn_user)
+  expect_identical(on_na_handler("error"), stop_user)
   expect_identical(on_na_handler("suppress"), identity)
   expect_identical(on_na_handler(NULL), identity)
   expect_identical(on_na_handler(message), message)
+  expect_identical(on_na_handler(warning), warning)
+  expect_identical(on_na_handler(stop), stop)
   for (bad in list("bogus", 5, NA, c("warning", "error"), character(0), list())) {
-    expect_error(on_na_handler(bad), "Invalid argument passed to `on.na`")
+    cnd <- tryCatch(on_na_handler(bad), error = identity)
+    expect_s3_class(cnd, "error")
+    expect_match(conditionMessage(cnd), "Invalid argument passed to `on.na`", fixed = TRUE)
+    expect_null(conditionCall(cnd))
   }
+})
+
+test_that("as.timespan() reports unread text without the internal call", {
+  text <- c("2019", "sometime in 2019")
+  expect_null(conditionCall(tryCatch(as.timespan(text, on.na = "error"), error = identity)))
+  expect_null(conditionCall(tryCatch(as.timespan(text, on.na = "warning"), warning = identity)))
+  expect_null(conditionCall(tryCatch(as.timespan(text, on.na = "bogus"), error = identity)))
 })
 
 test_that("as.parttime() still reports unread text as `on.na` says", {
