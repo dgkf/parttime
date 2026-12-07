@@ -70,7 +70,7 @@ min.partial_time <- function(..., na.rm = FALSE, na.warn = TRUE) {
 pmin_pmax_handler <- function(f, ..., na.rm = FALSE) {
   dots <- lapply(list(...), as.parttime)
 
-  max_nrows <- max(dot_nrow <- sapply(dots, nrow))
+  max_nrows <- max(dot_nrow <- vapply(dots, length, integer(1)))
   if (any(max_nrows %% dot_nrow != 0))
     warning("an argument will be fractionally recycled")
 

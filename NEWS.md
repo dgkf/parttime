@@ -35,6 +35,10 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
 * `rep()` of a partial time repeats as base R does: `rep(x, 2)` repeats the
   whole vector, where it repeated each element, and `times` takes one count per
   element.
+* `head()` and `tail()` of a partial time work.  They stopped because `dim()`
+  gave the length, which made a partial time look like an array to base R.
+  `dim()` now gives `NULL`, as for any other vector, so `nrow()` does too; use
+  `length()`.
 
 # parttime 0.1.2
 
