@@ -67,7 +67,9 @@ re_cdisc_datetime <- paste0(
 #' value, `YYYY-MM-DDThh:mm:ss(.n+)?(((+|-)hh:mm)|Z)?`.  A component that was
 #' not collected is left off the end or, before a component that is known,
 #' written as `-`.  A UTC offset is read only after a time, as an uppercase `Z`
-#' or as a sign, hours and minutes with a colon (`+05:30`).
+#' or as a sign, hours and minutes with a colon (`+05:30`).  The time must
+#' have a known component: an offset after a time that is unknown throughout
+#' (`"2003-12-15T-Z"`) is not parsed.
 #'
 #' @return A matrix of capture fields discovered while parsing CDISC-style
 #'   datetimes.
@@ -87,9 +89,13 @@ parse_cdisc_datetime <- function(x, warn = TRUE, ...) {
   storage.mode(m) <- "numeric"
   m[, "tzhour"] <- tzhour
 
+  # an offset places a time against UTC, so there must be a time to place
+  time_known <- !is.na(m[, c("hour", "min", "sec"), drop = FALSE])
+  no_time <- !is.na(tzhour) & rowSums(time_known) == 0
+
   # judged before the assumed offset is filled in, so that the check reads the
   # text and not `parttime.assume_tz_offset`
-  m[is_impossible_datetime(m), ] <- NA
+  m[no_time | is_impossible_datetime(m), ] <- NA
   m <- clean_parsed_parttime_matrix(m)
 
   # An unknown component with a known one somewhere after it has a known one

@@ -67,6 +67,8 @@
 * An offset with minutes is read after a time that has only an hour:
   `"2015-04-13T10+05:30"` and `"2015-04-13T10.5+05:30"` were `NA`, while
   `"2015-04-13T10+05"` and `"2015-04-13T10:30+05:30"` were parsed.
+* `parse_cdisc_datetime()` does not parse an offset written after a time that
+  is unknown throughout, such as `"2003-12-15T-Z"`.
 
 # parttime 0.1.2
 
