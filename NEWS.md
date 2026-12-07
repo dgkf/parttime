@@ -67,7 +67,8 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   end of its month, a UTC offset outside -12:00 to +14:00 that is not the
   assumed one, a fraction in any field but the seconds, and an infinite field.
   Assigning to a field (`x[, "month"] <- 13`) still carries over into the next
-  field.
+  field.  The warning or error for a refused value, and the one for text that
+  did not parse, no longer name the internal call the value passed through.
 
 # parttime 0.1.2
 

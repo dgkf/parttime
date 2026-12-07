@@ -310,16 +310,7 @@ vec_cast.partial_time.character <- function(
 #'
 #' @exportS3Method vec_cast.partial_time matrix
 vec_cast.partial_time.matrix <- function(x, to, ..., on.na = "warning") {
-  fields <- as_field_matrix(x)
-
-  reason <- invalid_datetime_reason(fields)
-  invalid <- !is.na(reason)
-  if (any(invalid)) {
-    fields[invalid, ] <- NA
-    on_na_handler(on.na)(invalid_datetime_message(reason))
-  }
-
-  new_partial_time(fields)
+  checked_partial_time(as_field_matrix(x), on.na = on.na)
 }
 
 

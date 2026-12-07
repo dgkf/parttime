@@ -227,14 +227,37 @@ note_invalid_field <- function(reason, bad, field, value, fault) {
 
 
 
-# What `on.na` is told when values are made `NA` because they name no real
-# date-time: how many, and the reasons of the first few.
-invalid_datetime_message <- function(reason) {
+# A partial time from a field matrix in the form `as_field_matrix()` gives,
+# with the rows that name no real date-time made `NA` and reported through
+# `on.na`.
+checked_partial_time <- function(fields, on.na = "warning") {
+  reason <- invalid_datetime_reason(fields)
+  invalid <- !is.na(reason)
+  if (any(invalid)) {
+    fields[invalid, ] <- NA
+    signal <- on_na_handler(on.na)
+    stops <- identical(signal, stop_user) || identical(signal, stop)
+    signal(invalid_datetime_message(reason, made_na = !stops))
+  }
+
+  new_partial_time(fields)
+}
+
+
+
+# What `on.na` is told about the values that name no real date-time: how many,
+# and the reasons of the first few.  `made_na` is whether a result is returned
+# with those values as `NA`, which an error does not do.
+invalid_datetime_message <- function(reason, made_na = TRUE) {
   bad <- which(!is.na(reason))
   shown <- utils::head(bad, 5)
   paste0(
     wrap(
-      "Values that name no real date-time were made NA ",
+      if (made_na) {
+        "Values that name no real date-time were made NA "
+      } else {
+        "Values name no real date-time "
+      },
       sprintf(
         "(%.f of %.f (%.1f%%)). ",
         length(bad), length(reason), length(bad) / length(reason) * 100
@@ -259,12 +282,27 @@ on_na_handler <- function(on.na) {
 
   if (is.character(on.na)) {
     on.na <- switch(on.na,
-      warning = warning,
-      error = stop,
+      warning = warn_user,
+      error = stop_user,
       suppress = identity,
-      stop("Invalid argument passed to `on.na`. See ?as.parttime for details.")
+      stop(
+        "Invalid argument passed to `on.na`. See ?as.parttime for details.",
+        call. = FALSE
+      )
     )
   }
 
   on.na
+}
+
+
+
+# `warning()` and `stop()` for a condition about the values a user gave.  They
+# name no call: the call would be the internal cast the values went through.
+warn_user <- function(...) {
+  warning(..., call. = FALSE)
+}
+
+stop_user <- function(...) {
+  stop(..., call. = FALSE)
 }

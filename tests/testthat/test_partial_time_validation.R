@@ -270,18 +270,33 @@ test_that("the assumed offset is not judged, whatever it is", {
 test_that("`on.na` chooses how a refused value is reported", {
   withr::local_options(parttime.assume_tz_offset = 0)
   m <- as.matrix(rbind(value(2019, 2, 28), value(2019, 2, 30))[field_names])
-  expect_error(
-    as.parttime(m, on.na = "error"),
-    "Values that name no real date-time were made NA (1 of 2 (50.0%))",
-    fixed = TRUE
+  refused <- paste0(
+    "(1 of 2 (50.0%)). The first of them: ",
+    "element 2: day 30 is past the end of its month "
   )
-  expect_error(as.parttime(m, on.na = stop), "element 2: day 30 is past the end of its month")
+
+  # an error returns nothing, so it does not say a value was made NA
+  for (on.na in list("error", stop)) {
+    cnd <- tryCatch(as.parttime(m, on.na = on.na), error = identity)
+    expect_s3_class(cnd, "error")
+    expect_identical(
+      one_line(conditionMessage(cnd)),
+      paste("Values name no real date-time", refused)
+    )
+  }
   for (on.na in list("suppress", NULL, identity)) {
     expect_silent(x <- as.parttime(m, on.na = on.na))
     expect_identical(is.na(x), c(FALSE, TRUE))
   }
-  expect_warning(as.parttime(m, on.na = "warning"), "name no real date-time")
-  expect_warning(as.parttime(m), "name no real date-time")
+  for (on.na in list("warning", warning)) {
+    warned <- one_line(capture_warnings(x <- as.parttime(m, on.na = on.na)))
+    expect_identical(
+      warned,
+      paste("Values that name no real date-time were made NA", refused)
+    )
+    expect_identical(is.na(x), c(FALSE, TRUE))
+  }
+  expect_warning(as.parttime(m), "were made NA")
   expect_error(as.parttime(m, on.na = "loudly"), "Invalid argument passed to `on.na`")
 
   # text in a custom format is reported as the parsers report it
@@ -293,6 +308,29 @@ test_that("`on.na` chooses how a refused value is reported", {
     x <- as.parttime(bar_text(value(2019, 2, 30)), format = bar_pattern, on.na = "suppress")
   )
   expect_identical(is.na(x), TRUE)
+})
+
+test_that("a refused value is reported without the internal call it passed through", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  m <- as.matrix(value(2019, 2, 30)[field_names])
+  text <- bar_text(value(2019, 2, 30))
+
+  expect_null(conditionCall(tryCatch(parttime(2019, 2, 30), warning = identity)))
+  expect_null(conditionCall(tryCatch(as.parttime(m), warning = identity)))
+  expect_null(conditionCall(tryCatch(as.parttime(m, on.na = "error"), error = identity)))
+  expect_null(conditionCall(tryCatch(as.parttime(m, on.na = "loudly"), error = identity)))
+
+  # text, by the parsers and by a custom format
+  expect_null(conditionCall(tryCatch(as.parttime("2019-02-30"), warning = identity)))
+  expect_null(conditionCall(
+    tryCatch(as.parttime("2019-02-30", on.na = "error"), error = identity)
+  ))
+  expect_null(conditionCall(
+    tryCatch(as.parttime(text, format = bar_pattern), warning = identity)
+  ))
+  expect_null(conditionCall(
+    tryCatch(as.parttime(text, format = bar_pattern, on.na = "error"), error = identity)
+  ))
 })
 
 test_that("no values, one value and a missing value are made without a warning", {
