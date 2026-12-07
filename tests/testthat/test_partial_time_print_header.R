@@ -2,6 +2,8 @@ header <- function(x) {
   trimws(crayon::strip_style(capture.output(vctrs::obj_print_header(x))))
 }
 
+printed <- function(code) trimws(crayon::strip_style(capture.output(code)))
+
 test_that("the print header shows the offset that every element shares", {
   cases <- rbind(
     data.frame(
@@ -97,7 +99,7 @@ test_that("print() writes the header above the values", {
   withr::local_options(parttime.assume_tz_offset = 0)
   x <- as.parttime(c("2019-01-01T10:00:00+05:30", "2019-06-01T10:00:00+05:30"))
   expect_identical(
-    trimws(crayon::strip_style(capture.output(print(x)))),
+    printed(print(x)),
     c(
       "<partial_time<YMDhms+05:30>[2]>",
       "[1] \"2019-01-01 10:00:00+05:30\" \"2019-06-01 10:00:00+05:30\""
@@ -109,7 +111,6 @@ test_that("print() stops at max.print and says how many values it left out", {
   withr::local_options(parttime.assume_tz_offset = 0)
   x <- as.parttime(c("2019", "2020", "2021", "2022"))
   footer <- "[ reached getOption(\"max.print\") -- omitted %d entries ]"
-  printed <- function(code) trimws(crayon::strip_style(capture.output(code)))
   withr::with_options(list(max.print = 2), {
     # the header describes the whole vector
     expect_identical(

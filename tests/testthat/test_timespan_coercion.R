@@ -79,6 +79,9 @@ read_interval <- function(x, ...) {
   )
 }
 
+# answers with one timespan however many values it is given
+one_for_all <- function(x, ...) timespan("2019", "2020")
+
 # reads a year into the array inside a timespan, a year long
 read_year_array <- function(x, ...) {
   arr <- array(
@@ -313,7 +316,6 @@ test_that("as.parttime() still reports unread text as `on.na` says", {
 })
 
 test_that("as.timespan() refuses a `format` that loses or adds elements", {
-  one_for_all <- function(x, ...) timespan("2019", "2020")
   expect_error(
     as.timespan(c("2019", "2020"), format = one_for_all),
     "`format` returned 1 timespans for 2 values",
