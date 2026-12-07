@@ -38,13 +38,14 @@ Imports:
     crayon,
     lubridate,
     methods,
-    pillar,
+    pillar (>= 1.4.0),
     utils,
     vctrs (>= 0.2.0)
 Suggests:
     dplyr,
     withr,
     testthat,
+    tibble,
     knitr,
     rmarkdown
 Roxygen: list(markdown = TRUE)

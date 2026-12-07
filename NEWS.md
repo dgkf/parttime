@@ -32,6 +32,10 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   0.  A time zone name in the option
   is an error, where it was read as the offset that zone had on 1970-01-01;
   handling of time zones is planned.
+* A tibble with a `partial_time` or a `timespan` column prints again.  The
+  columns were built with an argument that pillar has since made an error.
+  parttime now requires pillar 1.4.0 or later, the version that introduced the
+  argument used in its place.
 
 # parttime 0.1.2
 
