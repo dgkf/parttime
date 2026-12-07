@@ -1,3 +1,7 @@
+# Text written without an offset is read as UTC, the package default, whatever
+# an earlier test file left in the option.
+withr::local_options(parttime.assume_tz_offset = NULL)
+
 ct_fields <- function(x) unname(vctrs::field(x, "pttm_mat"))
 
 # What a partial_time is combined with, and the same values as text.
