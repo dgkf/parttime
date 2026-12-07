@@ -77,15 +77,15 @@ re_iso8601 <- paste0(
 #' `parttime.assume_tz_offset` (see [parttime_options]) is the user's choice and
 #' is not checked.
 #'
-#' A `Z` after the time is UTC, and so is a lowercase `z`, which RFC 3339
-#' allows.
+#' `parse_iso8601_datetime()` reads a `Z` after the time as UTC, and a
+#' lowercase `z` too, which RFC 3339 allows.
 #'
-#' A decimal fraction, written with a point or a comma, may follow the last
-#' time component.  A fraction of an hour gives the minute and the second
+#' It reads a decimal fraction, written with a point or a comma, after the
+#' last time component.  A fraction of an hour gives the minute and the second
 #' (`"T08.5"` is 08:30:00) and a fraction of a minute gives the second
 #' (`"T08:30.5"` is 08:30:30), both to the nanosecond.
 #'
-#' A week date such as `"2006-W02-5"` is converted by the ISO 8601 rule: week 1
+#' It converts a week date such as `"2006-W02-5"` by the ISO 8601 rule: week 1
 #' is the week that holds 4 January, and weekday 1 is Monday.  The date can
 #' fall in the calendar year before or after the year written, so
 #' `"2009-W01-1"` is 29 December 2008.  A week that its year does not have is
