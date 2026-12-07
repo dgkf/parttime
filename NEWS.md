@@ -37,6 +37,12 @@
 * `parse_to_parttime_matrix()`, `parse_iso8601_datetime()` and
   `parse_cdisc_datetime()` give a matrix with no rows for an empty vector,
   where they stopped with an error.
+* An ISO 8601 week date is converted by the ISO 8601 rule: week 1 is the week
+  that holds 4 January and weekday 1 is Monday, so `"2006-W02-5"` is 2006-01-13
+  (it was read as 2006-01-12) and `"2009-W01-1"` is 2008-12-29, in the year
+  before.  A week that its year does not have is not parsed: week 00, or week
+  53 of a year that has 52.  `as.timespan("2005-W13")` is the seven days from
+  Monday 2005-03-28, where it started on Sunday 2005-03-27.
 
 # parttime 0.1.2
 

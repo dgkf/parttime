@@ -73,6 +73,15 @@ re_iso8601 <- paste0(
 #' `parttime.assume_tz_offset` (see [parttime_options]) is the user's choice and
 #' is not checked.
 #'
+#' A week date such as `"2006-W02-5"` is converted by the ISO 8601 rule: week 1
+#' is the week that holds 4 January, and weekday 1 is Monday.  The date can
+#' fall in the calendar year before or after the year written, so
+#' `"2009-W01-1"` is 29 December 2008.  A week that its year does not have is
+#' not parsed: week 00, or week 53 of a year that has 52 (`"2019-W53-1"`).
+#' A week with no weekday (`"2005-W13"`) keeps only the year as written, with a
+#' warning, because a partial time cannot hold a week; [as.timespan()] reads it
+#' as the seven days from its Monday.
+#'
 #' @return A matrix of capture fields discovered while parsing ISO8601-style
 #'   datetimes.
 #'
@@ -87,12 +96,20 @@ parse_iso8601_datetime <- function(x, warn = TRUE, ...) {
     x <- parse_iso8601_matrix(x)
   }
 
-  # warn when week is specified without weekday, leading to loss of information
-  if (warn) warn_repr_data_loss(x, includes = "week", excludes = "weekday")
+  # a week its year does not have is not converted, nor warned about
+  no_week <- is_missing_iso8601_week(x)
 
-  # add month, day when week, weekday available
-  i <- is_iso8601_weekday(x)
-  x[i, c("month", "day")] <- recalc_md_from_weekday(x[i, , drop = FALSE])
+  # warn when week is specified without weekday, leading to loss of information
+  if (warn) {
+    warn_repr_data_loss(
+      x[!no_week, , drop = FALSE],
+      includes = "week", excludes = "weekday"
+    )
+  }
+
+  # the date of a week and weekday, which may be in the year before or after
+  i <- is_iso8601_weekday(x) & !no_week
+  x[i, c("year", "month", "day")] <- recalc_ymd_from_weekday(x[i, , drop = FALSE])
 
   # day 366 is a day only of a leap year, and is not converted in any other
   i <- is_iso8601_yearday(x)
@@ -109,7 +126,7 @@ parse_iso8601_datetime <- function(x, warn = TRUE, ...) {
   # collapse tzmin component into tzhour
   x[, "tzhour"] <- x[, "tzhour"] + (x[, "tzmin"] %|NA|% 0) / 60
 
-  x[no_yearday | is_impossible_datetime(x), ] <- NA
+  x[no_week | no_yearday | is_impossible_datetime(x), ] <- NA
 
   # drop iso8601-specific columns
   x[, datetime_parts, drop = FALSE]
@@ -238,19 +255,39 @@ is_iso8601_minfrac <- function(x) {
   is_iso8601_form(x, "frac")
 }
 
+#' @section is_missing_iso8601_week:
+#' Test whether rows of the matrix give a week that their year does not have.
+#' A year has 52 or 53 ISO 8601 weeks, numbered from 1.
+#'
+#' @keywords internal
+#' @rdname parse_iso8601_helpers
+is_missing_iso8601_week <- function(x) {
+  out <- !is.na(x[, "week"])
+  # 28 December is always in the last week of its year
+  last_week <- lubridate::isoweek(lubridate::make_date(x[out, "year"], 12, 28))
+  out[out] <- x[out, "week"] < 1 | x[out, "week"] > last_week
+  out
+}
+
 #' @section recalc_* functions:
 #' Calculate canonical datetime fields from alternative representations
+#'
+#' `recalc_ymd_from_weekday()` follows ISO 8601: week 1 is the week that holds
+#' 4 January, and a week runs from Monday (weekday 1) to Sunday (weekday 7).
+#' The first days of week 1 can therefore be in the calendar year before, and
+#' the last days of the last week in the calendar year after, so the year is
+#' recalculated with the month and day.
 #'
 #' @keywords internal
 #' @rdname parse_iso8601_helpers
 #'
-recalc_md_from_weekday <- function(x) {
-  dates <- strptime(
-    paste(x[, "year"], x[, "week"], x[, "weekday"] - 1L, sep = "-"),
-    format = "%Y-%U-%w"
-  )
+recalc_ymd_from_weekday <- function(x) {
+  jan4 <- lubridate::make_date(x[, "year"], 1, 4)
+  # `week_start = 1` numbers Monday as 1
+  week1_monday <- jan4 - (lubridate::wday(jan4, week_start = 1) - 1)
+  dates <- as.POSIXlt(week1_monday + (x[, "week"] - 1) * 7 + x[, "weekday"] - 1)
 
-  cbind(month = dates$mon + 1L, day = dates$mday)
+  cbind(year = dates$year + 1900L, month = dates$mon + 1L, day = dates$mday)
 }
 
 #' @keywords internal
