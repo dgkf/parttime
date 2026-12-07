@@ -13,6 +13,25 @@ methods::setClass("partial_time")
 #' To inspect the internal representation of a `partial_time` class vector, you
 #' can use `vctrs::field(<pttm>, "pttm_mat")`.
 #'
+#' A value that names no real date-time is made `NA`, with a warning that says
+#' why, as [as.parttime()] does for text that names none.  That is a value
+#' with:
+#'
+#' * a month outside 1 to 12, a day outside 1 to 31, an hour outside 0 to 23, a
+#'   minute outside 0 to 59, or seconds outside 0 to under 60;
+#' * a day past the end of its month, such as 30 February, or 29 February in a
+#'   year that is not a leap year.  An unknown month allows 31 days, and
+#'   February of an unknown year allows 29;
+#' * a year, month, day, hour or minute that is not a whole number.  Only the
+#'   seconds hold a fraction;
+#' * a UTC offset outside -12:00 to +14:00, unless it is the assumed offset;
+#' * a field that is infinite or `NaN`.
+#'
+#' The same check is made however a partial time is created: by `parttime()`,
+#' by [as.parttime()] from text in any `format`, from a matrix, from a `Date`
+#' or from a date-time.  Assigning to a field of an existing vector is not
+#' checked in this way: `x[, "month"] <- 13` carries over into the next year.
+#'
 #' @param year numeric vector to use for partial time year component
 #' @param month numeric vector to use for partial time month component
 #' @param day numeric vector to use for partial time day component
@@ -28,6 +47,10 @@ methods::setClass("partial_time")
 #'
 #' @examples
 #' parttime(2019)
+#' parttime(2019, 3, 4, 10, 30, 15.5, tzhour = 5.5)
+#'
+#' # one value for each element; `NA` is a field that is not known
+#' parttime(year = c(2019, 2020), month = c(3, NA))
 #'
 #' @export
 parttime <- function(
@@ -100,4 +123,146 @@ as_field_matrix <- function(x) {
   x <- x[, datetime_parts, drop = FALSE]
   storage.mode(x) <- "double"
   x
+}
+
+
+
+# The fields that hold whole numbers.  Only the seconds hold a fraction of
+# their unit, and the offset holds its minutes as a fraction of an hour.
+whole_number_fields <- c("year", "month", "day", "hour", "min")
+
+
+
+# The least and greatest value of each field that has a fixed range.  They are
+# the ranges the parsers' patterns read, which have no hour 24.  Seconds run
+# from 0 to under 60, with no sixty-first second, and are checked beside these.
+datetime_field_limits <- rbind(
+  data.frame(field = "month", least = 1, most = 12),
+  data.frame(field = "day", least = 1, most = 31),
+  data.frame(field = "hour", least = 0, most = 23),
+  data.frame(field = "min", least = 0, most = 59)
+)
+
+
+
+#' Find values that name no real date-time
+#'
+#' The check every way of making a partial time shares.  A value is refused
+#' when a field is not a finite number, when a field other than the seconds
+#' holds a fraction, when a field is outside its range, and when
+#' `is_impossible_datetime()` refuses it as it refuses parsed text: a day past
+#' the end of its month, or a UTC offset outside -12:00 to +14:00.  An offset
+#' equal to the assumed one is the user's choice, as it is for parsed text, and
+#' is not judged.  The year has no range.
+#'
+#' @param m a field matrix, as `as_field_matrix()` gives it
+#' @return A character vector with one element for each row: why the row names
+#'   no real date-time, or `NA` where it names one
+#' @noRd
+invalid_datetime_reason <- function(m) {
+  reason <- rep(NA_character_, nrow(m))
+
+  for (field in datetime_parts) {
+    value <- m[, field]
+    reason <- note_invalid_field(
+      reason, is.nan(value) | is.infinite(value), field, value,
+      "is not a finite number"
+    )
+  }
+
+  for (field in whole_number_fields) {
+    value <- m[, field]
+    reason <- note_invalid_field(
+      reason, value %% 1 != 0, field, value, "is not a whole number"
+    )
+  }
+
+  for (i in seq_len(nrow(datetime_field_limits))) {
+    least <- datetime_field_limits$least[i]
+    most <- datetime_field_limits$most[i]
+    value <- m[, datetime_field_limits$field[i]]
+    reason <- note_invalid_field(
+      reason, value < least | value > most, datetime_field_limits$field[i],
+      value, paste0("is not from ", least, " to ", most)
+    )
+  }
+
+  reason <- note_invalid_field(
+    reason, m[, "sec"] < 0 | m[, "sec"] >= 60, "sec", m[, "sec"],
+    "is not from 0 to under 60"
+  )
+
+  # the offset that is not written beside a value is the assumed one
+  judged <- m
+  judged[!tz_offset_is_written(m[, "tzhour"]), "tzhour"] <- NA
+  impossible <- which(is.na(reason))
+  impossible <- impossible[is_impossible_datetime(judged[impossible, , drop = FALSE])]
+
+  # judged again without the offset, which leaves the day as the only fault
+  judged[, "tzhour"] <- NA
+  past_end <- is_impossible_datetime(judged[impossible, , drop = FALSE])
+  reason[impossible] <- ifelse(
+    past_end,
+    paste("day", m[impossible, "day"], "is past the end of its month"),
+    paste(
+      "UTC offset", tz_offset_text(m[impossible, "tzhour"], sep = ":"),
+      "is outside -12:00 to +14:00"
+    )
+  )
+
+  reason
+}
+
+
+
+# `reason`, with the fault of `field` noted on the rows that are `bad` and have
+# no reason yet.  A row whose `bad` is `NA` holds no value to fault.
+note_invalid_field <- function(reason, bad, field, value, fault) {
+  new <- which(bad & is.na(reason))
+  reason[new] <- paste(field, value[new], fault)
+  reason
+}
+
+
+
+# What `on.na` is told when values are made `NA` because they name no real
+# date-time: how many, and the reasons of the first few.
+invalid_datetime_message <- function(reason) {
+  bad <- which(!is.na(reason))
+  shown <- utils::head(bad, 5)
+  paste0(
+    wrap(
+      "Values that name no real date-time were made NA ",
+      sprintf(
+        "(%.f of %.f (%.1f%%)). ",
+        length(bad), length(reason), length(bad) / length(reason) * 100
+      ),
+      "The first of them:"
+    ),
+    "\n\n",
+    paste0("    element ", shown, ": ", reason[shown], collapse = "\n"),
+    if (length(bad) > length(shown)) "\n    ...",
+    "\n"
+  )
+}
+
+
+
+# The function that signals values made `NA`, from the `on.na` argument of
+# `as.parttime()`.
+on_na_handler <- function(on.na) {
+  if (is.null(on.na)) {
+    on.na <- "suppress"
+  }
+
+  if (is.character(on.na)) {
+    on.na <- switch(on.na,
+      warning = warning,
+      error = stop,
+      suppress = identity,
+      stop("Invalid argument passed to `on.na`. See ?as.parttime for details.")
+    )
+  }
+
+  on.na
 }

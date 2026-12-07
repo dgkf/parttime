@@ -57,6 +57,16 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   order does not matter: a matrix with `month` before `year` was read with the
   two exchanged.  A matrix that is not numeric, lacks a field, names one twice
   or has another column is an error that says which.
+* A value that names no real date-time is refused however it is made, where
+  only the two text parsers refused it: `parttime(2019, 13)`,
+  `parttime(2019, 2, 30)`, a matrix and text read with a custom `format` gave
+  values that later stopped `format()`.  Such a value is made `NA` and reported
+  through `on.na`, which is a warning by default, as the parsers do.  Refused
+  are a month, day, hour, minute or second outside its range, a day past the
+  end of its month, a UTC offset outside -12:00 to +14:00 that is not the
+  assumed one, a fraction in any field but the seconds, and an infinite field.
+  Assigning to a field (`x[, "month"] <- 13`) still carries over into the next
+  field.
 
 # parttime 0.1.2
 

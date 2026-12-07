@@ -1,5 +1,10 @@
 #' Coerce an object to a parttime object
 #'
+#' @details
+#' A value that names no real date-time, such as month 13 or 30 February, is
+#' made `NA` and reported through `on.na`, whatever `x` is and whatever
+#' `format` read it; the Details of [parttime()] list what is refused.
+#'
 #' @param x an object for coersion
 #' @param format a `function` or `character` value. If a
 #'   `function`, it should accept a character vector and return a matrix of
@@ -27,7 +32,7 @@
 #'
 #' # format function that returns a matrix of components
 #' utf8_str <- function(x) intToUtf8(utf8ToInt(x) - 16)
-#' as.parttime(c("B@", "B@A@"), format = function(x) cbind(year = sapply(x, utf8_str)))
+#' as.parttime(c("B@@@", "B@A@"), format = function(x) cbind(year = sapply(x, utf8_str)))
 #' # <partial_time<YMDhmsZ>[2]>
 #' # [1] "2000" "2010"
 #'
@@ -250,18 +255,7 @@ vec_cast.partial_time.POSIXt <- function(
 vec_cast.partial_time.character <- function(
     x, to, ...,
     format = parse_iso8601_datetime, on.na = warning) {
-  if (is.null(on.na)) {
-    on.na <- "suppress"
-  }
-
-  if (is.character(on.na)) {
-    on.na <- switch(on.na,
-      warning = warning,
-      error = stop,
-      suppress = identity,
-      stop("Invalid argument passed to `on.na`. See ?as.parttime for details.")
-    )
-  }
+  on.na <- on_na_handler(on.na)
 
   pttm_mat <- if (length(x) > 0L) {
     if (is.function(format)) {
@@ -274,8 +268,10 @@ vec_cast.partial_time.character <- function(
     parse_to_parttime_matrix(NA_character_)[NULL, , drop = FALSE]
   }
 
+  # a value the format read that names no real date-time is made `NA` by the
+  # matrix cast, and reported below with the values that did not parse
   pttm_mat <- clean_parsed_parttime_matrix(pttm_mat)
-  res <- as.parttime(pttm_mat)
+  res <- as.parttime(pttm_mat, on.na = "suppress")
 
   # if NAs are introduced during coercion, emit on.na callback
   if (any(is.na(res) & !is.na(x))) {
@@ -295,7 +291,12 @@ vec_cast.partial_time.character <- function(
 #' matrix that is not numeric, that lacks a field, names one twice or has any
 #' other column is an error.
 #'
+#' A row that names no real date-time is made `NA` throughout and reported
+#' through `on.na`, as text that names none is; see the Details of
+#' [parttime()] for what is refused.
+#'
 #' @inheritParams vctrs::vec_cast
+#' @inheritParams as.parttime
 #'
 #' @return A `partial_time` vector
 #'
@@ -307,8 +308,17 @@ vec_cast.partial_time.character <- function(
 #' as.parttime(fields)
 #'
 #' @exportS3Method vec_cast.partial_time matrix
-vec_cast.partial_time.matrix <- function(x, to, ...) {
-  new_partial_time(as_field_matrix(x))
+vec_cast.partial_time.matrix <- function(x, to, ..., on.na = "warning") {
+  fields <- as_field_matrix(x)
+
+  reason <- invalid_datetime_reason(fields)
+  invalid <- !is.na(reason)
+  if (any(invalid)) {
+    fields[invalid, ] <- NA
+    on_na_handler(on.na)(invalid_datetime_message(reason))
+  }
+
+  new_partial_time(fields)
 }
 
 
@@ -416,7 +426,7 @@ as.character.partial_time <- function(x, ...) {
 # unknown.  Each field is written down to the last one known, and an unknown
 # field before that as `-`, which the CDISC parser reads.
 iso8601_text <- function(m) {
-  whole <- c("year", "month", "day", "hour", "min")
+  whole <- whole_number_fields
   fractional <- !is.na(m[, whole, drop = FALSE]) & m[, whole, drop = FALSE] %% 1 != 0
   if (any(fractional)) {
     stop(
