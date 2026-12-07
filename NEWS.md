@@ -50,7 +50,11 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   that agree in every field they share no longer stop `na.rm = TRUE`.
 * `sort()`, `order()`, `min()`, `max()` and `range()` place a partial time by
   the time it denotes, in UTC, where they compared the fields as written:
-  `10:00+05:00` now sorts before `08:00Z`, and they agree with `<`.
+  `10:00+05:00` now sorts before `08:00Z`, and for values with every field
+  known they agree with `<`.  A partial value with an offset other than zero
+  can still be placed otherwise than `<` finds, because only its known fields
+  are converted: one with no time of day, and one with its hour known and its
+  minute unknown at an offset that has minutes.
   `vctrs::vec_order()`, `vctrs::vec_sort()` and `dplyr::arrange()` use the same
   key.  A value with an unknown offset is placed as written.  Values at the
   same time share a rank, so `order(x, y)` goes on to `y` for them.  `range()`

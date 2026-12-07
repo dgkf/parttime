@@ -22,12 +22,29 @@
 #' * An unknown field comes after every known value of that field, so of
 #'   values that agree as far as they go, the one that says more comes first:
 #'   `"2015-04-13"`, then `"2015-04"`, then `"2015"`.
-#' * A value with no time of day is placed by its date as written, whatever
-#'   its offset, because an offset has no hour to move.
 #'
 #' Values with the same key share a rank, so `order(x, y)` goes on to `y` for
 #' them.  A wholly missing value ranks `NA`, so `sort()` drops it as it does
 #' for any other vector, and `order()` puts it last.
+#'
+#' @section Partial values with an offset:
+#' The order agrees with `<` for values with every field known.  For a partial
+#' value with an offset other than zero it need not: only the fields that are
+#' known are converted, so the key can place such a value on the other side of
+#' a value that `<` finds it definitely before or after.  There are two cases.
+#'
+#' * A value with no time of day is placed by its date as written, because an
+#'   offset has no hour to move.  The first of January 2020 at `+05:00` ends at
+#'   19:00 in UTC on that day, so `<` finds it before `2020-01-01T20:00Z`.  Its
+#'   key has the same date and an unknown hour, which comes last, so it is
+#'   sorted after.
+#' * A value with its hour known and its minute unknown, at an offset that has
+#'   minutes, has the hours of the offset subtracted and not the minutes.  Ten
+#'   o'clock at `+05:30` lies between 04:30 and 05:30 in UTC, so `<` finds it
+#'   before `05:45Z` on that day.  Its key has hour 5 and an unknown minute, so
+#'   it is sorted after.
+#'
+#' Neither arises for a value at offset zero, which needs no conversion.
 #'
 #' @param x a partial_time object
 #' @param ... unused

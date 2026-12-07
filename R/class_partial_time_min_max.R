@@ -54,7 +54,8 @@ min_max_row <- function(f, fields, na.rm = FALSE) {
 #' `23:00-05:00` is later than `03:00Z` on the next day.  The value returned
 #' keeps the offset it was written with.  A value whose offset is unknown is
 #' compared as written.  [xtfrm.partial_time()] describes the key, which
-#' `sort()` and `order()` use too.
+#' `sort()` and `order()` use too, and the two cases in which a partial value
+#' with an offset is placed otherwise than `<` finds.
 #'
 #' The result is always one of the values given, never a mixture of fields
 #' from several.  Of no values, or of only missing values with `na.rm = TRUE`,
