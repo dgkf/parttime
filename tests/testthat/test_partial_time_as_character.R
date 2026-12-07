@@ -2,8 +2,8 @@
 # the text without an offset and `offset` the offset the value is given, if
 # any.  The default parser reads every row but those with a field missing
 # before a known one, which are in the CDISC form and are read by that parser.
-# An offset is given only to a time with minutes: the default parser reads it
-# after nothing coarser, and the CDISC parser reads none.
+# An offset is given only to a value with a time of day: no parser reads one
+# after a date alone.
 round_trip_values <- rbind(
   # every precision from the year to a fraction of a second
   data.frame(datetime = "2019", offset = "", parser = "iso8601"),
@@ -35,6 +35,9 @@ round_trip_values <- rbind(
   data.frame(datetime = "2019-03-04T10:30:15", offset = "+14:00", parser = "iso8601"),
   data.frame(datetime = "2019-03-04T10:30:15", offset = "-12:00", parser = "iso8601"),
   data.frame(datetime = "2019-03-04T10:30:15.25", offset = "-09:30", parser = "iso8601"),
+  # an offset with minutes after an hour alone
+  data.frame(datetime = "2019-03-04T10", offset = "+05:30", parser = "iso8601"),
+  data.frame(datetime = "2019-03-04T10", offset = "-04:00", parser = "iso8601"),
   # a field missing before a known one
   data.frame(datetime = "2003---15", offset = "", parser = "cdisc"),
   data.frame(datetime = "--12-15", offset = "", parser = "cdisc"),
@@ -46,7 +49,11 @@ round_trip_values <- rbind(
   data.frame(datetime = "2003-12--T13:15:17", offset = "", parser = "cdisc"),
   data.frame(datetime = "2003---15T13:15:17", offset = "", parser = "cdisc"),
   data.frame(datetime = "--12--T13:15:17", offset = "", parser = "cdisc"),
-  data.frame(datetime = "--12-15T13:-:17", offset = "", parser = "cdisc")
+  data.frame(datetime = "--12-15T13:-:17", offset = "", parser = "cdisc"),
+  # an offset beside a field missing before a known one
+  data.frame(datetime = "2003---15T10:30", offset = "+05:30", parser = "cdisc"),
+  data.frame(datetime = "--12-15T10:30:15", offset = "-04:00", parser = "cdisc"),
+  data.frame(datetime = "2003-12-15T-:30", offset = "+05:30", parser = "cdisc")
 )
 
 # One value that is written in a form no parser reads: its fields, the text it
@@ -67,16 +74,6 @@ unread_values <- rbind(
   unread("2019-03+05:30", "an offset with no time of day", 2019, 3, tzhour = 5.5),
   unread("2019-03-04+05:30", "an offset with no time of day", 2019, 3, 4, tzhour = 5.5),
   unread("2019-03-04-04:00", "an offset with no time of day", 2019, 3, 4, tzhour = -4),
-  unread("2019-03-04T10+05:30", "an offset with minutes after an hour alone",
-         2019, 3, 4, 10, tzhour = 5.5),
-  unread("2019-03-04T10-04:00", "an offset with minutes after an hour alone",
-         2019, 3, 4, 10, tzhour = -4),
-  unread("2003---15T10:30+05:30", "an offset beside a field unknown before a known one",
-         2003, NA, 15, 10, 30, tzhour = 5.5),
-  unread("--12-15T10:30:15-04:00", "an offset beside a field unknown before a known one",
-         NA, 12, 15, 10, 30, 15, tzhour = -4),
-  unread("2003-12-15T-:30+05:30", "an offset beside a field unknown before a known one",
-         2003, 12, 15, NA, 30, tzhour = 5.5),
   unread("-0044---15", "a negative year beside a field unknown before a known one",
          -44, NA, 15),
   unread("10000", "a year of more than four digits", 10000),
