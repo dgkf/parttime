@@ -2,19 +2,19 @@
 % Please edit documentation in R/class_timespan_is.R
 \name{is.na.timespan}
 \alias{is.na.timespan}
-\title{Check if elements of a partial time vector is NA}
+\title{Check if elements of a timespan vector are NA}
 \usage{
 \method{is.na}{timespan}(x, ...)
 }
 \arguments{
-\item{x}{partial_time vector to test}
+\item{x}{timespan vector to test}
 
 \item{...}{additional arguments unused}
 }
 \value{
 A logical vector indicating whether each element in the
-\code{partial_timespan} vector is \code{NA}.
+\code{timespan} vector is \code{NA}.
 }
 \description{
-Check if elements of a partial time vector is NA
+Check if elements of a timespan vector are NA
 }

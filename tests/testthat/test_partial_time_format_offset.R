@@ -46,9 +46,9 @@ test_that("an offset that rounds to zero is written as zero, with a plus", {
     )
     expect_equal(
       as.character(x),
-      c("2015-04-13 08:30:00.000 +0000", "2015-04-13 08:30:00.000 +0000",
-        "2015-04-13 08:30:00.000 -0001", "2015-04-13 08:30:00.000 +0000",
-        "2015-04-13 08:30:00.000 +0001")
+      c("2015-04-13T08:30:00", "2015-04-13T08:30:00",
+        "2015-04-13T08:30:00-00:01", "2015-04-13T08:30:00",
+        "2015-04-13T08:30:00+00:01")
     )
     for (i in seq_along(x)) {
       expect_equal(plain(x[i], tz = TRUE), plain(x, tz = TRUE)[i])
@@ -98,6 +98,28 @@ test_that("format() leaves out a negative assumed offset and a missing one", {
   })
 })
 
+test_that("format() writes an offset whatever the other elements hold", {
+  # each case is one vector whose elements all have the same offset, which is
+  # not the assumed one, so leaving it out would change what the text denotes
+  cases <- rbind(
+    data.frame(assumed = -240, text = "2024-03-10T08:00Z", expected = "2024-03-10 08:00+00:00"),
+    data.frame(assumed = NA, text = "2024-03-10T08:00Z", expected = "2024-03-10 08:00+00:00"),
+    data.frame(assumed = 0, text = "2024-03-10T08:00+05:30", expected = "2024-03-10 08:00+05:30"),
+    data.frame(assumed = 330, text = "2024-03-10T08:00+05:30", expected = "2024-03-10 08:00")
+  )
+  for (i in seq_len(nrow(cases))) {
+    withr::with_options(list(parttime.assume_tz_offset = cases$assumed[i]), {
+      one <- as.parttime(cases$text[i])
+      expect_identical(plain(one), cases$expected[i])
+      expect_identical(plain(c(one, one)), rep(cases$expected[i], 2))
+      expect_identical(
+        plain(as.timespan(one)),
+        sprintf("[%s \u2014 %s)", cases$expected[i], sub("08:00", "08:01", cases$expected[i]))
+      )
+    })
+  }
+})
+
 test_that("print() and a timespan show the same offset text", {
   withr::with_options(list(parttime.assume_tz_offset = 0), {
     x <- as.parttime(c("2024-03-10T08:00-04:00", "2024-03-10T08:00-05:30", "2024-03-10T08:00+05:45"))
@@ -136,16 +158,16 @@ test_that("format() text reads back as the same value for every offset", {
 
 test_that("as.character() writes an offset with one sign and its own hour and minute", {
   cases <- c(
-    "2024-03-10T08:00:00-04:00" = "2024-03-10 08:00:00.000 -0400",
-    "2024-03-10T08:00:00-05:30" = "2024-03-10 08:00:00.000 -0530",
-    "2024-03-10T08:00:00-03:30" = "2024-03-10 08:00:00.000 -0330",
-    "2024-03-10T08:00:00-00:30" = "2024-03-10 08:00:00.000 -0030",
-    "2024-03-10T08:00:00+05:30" = "2024-03-10 08:00:00.000 +0530",
-    "2024-03-10T08:00:00+05:45" = "2024-03-10 08:00:00.000 +0545",
-    "2024-03-10T08:00:00+05:20" = "2024-03-10 08:00:00.000 +0520",
-    "2024-03-10T08:00:00Z"      = "2024-03-10 08:00:00.000 +0000",
-    "2024-03-10T08:00:15.250-09:30" = "2024-03-10 08:00:15.250 -0930",
-    "2024-03-10"                = "2024-03-10 +0000"
+    "2024-03-10T08:00:00-04:00" = "2024-03-10T08:00:00-04:00",
+    "2024-03-10T08:00:00-05:30" = "2024-03-10T08:00:00-05:30",
+    "2024-03-10T08:00:00-03:30" = "2024-03-10T08:00:00-03:30",
+    "2024-03-10T08:00:00-00:30" = "2024-03-10T08:00:00-00:30",
+    "2024-03-10T08:00:00+05:30" = "2024-03-10T08:00:00+05:30",
+    "2024-03-10T08:00:00+05:45" = "2024-03-10T08:00:00+05:45",
+    "2024-03-10T08:00:00+05:20" = "2024-03-10T08:00:00+05:20",
+    "2024-03-10T08:00:00Z"      = "2024-03-10T08:00:00",
+    "2024-03-10T08:00:15.250-09:30" = "2024-03-10T08:00:15.25-09:30",
+    "2024-03-10"                = "2024-03-10"
   )
   withr::with_options(list(parttime.assume_tz_offset = 0), {
     expect_equal(as.character(as.parttime(names(cases))), unname(cases))
@@ -160,7 +182,7 @@ test_that("as.character() handles missing values, a missing offset and length 0"
     x <- as.parttime(c("2024-03-10T08:00:00-04:00", NA, "2024-03-10T08:00:00+05:45"))
     expect_equal(
       as.character(x),
-      c("2024-03-10 08:00:00.000 -0400", NA, "2024-03-10 08:00:00.000 +0545")
+      c("2024-03-10T08:00:00-04:00", NA, "2024-03-10T08:00:00+05:45")
     )
     expect_equal(as.character(as.parttime(character(0))), character(0))
   })
@@ -169,7 +191,81 @@ test_that("as.character() handles missing values, a missing offset and length 0"
     x <- as.parttime(c("2024-03-10T08:00:00", "2024-03-10T08:00:00-04:00"))
     expect_equal(
       as.character(x),
-      c("2024-03-10 08:00:00.000", "2024-03-10 08:00:00.000 -0400")
+      c("2024-03-10T08:00:00", "2024-03-10T08:00:00-04:00")
+    )
+  })
+})
+
+test_that("tz_offset_text() writes a sign, the hours and the minutes", {
+  cases <- rbind(
+    data.frame(tzhour = 0, expected = "+00:00"),
+    data.frame(tzhour = 5.5, expected = "+05:30"),
+    data.frame(tzhour = -4, expected = "-04:00"),
+    data.frame(tzhour = -0.5, expected = "-00:30"),
+    data.frame(tzhour = -5.75, expected = "-05:45"),
+    data.frame(tzhour = 14, expected = "+14:00"),
+    data.frame(tzhour = -12, expected = "-12:00"),
+    # rounds to no minutes, so it is not behind UTC
+    data.frame(tzhour = -1e-9, expected = "+00:00")
+  )
+  expect_identical(tz_offset_text(cases$tzhour, sep = ":"), cases$expected)
+  for (i in seq_len(nrow(cases))) {
+    expect_identical(tz_offset_text(cases$tzhour[i], sep = ":"), cases$expected[i])
+  }
+  expect_identical(tz_offset_text(c(5.5, -4), sep = ""), c("+0530", "-0400"))
+  expect_identical(tz_offset_text(numeric(0), sep = ":"), character(0))
+  expect_identical(tz_offset_text(numeric(0), sep = ""), character(0))
+})
+
+test_that("tz_offset_text() has no text for an unknown offset", {
+  expect_identical(tz_offset_text(NA_real_, sep = ":"), NA_character_)
+  expect_identical(tz_offset_text(NA_real_, sep = ""), NA_character_)
+  expect_identical(
+    tz_offset_text(c(5.5, NA, -4, NA), sep = ":"),
+    c("+05:30", NA, "-04:00", NA)
+  )
+  expect_identical(tz_offset_text(c(NA_real_, NA_real_), sep = ":"), c(NA_character_, NA_character_))
+
+  # the callers that hand over an unknown offset write nothing for it
+  withr::local_options(parttime.assume_tz_offset = 0)
+  x <- parttime(2020, 3, 4, 10, 30, tzhour = c(5.5, NA, 0))
+  expect_identical(
+    as.character(x),
+    c("2020-03-04T10:30+05:30", "2020-03-04T10:30", "2020-03-04T10:30")
+  )
+  expect_identical(
+    crayon::strip_style(format(x, quote = FALSE)),
+    c("2020-03-04 10:30+05:30", "2020-03-04 10:30", "2020-03-04 10:30")
+  )
+  expect_identical(
+    crayon::strip_style(format(x, tz = TRUE, quote = FALSE)),
+    c("2020-03-04 10:30+05:30", "2020-03-04 10:30", "2020-03-04 10:30+00:00")
+  )
+  # a day past the end of its month with no offset to judge
+  fields <- field_matrix_of(2019, 2, 30, 10, 30, 15, NA)
+  expect_identical(invalid_datetime_reason(fields), "day 30 is past the end of its month")
+})
+
+test_that("format() leaves out the assumed offset for every whole minute", {
+  # every offset from -12:00 to +14:00; 48 of them, such as -511 minutes, do
+  # not come back exactly from hours
+  assumed <- -720:840
+  # the offset in hours that a value takes from each assumed offset
+  x <- parttime(2024, 3, 10, 8, 0, tzhour = assumed / 60)
+  text <- character(length(assumed))
+  for (i in seq_along(assumed)) {
+    withr::with_options(list(parttime.assume_tz_offset = assumed[i]), {
+      text[i] <- plain(x[i])
+    })
+  }
+  expect_identical(assumed[text != "2024-03-10 08:00"], integer(0))
+  expect_identical(unique(text), "2024-03-10 08:00")
+
+  withr::with_options(list(parttime.assume_tz_offset = -511), {
+    x <- as.parttime(c("2024-03-10T08:00", "2024-03-10T08:00-08:31", "2024-03-10T08:00-08:30"))
+    expect_identical(
+      plain(x),
+      c("2024-03-10 08:00", "2024-03-10 08:00", "2024-03-10 08:00-08:30")
     )
   })
 })

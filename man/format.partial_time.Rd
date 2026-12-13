@@ -4,34 +4,30 @@
 \alias{format.partial_time}
 \title{Format a parttime object}
 \usage{
-\method{format}{partial_time}(
-  x,
-  ...,
-  quote = TRUE,
-  verbose = getOption("parttime.print_verbose", FALSE),
-  tz
-)
+\method{format}{partial_time}(x, ..., quote = TRUE)
 }
 \arguments{
 \item{x}{A \code{partial_time} object}
 
-\item{...}{Not used.  Arguments that \code{\link[=format]{format()}} takes for other types, such
-as the \code{justify}, \code{digits} and \code{na.encode} that a \code{data.frame} passes on
-when it is formatted or printed, are accepted and ignored.}
+\item{...}{Additional arguments passed to \link{format_field_matrix}}
 
 \item{quote}{A \code{logical} indicating whether to add quotation marks around
 formatted objects}
-
-\item{verbose}{a \code{logical} value indicating whether to include full
-timestamps, even if partially missing.}
-
-\item{tz}{a \code{logical} value indicating whether to include timezone
-information. By default, will only display time zones if they are not
-missing and not equal to the assumed timezone option.}
 }
 \value{
 A \code{character} vector representation of a \code{partial_time} vector
 }
 \description{
 Format a parttime object
+}
+\details{
+The text is for a reader: a space between the date and the time, seconds
+truncated to the millisecond, and the UTC offset where it is known and is
+not the assumed one (see \link{parttime_options}).  For text to store and read
+back, use \link[=as.character.partial_time]{as.character()}.
+
+A value with no time of day that is written with its offset is not read
+back: a year, a month or a date such as \code{"2020+05:30"}, \code{"2020-03+05:30"} or
+\code{"2020-03-04+00:00"}.  ISO 8601 has an offset only after a time, so
+\code{\link[=as.parttime]{as.parttime()}} gives \code{NA} for that text, with its warning.
 }

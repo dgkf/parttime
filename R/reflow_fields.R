@@ -33,7 +33,10 @@
 #' With `days` given, the fields are held to that size, and the count of days
 #' and a fraction in the year or the month are not checked.
 #'
-#' @param fmat a fields matrix as part of a partial_time or partial_difftime
+#' @param fmat the field matrix of a `partial_time`, or the difference of two
+#'   such matrices: a numeric matrix with a column for each of `year`, `month`,
+#'   `day`, `hour`, `min` and `sec`.  Any other column, such as `tzhour`, is
+#'   returned as it is.
 #' @param days a logical indicating whether year and month should be consolidated
 #'   into total days. If an integer is provided, days should represent the
 #'   "leap-time" to add on top of non-leap conversion.
@@ -42,7 +45,8 @@
 #'
 #' @examples
 #'
-#' # example with difftimes (when you only care about days of change)
+#' # the difference of the fields of two values (when you only care about days
+#' # of change)
 #'
 #' x <- as.parttime("2019-06-23 04:33:21.123")
 #' y <- as.parttime("2018-02-08 12:59:28.987")

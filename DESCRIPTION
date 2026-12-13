@@ -29,7 +29,6 @@ Description:
     conveniently.
 License: MIT + file LICENSE
 Encoding: UTF-8
-LazyData: true
 BugReports: https://github.com/dgkf/parttime/issues
 URL: https://dgkf.github.io/parttime/, https://github.com/dgkf/parttime
 Depends:
@@ -40,11 +39,12 @@ Imports:
     methods,
     pillar (>= 1.4.0),
     utils,
-    vctrs (>= 0.2.0)
+    vctrs (>= 0.4.0)
 Suggests:
     dplyr,
     withr,
     testthat,
+    tibble,
     knitr,
     rmarkdown
 Roxygen: list(markdown = TRUE)

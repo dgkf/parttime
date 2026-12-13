@@ -176,10 +176,15 @@ test_that("week dates among other values keep their places", {
 
 test_that("a week with no weekday is the span of its seven days", {
   withr::local_options(parttime.assume_tz_offset = 0)
-  x <- as.timespan(c(
-    "2005-W13", "2004-W13", "2009-W01", "2020-W53", "2005W13", "2019-W53",
-    "2019-W00"
-  ))
+  # 2019 has 52 weeks and no year has a week 00
+  expect_warning(
+    x <- as.timespan(c(
+      "2005-W13", "2004-W13", "2009-W01", "2020-W53", "2005W13", "2019-W53",
+      "2019-W00"
+    )),
+    "Values could not be parsed (2 of 7 (28.6%))",
+    fixed = TRUE
+  )
   expect_identical(unname(is.na(x)), c(rep(FALSE, 5), TRUE, TRUE))
   expect_identical(
     crayon::strip_style(format(x[1:5], quote = FALSE)),

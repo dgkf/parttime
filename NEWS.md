@@ -165,25 +165,181 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   writes midnight as a date alone, so only the date was imputed, and the
   offset was lost.  A value of a type that `as.parttime()` does not convert,
   such as a number, is now an error, where it was read as text.
-* A `data.frame` with a `partial_time` column can be formatted and printed:
-  `format()` of a `partial_time` ignores the `justify`, `digits` and
-  `na.encode` that a `data.frame` passes on, where it stopped with "unused
-  argument".
-* A tibble with a `partial_time` or a `timespan` column prints.  Their pillar
-  used the `subclass` argument of `pillar::new_pillar_shaft()`, which pillar
-  has made an error; the package now needs pillar 1.4.0, which added the
-  `class` argument it uses instead.
-* `pillar::pillar()` of an empty `partial_time` or `timespan` is zero wide,
-  where its width was `-Inf` with a warning and printing it stopped.
-* `format()` and `as.character()` round the seconds to the millisecond as a
-  whole, as `as.POSIXlt()` does, and carry a second that rounds up to 60 into
-  the minute: 59.9999 seconds past 10:30 is written 10:31:00, where it was
-  written 10:30:59.000, and 0.9996 seconds is 01 where it was 00.000.
-* A printed `partial_time` whose values share one UTC offset names it once in
-  the header, as `Z`, `+2` or `-0530`, and leaves it out of the values; values
-  with different offsets show `+tz` and their own offsets, as before.  The
-  header showed `+tz` for every vector.  Wholly missing values are left out of
-  the comparison.  `format()` writes the offset of each value as it did.
+* `rep()` of a partial time repeats as base R does: `rep(x, 2)` repeats the
+  whole vector, where it repeated each element, and `times` takes one count per
+  element.
+* `head()` and `tail()` of a partial time work.  They stopped because `dim()`
+  gave the length, which made a partial time look like an array to base R.
+  `dim()` now gives `NULL`, as for any other vector, so `nrow()` does too; use
+  `length()`.
+* `x[] <- value` assigns every element of a partial time, where it stopped.
+  `x[i] <- value` reads `i` as `x[i]` does, so an index that is missing, is a
+  negative position past the end, or is a logical vector of another length is
+  an error.  A positive position past the end lengthens the vector, as it does
+  for a base R vector, with missing values in between, so `rbind()` of data
+  frames that hold a partial time column works.  Reading or assigning a field
+  of an empty vector, `x[, "month"]`, works.
+* `max()` and `min()` of one partial time with `na.rm = TRUE` return it, where
+  they stopped.  Of no values, or of only missing values with `na.rm = TRUE`,
+  they return a missing value with a warning, where they stopped; base R gives
+  an infinite `Date` in that case, which a partial time cannot hold.  Values
+  that agree in every field they share no longer stop `na.rm = TRUE`.
+* `sort()`, `order()`, `min()`, `max()` and `range()` place a partial time by
+  the time it denotes, in UTC, where they compared the fields as written:
+  `10:00+05:00` now sorts before `08:00Z`, and for values with every field
+  known they agree with `<`.  A partial value with an offset other than zero
+  can still be placed otherwise than `<` finds, because only its known fields
+  are converted: one with no time of day, and one with its hour known and its
+  minute unknown at an offset that has minutes.
+  `vctrs::vec_order()`, `vctrs::vec_sort()` and `dplyr::arrange()` use the same
+  key.  A value with an unknown offset is placed as written.  Values at the
+  same time share a rank, so `order(x, y)` goes on to `y` for them.  `range()`
+  has a method and returns `min()` then `max()`.  See `?xtfrm.partial_time`.
+* `parttime::pmax()` and `parttime::pmin()` no longer exist, so attaching the
+  package no longer masks base R's for every class.  `base::pmax()` and
+  `base::pmin()` work on a partial time and are what `pmax(x, y)` now calls:
+  they recycle, treat a missing value as for any vector, and follow the UTC
+  offset as `<` does.  Two things differ from the removed functions.  Where
+  `<` cannot say which value is the earlier (`"2017"` and `"2017-01"`), the
+  value of the first argument is kept, where the less complete one was
+  returned; and `na.rm = TRUE` concerns wholly missing values only, where it
+  also made the more complete value win.  Give them partial times: convert
+  other arguments with `as.parttime()` first.  The first argument must be a
+  partial time, since `pmax("2020", x)` returns a list without a warning, as it
+  did before.  See "Elementwise extremes" in `?max.partial_time`.
+* The help for `max()` and `min()` says what they return for partial values
+  (an unknown field is a missing value, so without `na.rm` the value that says
+  least wins among those level so far), and its example runs.
+* A partial time combines with a `Date` or a `POSIXct` into a partial time,
+  where `c(x, as.Date("2020-01-01"))` stopped.  The other values are converted
+  as `as.parttime()` converts them.  This holds for `c()` when its first
+  argument is a partial time, and in any order for `vctrs::vec_c()`,
+  `dplyr::bind_rows()`, `dplyr::if_else()`, `dplyr::coalesce()` and joins.  See
+  `?vec_ptype2.partial_time`.
+* `c(x, "2020")` works when `x` is a partial time, where it stopped: `c()`
+  converts text with `as.parttime()`, which warns of text it cannot parse and
+  gives a missing value for it.  Text has no common type with a partial time,
+  so `vctrs::vec_c()`, `dplyr::bind_rows()`, `dplyr::if_else()`,
+  `dplyr::coalesce()` and joins still refuse the combination, as before:
+  otherwise a text column would be read as dates, and a join would match text
+  that does not parse to a missing key.  Convert text with `as.parttime()`
+  first.
+* parttime requires vctrs 0.4.0 or later, where it asked for 0.2.0.  Assignment
+  with `x[i] <- value` needs `vctrs::vec_as_location(missing = "error")` to
+  refuse every form of `NA` index, and ordering needs `vctrs::vec_order()` to
+  use the comparison proxy of the class.
+* `as.POSIXct()`, `as.POSIXlt()`, `as.Date()`, `as.double()` and `as.numeric()`
+  warn when a value is partial, as they were written to: the warning never
+  fired.  It names the missing fields and says what the conversion does with
+  them (a missing time of day is read as zero; a value with no year, month, day
+  or UTC offset converts to `NA`).  `warn = FALSE` turns it off.  A value with
+  no year now converts to `NA`, where it gave a date in year 0.  The
+  conversions are documented in `?partial_time_conversion`.
+* `as.character()`, and so `paste()` and `write.csv()`, write ISO 8601 text
+  that `as.parttime()` reads back as the same value: `"2019"`,
+  `"2019-03-04T10:30:15.25"`, `"2019-03-04T10:30+05:30"`.  It wrote
+  `"2019 +0000"`, which did not parse.  Seconds keep the whole of their
+  fraction, the UTC offset is written as `+hh:mm` only when it is not the
+  assumed one (as `format()` decides), a field unknown before a known one is
+  written in the CDISC form (`"2003---15"`, where the month was dropped), and
+  a fractional hour or minute is a clear error.  See
+  `?as.character.partial_time` for the values that are written but not read
+  back.  `format()` and `print()` share the rule for the offset, which now
+  compares an offset with the assumed one in whole minutes, so they hide an
+  offset within half a minute of the assumed one.
+* `data.frame(t = x)` and `as.data.frame(x)` hold a `partial_time` vector in
+  one column, as a tibble does, where they made seven numeric columns
+  (`t.year`, `t.month`, ...).  `cbind()` and `merge()` of data frames,
+  `df$t <- x`, `write.csv()` and printing the data frame work with the column.
+  `summary()` of a `partial_time` vector is new and gives four exact counts
+  (`Length`, `Complete`, `Partial`, `NA's`), which `summary()` of the data
+  frame shows for the column.  Three base functions do not see the column as
+  they saw the seven numeric ones: `na.omit(df)` keeps a row whose partial
+  time is missing, without a warning (use `df[!is.na(df$t), ]`), and
+  `complete.cases(df)` and `as.matrix(df)` stop (use `!is.na(df$t)`, and
+  `df$t <- as.character(df$t)` before `as.matrix()`).  See "In a data frame" in
+  `?parttime`.
+* `as.parttime()` of a matrix finds the seven field columns by name, so their
+  order does not matter: a matrix with `month` before `year` was read with the
+  two exchanged.  A matrix that is not numeric, lacks a field, names one twice
+  or has another column is an error that says which.  A logical matrix that
+  holds only `NA` is still taken as missing values.
+* A value that names no real date-time is refused however it is made, where
+  only the two text parsers refused it: `parttime(2019, 13)`,
+  `parttime(2019, 2, 30)`, a matrix and text read with a custom `format` gave
+  values that later stopped `format()`.  Such a value is made `NA` and reported
+  through `on.na`, which is a warning by default, as the parsers do.  Refused
+  are a month, day, hour, minute or second outside its range, a day past the
+  end of its month, a UTC offset outside -12:00 to +14:00 that is not the
+  assumed one, a fraction in any field but the seconds, and an infinite field.
+  The offset of a `POSIXct` or `POSIXlt` is the one the time zone database
+  gives and is kept whatever it is: the local mean time of `Asia/Manila` in
+  1800 is 15:56 behind UTC.  `as.POSIXct()` and the other conversions give the
+  instant of such a value, where an offset more than 14 hours from UTC gave
+  `NA`.  Assigning to a field (`x[, "month"] <- 13`) still carries over into the next
+  field.  The warning or error for a refused value, and the one for text that
+  did not parse, no longer name the internal call the value passed through.
+* A tibble with a `partial_time` or a `timespan` column prints again.  The
+  columns were built with an argument that pillar has since made an error.
+  parttime now requires pillar 1.4.0 or later, the version that introduced the
+  argument used in its place.
+* The header printed above a `partial_time` vector shows the UTC offset when
+  every element that is not missing has the same known one: `Z` for UTC, and
+  otherwise the offset as `format()` writes it, such as `+05:30`.  It shows
+  `+tz` when the offsets differ or any is unknown.  It showed `+tz` always.
+* `format()` writes or leaves out the UTC offset of an element on that
+  element's own value.  A vector whose offsets were all zero was written
+  without them even when zero was not the assumed offset, so the text read
+  back as a different value.  A value with no time of day that is written with
+  its offset is not read back at all: `as.parttime()` gives `NA` for a year, a
+  month or a date such as `"2020+05:30"` or `"2020-03-04+00:00"`, because
+  ISO 8601 has an offset only after a time.  `?format.partial_time` says so.
+* `format()` and printing show the second a value is in: 59.9996 seconds is
+  written as `59.999`, truncated to the milliseconds shown, where it was written
+  as `59.000`.  A year before 0000 is written with its sign and four digits as
+  ISO 8601 has it, `-0044`, where it was `-044`; `as.parttime()` reads that text
+  back as the same year.
+* `timespan(inclusive = )` reads a matrix with one row for each timespan and a
+  column for the start and for the end, as its help says.  It read the matrix
+  by column, so two timespans given `(TRUE, FALSE)` each came out closed at
+  both ends and open at both ends.  A matrix arranged with one column for each
+  timespan, which gave the intended result before, must now be transposed.
+  `inclusive` of any other shape, or with a missing value, is an error.
+* `as.timespan()` accepts the `format` argument in its help, which was refused
+  as an unused argument, and its help now describes it: a function that reads
+  text as timespans.  `as.timespan(NA)` is a missing timespan where it was a
+  malformed object, a timespan is returned as it is where that was an error,
+  no elements give an empty timespan where character input stopped, and a
+  number that is not the array inside a timespan is refused where it made an
+  object that could not be printed.
+* `as.timespan()` casts a `Date`, a `POSIXct` and a `POSIXlt`, by way of
+  `as.parttime()`: a `Date` is the whole of its day and a date-time is the one
+  time it names.  They were refused.
+* `as.timespan()` warns when text cannot be read, as `as.parttime()` does and
+  with the same message, and takes the same `on.na` argument to make that an
+  error or to silence it.  Such text, for example the interval
+  `"2003-12-15T10:00/2003-12-15T10:30"` or an empty string, became a missing
+  timespan without a word.  An `on.na` that is not one of the documented
+  values is now an error in both functions whether or not a value fails.
+* `timespan()` refuses an end that is before its start, such as
+  `timespan("2020", "2019")`, which it accepted.  The two are compared as
+  partial times are with `<`, so only an end that is before the start for every
+  time the two can denote is refused: `timespan("2019-06", "2019")` and a
+  timespan with a missing start or end are kept.
+* A `partial_time` cannot be cast to a logical: `vctrs::vec_cast(x, logical())`
+  and `as.logical(x)` are errors.  They returned `is.na(x)`, so a partial time
+  given where `TRUE` or `FALSE` was wanted was taken as `FALSE`.  `ifelse()`
+  with a partial time as its test is an error for that reason, where it chose
+  by which values were missing; write `ifelse(is.na(x), ...)` for that.
+* Printing a `partial_time` or a `timespan` vector longer than
+  `getOption("max.print")` stops at that many elements.  It printed every
+  element and then said that some had been left out.  The line that says how
+  many were left out ends with a newline, so what is printed next starts on
+  its own line.
+* The methods of the internal generic `minimally_increment()` for a
+  `partial_time` and for a matrix are registered as S3 methods.  They were
+  found only because the generic is called from inside the package, and
+  roxygen2 warned of them on every run.  Nothing that a user calls changes.
 
 # parttime 0.1.2
 
