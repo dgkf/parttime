@@ -50,3 +50,17 @@ test_that("a tibble with no rows prints", {
     c("# A tibble: 0 \u00d7 1", "# \u2139 1 variable: x <tmspn>")
   )
 })
+
+test_that("a pillar of no values is zero wide", {
+  x <- as.parttime(character(0))
+  expect_silent(shaft <- pillar::pillar_shaft(x))
+  expect_s3_class(shaft, "pillar_shaft_partial_time")
+  expect_equal(attr(shaft, "width"), 0L)
+  expect_silent(pillar::pillar(x))
+
+  ts <- as.timespan(x)
+  expect_silent(shaft <- pillar::pillar_shaft(ts))
+  expect_s3_class(shaft, "pillar_shaft_timespan")
+  expect_equal(attr(shaft, "width"), 0L)
+  expect_silent(pillar::pillar(ts))
+})

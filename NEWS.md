@@ -173,6 +173,8 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   used the `subclass` argument of `pillar::new_pillar_shaft()`, which pillar
   has made an error; the package now needs pillar 1.4.0, which added the
   `class` argument it uses instead.
+* `pillar::pillar()` of an empty `partial_time` or `timespan` is zero wide,
+  where its width was `-Inf` with a warning and printing it stopped.
 
 # parttime 0.1.2
 
