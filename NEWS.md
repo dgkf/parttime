@@ -169,6 +169,10 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   `format()` of a `partial_time` ignores the `justify`, `digits` and
   `na.encode` that a `data.frame` passes on, where it stopped with "unused
   argument".
+* A tibble with a `partial_time` or a `timespan` column prints.  Their pillar
+  used the `subclass` argument of `pillar::new_pillar_shaft()`, which pillar
+  has made an error; the package now needs pillar 1.4.0, which added the
+  `class` argument it uses instead.
 
 # parttime 0.1.2
 

@@ -57,11 +57,11 @@ test_that("a data.frame with a timespan column formats and prints", {
     df$x <- as.timespan(as.parttime(c("2015-04-13T10:30", NA)))
     expect_equal(
       crayon::strip_style(unclass(format(df)$x)),
-      c("[2015-04-13 10:30 — 2015-04-13 10:31)", "NA")
+      c("[2015-04-13 10:30 \u2014 2015-04-13 10:31)", "NA")
     )
     expect_equal(
       plain_lines(df)[2],
-      "1 1 [2015-04-13 10:30 — 2015-04-13 10:31)"
+      "1 1 [2015-04-13 10:30 \u2014 2015-04-13 10:31)"
     )
   })
 })
