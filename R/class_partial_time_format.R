@@ -47,6 +47,7 @@ format_field_matrix <- function(x,
     verbose = getOption("parttime.print_verbose", FALSE),
     tz) {
 
+  x <- round_seconds(x)
   tzcols <- .i(x, 2, "tzhour")
   tzs <- tz_consensus(x)
 
@@ -142,6 +143,31 @@ format_field_matrix <- function(x,
 
   x_str[x_omit] <- ""
   apply(x_str, 1, paste0, collapse = "")
+}
+
+
+
+#' Round the seconds of a fields matrix to the millisecond
+#'
+#' Text gives the seconds to the millisecond.  A second that rounds up to 60 is
+#' carried into the fields above with [reflow_fields()], as reading
+#' `"10:30:60.000"` with [strptime()] gives 10:31:00, so 59.9999 seconds past
+#' 10:30 is written as 10:31:00.000 wherever it is written.  The whole and the
+#' fraction of a rounded second can then be written apart, which leaves the
+#' whole part unrounded: 0.9996 seconds is "01" and ".000", not "00".
+#'
+#' @param x a fields matrix of a `partial_time`
+#'
+#' @return `x`, with its seconds rounded and any whole minute they make carried
+#'
+#' @keywords internal
+round_seconds <- function(x) {
+  x[, "sec"] <- round(x[, "sec"], 3)
+  carry <- which(x[, "sec"] >= 60)
+  if (length(carry)) {
+    x[carry, ] <- reflow_fields(x[carry, , drop = FALSE])
+  }
+  x
 }
 
 

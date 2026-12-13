@@ -175,6 +175,10 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   `class` argument it uses instead.
 * `pillar::pillar()` of an empty `partial_time` or `timespan` is zero wide,
   where its width was `-Inf` with a warning and printing it stopped.
+* `format()` and `as.character()` round the seconds to the millisecond as a
+  whole, as `as.POSIXlt()` does, and carry a second that rounds up to 60 into
+  the minute: 59.9999 seconds past 10:30 is written 10:31:00, where it was
+  written 10:30:59.000, and 0.9996 seconds is 01 where it was 00.000.
 
 # parttime 0.1.2
 

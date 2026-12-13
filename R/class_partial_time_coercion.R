@@ -323,12 +323,10 @@ vec_cast.logical.partial_time <- function(x, to, ...) {
 
 coerce_partial_time_to_POSIXlt <- function(x, tz = "GMT", ..., warn = TRUE) {
   if (warn) warn_partial(x)
+  x <- round_seconds(vctrs::field(x, "pttm_mat"))
   # `%z` reads a sign, then the hours and minutes as magnitudes.  The offset is
   # split after its sign is set aside because `%/%` and `%%` round towards
   # minus infinity: -5.5 gives -6 and 0.5, which would read as -06:30.
-  #
-  # The seconds are written whole and fraction together.  Formatted apart, the
-  # whole part rounds on its own: 0.7 gives "01" beside its ".700".
   tzmin <- round(x[, "tzhour"] * 60) %|NA|% 0
   out <- strptime(
     sprintf(
@@ -360,6 +358,7 @@ coerce_partial_time_to_POSIXlt <- function(x, tz = "GMT", ..., warn = TRUE) {
 as.character.partial_time <- function(x, ...) {
   nna <- !is.na(x)
   out <- rep_len(NA_character_, length(x))
+  x <- round_seconds(vctrs::field(x, "pttm_mat"))
 
   # The offset is written as a sign and the magnitude in hours and minutes,
   # because `%/%` and `%%` round towards minus infinity: -5.5 gives -6 and 0.5.
