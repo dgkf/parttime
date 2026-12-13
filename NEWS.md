@@ -343,6 +343,8 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
 * `as.parttime(NA)`, and assigning `NA` into a `partial_time`, give a missing
   value with no UTC offset, as `c(x, NA)`, `vctrs::vec_init()` and
   `dplyr::bind_rows()` already did.  It carried the assumed offset.
+* The package states that it needs lubridate 1.7.0, the first version whose
+  `wday()` takes the `week_start` that reading an ISO 8601 week date uses.
 
 # parttime 0.1.2
 
