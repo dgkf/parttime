@@ -340,6 +340,9 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   `partial_time` and for a matrix are registered as S3 methods.  They were
   found only because the generic is called from inside the package, and
   roxygen2 warned of them on every run.  Nothing that a user calls changes.
+* `as.parttime(NA)`, and assigning `NA` into a `partial_time`, give a missing
+  value with no UTC offset, as `c(x, NA)`, `vctrs::vec_init()` and
+  `dplyr::bind_rows()` already did.  It carried the assumed offset.
 
 # parttime 0.1.2
 
