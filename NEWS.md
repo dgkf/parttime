@@ -165,6 +165,10 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   writes midnight as a date alone, so only the date was imputed, and the
   offset was lost.  A value of a type that `as.parttime()` does not convert,
   such as a number, is now an error, where it was read as text.
+* A `data.frame` with a `partial_time` column can be formatted and printed:
+  `format()` of a `partial_time` ignores the `justify`, `digits` and
+  `na.encode` that a `data.frame` passes on, where it stopped with "unused
+  argument".
 
 # parttime 0.1.2
 

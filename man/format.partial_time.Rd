@@ -4,15 +4,30 @@
 \alias{format.partial_time}
 \title{Format a parttime object}
 \usage{
-\method{format}{partial_time}(x, ..., quote = TRUE)
+\method{format}{partial_time}(
+  x,
+  ...,
+  quote = TRUE,
+  verbose = getOption("parttime.print_verbose", FALSE),
+  tz
+)
 }
 \arguments{
 \item{x}{A \code{partial_time} object}
 
-\item{...}{Additional arguments passed to \link{format_field_matrix}}
+\item{...}{Not used.  Arguments that \code{\link[=format]{format()}} takes for other types, such
+as the \code{justify}, \code{digits} and \code{na.encode} that a \code{data.frame} passes on
+when it is formatted or printed, are accepted and ignored.}
 
 \item{quote}{A \code{logical} indicating whether to add quotation marks around
 formatted objects}
+
+\item{verbose}{a \code{logical} value indicating whether to include full
+timestamps, even if partially missing.}
+
+\item{tz}{a \code{logical} value indicating whether to include timezone
+information. By default, will only display time zones if they are not
+missing and not equal to the assumed timezone option.}
 }
 \value{
 A \code{character} vector representation of a \code{partial_time} vector

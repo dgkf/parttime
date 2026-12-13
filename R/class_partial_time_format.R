@@ -1,22 +1,31 @@
 #' Format a parttime object
 #'
 #' @param x A `partial_time` object
-#' @param ... Additional arguments passed to \link{format_field_matrix}
+#' @param ... Not used.  Arguments that [format()] takes for other types, such
+#'   as the `justify`, `digits` and `na.encode` that a `data.frame` passes on
+#'   when it is formatted or printed, are accepted and ignored.
 #' @param quote A `logical` indicating whether to add quotation marks around
 #'   formatted objects
+#' @inheritParams format_field_matrix
 #'
 #' @return A `character` vector representation of a `partial_time` vector
 #'
 #' @importFrom pillar style_na
 #' @export
-format.partial_time <- function(x, ..., quote = TRUE) {
+format.partial_time <- function(x, ..., quote = TRUE,
+    verbose = getOption("parttime.print_verbose", FALSE), tz) {
   x_str <- vector("character", length(x))
   x_str[] <- pillar::style_na("NA")
 
   xna <- is.na(x)
   x_str[!xna] <- sprintf(
     if (quote) "\"%s\"" else "%s",
-    format_field_matrix(vctrs::field(x[!xna], "pttm_mat"), ...))
+    format_field_matrix(
+      vctrs::field(x[!xna], "pttm_mat"),
+      verbose = verbose,
+      tz = tz
+    )
+  )
   x_str
 }
 
