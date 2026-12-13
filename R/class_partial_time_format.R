@@ -49,7 +49,6 @@ format_field_matrix <- function(x,
 
   x <- round_seconds(x)
   tzcols <- .i(x, 2, "tzhour")
-  tzs <- tz_consensus(x)
 
   x_omit <- FALSE
   if (!isTRUE(verbose)) {
@@ -110,7 +109,7 @@ format_field_matrix <- function(x,
 
   # optional timezone (timespan/duration have no tz elements)
   if ("tzhour" %in% colnames(x_str)) {
-    if ((!missing(tz) && tz) || identical(tzs, FALSE)) {
+    if (missing(tz) || tz) {
       i <- !is.na(x[, "tzhour"])
 
       if (missing(tz)) {

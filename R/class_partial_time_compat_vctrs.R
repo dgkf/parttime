@@ -47,8 +47,8 @@ obj_print_header.partial_time <- function(x, ...) {
   perc_complete["tzhour"] <- perc_complete["tzhour"]
   perc_complete <- perc_complete[datetime_parts]
 
-  # get singular timezone if consistent across entire vector
-  tzs <- tz_consensus(vctrs::field(x, "pttm_mat"))
+  # the offset shared by every value, which is then left out of the values
+  tzs <- tz_consensus(x)
 
   names(perc_complete) <- sapply(names(perc_complete), switch,
     "year"    = "Y",
@@ -57,11 +57,7 @@ obj_print_header.partial_time <- function(x, ...) {
     "hour"    = "h",
     "min"     = "m",
     "sec"     = "s",
-    "tzhour"  =
-      if (identical(tzs, FALSE)) "+tz"  # no consensus timezone
-      else if (tzs == 0) "Z"
-      else if (tzs %% 100 == 0) sprintf("%+d", tzs / 100)
-      else sprintf("%+05d", tzs),
+    "tzhour"  = format_tz_consensus(tzs),
     "")
 
   # filter out any unusable fields - when length is 0
@@ -97,7 +93,13 @@ obj_print_header.partial_time <- function(x, ...) {
 #' @exportS3Method vctrs::obj_print_data partial_time
 obj_print_data.partial_time <- function(x, ...) {
   if (!length(x)) return(invisible(x))
-  cat(format_vector(format(x, ...)), "\n")
+  # An offset shared by every value is written once, in the header
+  x_fmt <- if ("tz" %in% ...names() || identical(tz_consensus(x), FALSE)) {
+    format(x, ...)
+  } else {
+    format(x, ..., tz = FALSE)
+  }
+  cat(format_vector(x_fmt), "\n")
   invisible(x)
 }
 
@@ -124,10 +126,38 @@ obj_print_footer.partial_time <- function(x, ...) {
 
 
 
-tz_consensus <- function(xmat) {
-  if (nrow(xmat) < 1 || "tzhour" %in% colnames(xmat))
-    return(FALSE)
+#' The UTC offset shared by the values of a partial time
+#'
+#' @param x a `partial_time` vector
+#'
+#' @return The offset in hours that every value which is not wholly missing
+#'   has, or `FALSE` when there is no such value, or when any of them has
+#'   another offset or none.
+#'
+#' @keywords internal
+tz_consensus <- function(x) {
+  tzs <- vctrs::field(x[!is.na(x)], "pttm_mat")[, "tzhour"]
+  if (length(tzs) && isTRUE(all(tzs == tzs[[1]]))) tzs[[1]] else FALSE
+}
 
-  tzs <- xmat[, "tzhour"]
-  if (isTRUE(all(tzs == tzs[1]))) tzs[[1]] else FALSE
+
+
+#' The text that names a shared UTC offset in the printed header
+#'
+#' @param tzs an offset in hours, or `FALSE` for no shared offset
+#'
+#' @return `"Z"` for zero, the sign and hour for a whole hour (`"+2"`), the sign,
+#'   hour and minute otherwise (`"-0530"`), and `"+tz"` for no shared offset.
+#'
+#' @keywords internal
+format_tz_consensus <- function(tzs) {
+  if (identical(tzs, FALSE)) return("+tz")
+  tzmin <- round(tzs * 60)
+  if (tzmin == 0) return("Z")
+  sign <- if (tzmin < 0) "-" else "+"
+  if (tzmin %% 60 == 0) {
+    sprintf("%s%.f", sign, abs(tzmin) / 60)
+  } else {
+    sprintf("%s%02.f%02.f", sign, abs(tzmin) %/% 60, abs(tzmin) %% 60)
+  }
 }

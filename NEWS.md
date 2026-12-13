@@ -179,6 +179,11 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   whole, as `as.POSIXlt()` does, and carry a second that rounds up to 60 into
   the minute: 59.9999 seconds past 10:30 is written 10:31:00, where it was
   written 10:30:59.000, and 0.9996 seconds is 01 where it was 00.000.
+* A printed `partial_time` whose values share one UTC offset names it once in
+  the header, as `Z`, `+2` or `-0530`, and leaves it out of the values; values
+  with different offsets show `+tz` and their own offsets, as before.  The
+  header showed `+tz` for every vector.  Wholly missing values are left out of
+  the comparison.  `format()` writes the offset of each value as it did.
 
 # parttime 0.1.2
 
