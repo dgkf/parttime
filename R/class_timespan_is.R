@@ -1,10 +1,10 @@
-#' Check if elements of a partial time vector is NA
+#' Check if elements of a timespan vector are NA
 #'
-#' @param x partial_time vector to test
+#' @param x timespan vector to test
 #' @param ... additional arguments unused
 #'
 #' @return A logical vector indicating whether each element in the
-#'   `partial_timespan` vector is `NA`.
+#'   `timespan` vector is `NA`.
 #'
 #' @export
 is.na.timespan <- function(x, ...) {
@@ -20,7 +20,7 @@ is.na.timespan <- function(x, ...) {
 #'
 #' @param x object to test
 #'
-#' @return A logical scalar indicating whether an object is a `partial_timespan`
+#' @return A logical scalar indicating whether an object is a `timespan`
 #'   object.
 #'
 #' @export

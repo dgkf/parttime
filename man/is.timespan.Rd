@@ -10,7 +10,7 @@ is.timespan(x)
 \item{x}{object to test}
 }
 \value{
-A logical scalar indicating whether an object is a \code{partial_timespan}
+A logical scalar indicating whether an object is a \code{timespan}
 object.
 }
 \description{

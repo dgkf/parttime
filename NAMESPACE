@@ -58,6 +58,8 @@ S3method(lubridate::year,partial_time)
 S3method(max,partial_time)
 S3method(mday,partial_time)
 S3method(min,partial_time)
+S3method(minimally_increment,matrix)
+S3method(minimally_increment,partial_time)
 S3method(minute,partial_time)
 S3method(month,partial_time)
 S3method(obj_print_data,timespan)
@@ -92,13 +94,15 @@ S3method(vctrs::vec_ptype_abbr,partial_time)
 S3method(vctrs::vec_ptype_full,partial_time)
 S3method(vec_cast,partial_time)
 S3method(vec_cast,timespan)
-S3method(vec_cast.logical,partial_time)
 S3method(vec_cast.partial_time,Date)
 S3method(vec_cast.partial_time,POSIXct)
 S3method(vec_cast.partial_time,POSIXt)
 S3method(vec_cast.partial_time,character)
 S3method(vec_cast.partial_time,default)
 S3method(vec_cast.partial_time,matrix)
+S3method(vec_cast.timespan,Date)
+S3method(vec_cast.timespan,POSIXct)
+S3method(vec_cast.timespan,POSIXlt)
 S3method(vec_cast.timespan,character)
 S3method(vec_cast.timespan,default)
 S3method(vec_cast.timespan,double)
@@ -193,7 +197,6 @@ importFrom(vctrs,
   obj_print_header,
   stop_incompatible_cast,
   vec_cast,
-  vec_cast.logical,
   vec_ptype_abbr,
   vec_ptype_full,
   vec_recycle

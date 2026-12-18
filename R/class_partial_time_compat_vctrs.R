@@ -31,6 +31,11 @@ vec_ptype_abbr.partial_time <- function(x, ..., prefix_named, suffix_shape) {
 
 #' parttime output header
 #'
+#' The header names each field by a letter, styled by how many elements know
+#' it.  The last entry is the UTC offset: the offset itself when every element
+#' that is not missing has the same known one (`Z` for UTC, otherwise as
+#' `+05:30`), and `+tz` when the offsets differ or any is unknown.
+#'
 #' @param x A `partial_time` object
 #' @param ... Additional arguments unused
 #'
@@ -47,8 +52,8 @@ obj_print_header.partial_time <- function(x, ...) {
   perc_complete["tzhour"] <- perc_complete["tzhour"]
   perc_complete <- perc_complete[datetime_parts]
 
-  # get singular timezone if consistent across entire vector
-  tzs <- tz_consensus(vctrs::field(x, "pttm_mat"))
+  # the one offset of the whole vector, in hours, or NA when there is none
+  tzs <- tz_consensus(x)
 
   names(perc_complete) <- sapply(names(perc_complete), switch,
     "year"    = "Y",
@@ -58,10 +63,9 @@ obj_print_header.partial_time <- function(x, ...) {
     "min"     = "m",
     "sec"     = "s",
     "tzhour"  =
-      if (identical(tzs, FALSE)) "+tz"  # no consensus timezone
+      if (is.na(tzs)) "+tz"  # no consensus timezone
       else if (tzs == 0) "Z"
-      else if (tzs %% 100 == 0) sprintf("%+d", tzs / 100)
-      else sprintf("%+05d", tzs),
+      else tz_offset_text(tzs, sep = ":"),
     "")
 
   # filter out any unusable fields - when length is 0
@@ -97,8 +101,15 @@ obj_print_header.partial_time <- function(x, ...) {
 #' @exportS3Method vctrs::obj_print_data partial_time
 obj_print_data.partial_time <- function(x, ...) {
   if (!length(x)) return(invisible(x))
-  cat(format_vector(format(x, ...)), "\n")
+  cat(format_vector(format(printed_elements(x), ...)), "\n")
   invisible(x)
+}
+
+
+
+# The elements that `max.print` lets print; the footer counts the others.
+printed_elements <- function(x) {
+  x[seq_len(min(length(x), getOption("max.print")))]
 }
 
 
@@ -116,7 +127,7 @@ obj_print_data.partial_time <- function(x, ...) {
 obj_print_footer.partial_time <- function(x, ...) {
   l <- length(x) - getOption("max.print")
   if (l > 0) {
-    cat(sprintf('[ reached getOption("max.print") -- omitted %.f entries ]', l))
+    cat(sprintf('[ reached getOption("max.print") -- omitted %.f entries ]\n', l))
   }
 
   invisible(x)
@@ -124,10 +135,20 @@ obj_print_footer.partial_time <- function(x, ...) {
 
 
 
-tz_consensus <- function(xmat) {
-  if (nrow(xmat) < 1 || "tzhour" %in% colnames(xmat))
-    return(FALSE)
-
-  tzs <- xmat[, "tzhour"]
-  if (isTRUE(all(tzs == tzs[1]))) tzs[[1]] else FALSE
+#' The UTC offset that a whole vector shares
+#'
+#' Offsets are compared in whole minutes, the precision they are written with.
+#' A missing element records no offset and is left out.
+#'
+#' @param x A `partial_time` object
+#' @return The offset in hours when every element that is not missing has the
+#'   same known offset; otherwise `NA`, which includes a vector with no element
+#'   that is not missing.
+#' @noRd
+tz_consensus <- function(x) {
+  tzmin <- round(vctrs::field(x, "pttm_mat")[!is.na(x), "tzhour"] * 60)
+  if (length(tzmin) < 1 || anyNA(tzmin) || any(tzmin != tzmin[[1]])) {
+    return(NA_real_)
+  }
+  tzmin[[1]] / 60
 }
