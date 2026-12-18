@@ -20,6 +20,19 @@ fixes before they are released.  Each line is one pull request to
 * Keep a recorded UTC offset when imputation leaves a value partial (pull request 73).
 * Impute the latest time as a whole second (pull request 74).
 
+Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
+
+* A value recorded without a UTC offset is assumed to be in UTC without the
+  package setting an option or printing a message when it loads, so a script
+  gives the same result in any time zone.  The option
+  `parttime.assume_tz_offset` still sets another fixed offset, or `NA` to assume
+  nothing, and is documented in `?parttime_options`.  Unset (`NULL`) now means
+  UTC where it meant that nothing was assumed, and it is what
+  `getOption("parttime.assume_tz_offset")` gives after loading, where that gave
+  0.  A time zone name in the option
+  is an error, where it was read as the offset that zone had on 1970-01-01;
+  handling of time zones is planned.
+
 # parttime 0.1.2
 
 * Minor updates to documentation to handle new `R CMD check` `NOTE`s. 

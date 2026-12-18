@@ -59,7 +59,8 @@ leap year), a UTC offset written in the text that is outside -12:00 to
 24.  A component that is unknown allows whatever it could be: \code{"--02-29"}
 is kept because the year may be a leap year, and \code{"2015---31"} because the
 month may have 31 days.  The offset assumed from
-\code{parttime.assume_tz_offset} is the user's choice and is not checked.
+\code{parttime.assume_tz_offset} (see \link{parttime_options}) is the user's choice and
+is not checked.
 
 A format regular expression should separate the components of a valid
 datetime string, capturing strings which can be coerced to numeric values for

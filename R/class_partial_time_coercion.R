@@ -121,7 +121,7 @@ vec_cast.partial_time.Date <- function(
     x, to, ...,
     missing_year = FALSE, missing_month = FALSE, missing_day = FALSE) {
   lt <- as.POSIXlt(x, tz = "UTC")
-  assumed <- interpret_tz(getOption("parttime.assume_tz_offset", NA)) / 60
+  assumed <- assumed_tz_offset() / 60
   size <- length(x)
   parttime(
     year = drop_component(lt$year + 1900L, missing_year, size, "missing_year"),

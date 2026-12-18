@@ -49,7 +49,7 @@ clean_parsed_parttime_matrix <- function(m) {
   all_na <- apply(is.na(m), 1, all)
 
   if (any(tzhour_na)) {
-    gmt_offset <- interpret_tz(getOption("parttime.assume_tz_offset", NA))
+    gmt_offset <- assumed_tz_offset()
     m[!all_na & tzhour_na, "tzhour"] <- gmt_offset / 60
   }
 

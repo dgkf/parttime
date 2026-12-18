@@ -70,7 +70,8 @@ re_iso8601 <- paste0(
 #' 24.  A component that is unknown allows whatever it could be: `"--02-29"`
 #' is kept because the year may be a leap year, and `"2015---31"` because the
 #' month may have 31 days.  The offset assumed from
-#' `parttime.assume_tz_offset` is the user's choice and is not checked.
+#' `parttime.assume_tz_offset` (see [parttime_options]) is the user's choice and
+#' is not checked.
 #'
 #' @return A matrix of capture fields discovered while parsing ISO8601-style
 #'   datetimes.

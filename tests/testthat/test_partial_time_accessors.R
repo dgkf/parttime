@@ -35,8 +35,16 @@ test_that("partial_time accessor functions extract field data", {
   expect_equal(names(tz(pttms)), as.character(iso8601_dates))
   expect_equal(unname(tz(pttms)), c(NA, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 420, 450, 480))
 
-  # tz after interpretting without assumptive timezone
+  # tz when the option is unset, which assumes UTC
   expect_silent(withr::with_options(list(parttime.assume_tz_offset = NULL), {
+    pttms <- as.parttime(iso8601_dates, warn = FALSE)
+  }))
+
+  expect_equal(names(tz(pttms)), as.character(iso8601_dates))
+  expect_equal(unname(tz(pttms)), c(NA, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 420, 450, 480))
+
+  # tz after interpretting without assumptive timezone
+  expect_silent(withr::with_options(list(parttime.assume_tz_offset = NA), {
     pttms <- as.parttime(iso8601_dates, warn = FALSE)
   }))
 
