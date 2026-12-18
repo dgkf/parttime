@@ -85,7 +85,9 @@ vec_cast.partial_time.default <- function(x, to, ...) {
   if (!all(is.na(x) | is.null(x))) {
     vctrs::stop_incompatible_cast(x, to, x_arg = "x", to_arg = "to")
   }
-  vctrs::vec_recycle(parttime(NA), size = length(x))
+  # A missing value takes no assumed offset, as `vctrs::vec_init()` and a
+  # missing `Date` give none.
+  vctrs::vec_recycle(parttime(NA, tzhour = NA), size = length(x))
 }
 
 

@@ -35,7 +35,7 @@ Depends:
     R (>= 4.3.0)
 Imports:
     crayon,
-    lubridate,
+    lubridate (>= 1.7.0),
     methods,
     pillar (>= 1.4.0),
     utils,
