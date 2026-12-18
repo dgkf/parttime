@@ -17,7 +17,10 @@ start <- function(x, ...) {
 start.timespan <- function(x, ...) {
   cols <- utils::head(dimnames(vctrs::field(x, "tmspn_arr"))[[2]], -1L)
   dns <- dimnames(vctrs::field(x, "tmspn_arr"))
-  as.parttime(array(
+  # the fields of a bound are carried as they are; a matrix cast would refuse
+  # an offset outside -12:00 to +14:00, which a bound made from a POSIXct in
+  # local mean time can hold
+  new_partial_time(array(
     vctrs::field(x, "tmspn_arr")[, cols, "lb"],
     dim = c(length(x), length(cols)),
     dimnames = list(dns[[1L]], cols)
@@ -43,7 +46,8 @@ end <- function(x, ...) {
 end.timespan <- function(x, ...) {
   cols <- utils::head(dimnames(vctrs::field(x, "tmspn_arr"))[[2]], -1L)
   dns <- dimnames(vctrs::field(x, "tmspn_arr"))
-  as.parttime(array(
+  # carried unchecked, as in `start.timespan()`
+  new_partial_time(array(
     vctrs::field(x, "tmspn_arr")[, cols, "ub"],
     dim = c(length(x), length(cols)),
     dimnames = list(dns[[1L]], cols)

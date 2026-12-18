@@ -318,3 +318,24 @@ test_that("rbind() of data frames with a partial_time column", {
   expect_identical(out$v, 3:5)
   expect_identical(field_matrix(out$t), field_matrix(second$t))
 })
+
+test_that("rbind() of data frames made with data.frame(t = <partial_time>)", {
+  x <- as.parttime(c("2019", "2020-02-03T10:30:00+05:30"))
+  y <- as.parttime(c("2021", NA, "2023-04-05"))
+
+  out <- rbind(data.frame(v = 1:2, t = x), data.frame(v = 3:5, t = y))
+  expect_identical(dim(out), c(5L, 2L))
+  expect_identical(names(out), c("v", "t"))
+  expect_identical(out$v, 1:5)
+  expect_s3_class(out$t, "partial_time")
+  expect_identical(field_matrix(out$t), field_matrix(c(x, y)))
+  expect_identical(is.na(out$t), c(FALSE, FALSE, FALSE, TRUE, FALSE))
+
+  # a data frame with no rows, and with one
+  out <- rbind(data.frame(v = integer(0), t = x[0]), data.frame(v = 3:5, t = y))
+  expect_identical(dim(out), c(3L, 2L))
+  expect_identical(field_matrix(out$t), field_matrix(y))
+  out <- rbind(data.frame(v = 1L, t = x[1]), data.frame(v = 2L, t = y[2]))
+  expect_identical(dim(out), c(2L, 2L))
+  expect_identical(field_matrix(out$t), field_matrix(c(x[1], y[2])))
+})
