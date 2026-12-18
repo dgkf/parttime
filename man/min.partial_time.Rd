@@ -2,20 +2,87 @@
 % Please edit documentation in R/class_partial_time_min_max.R
 \name{min.partial_time}
 \alias{min.partial_time}
-\title{Get the minimum of aparttime vector}
+\title{Get the minimum of a parttime vector}
 \usage{
 \method{min}{partial_time}(..., na.rm = FALSE, na.warn = TRUE)
 }
 \arguments{
-\item{...}{partial_time objects}
+\item{...}{\code{partial_time} vectors, or values \code{\link[=as.parttime]{as.parttime()}} converts.  They
+are combined into one vector.}
 
-\item{na.rm}{whether \code{NA} should be removed when calculating min}
+\item{na.rm}{whether missing values and unknown fields are set aside.  See
+"Partial values".}
 
-\item{na.warn}{whether to raise a warning for \code{NA}}
+\item{na.warn}{whether to warn, when \code{na.rm} is \code{TRUE}, of the fields that
+are unknown in every value.}
 }
 \value{
-A \code{partial_time} scalar
+A \code{partial_time} of length one.
 }
 \description{
-Get the minimum of aparttime vector
+Get the minimum of a parttime vector
+}
+\details{
+Values are compared as they read in UTC, so a value recorded with a UTC
+offset is placed by the time it denotes and not by the time as written:
+\code{23:00-05:00} is later than \verb{03:00Z} on the next day.  The value returned
+keeps the offset it was written with.  A value whose offset is unknown is
+compared as written.  \code{\link[=xtfrm.partial_time]{xtfrm.partial_time()}} describes the key, which
+\code{sort()} and \code{order()} use too, and the two cases in which a partial value
+with an offset is placed otherwise than \code{<} finds.
+
+The result is always one of the values given, never a mixture of fields
+from several.  Of no values, or of only missing values with \code{na.rm = TRUE},
+it is a missing value, with a warning.
+}
+\section{Partial values}{
+
+An unknown field is treated as \code{NA} is in \code{max(c(1, NA))}.  The fields are
+compared in turn from the year down, each among the values that are still
+level on the fields before it.
+\itemize{
+\item With \code{na.rm = FALSE}, when any of the values still level has the field
+unknown, those values stay and the others are set aside: what is unknown
+could be anything, so a value that says more cannot be preferred to it.
+Both \code{max()} and \code{min()} of \code{"2019"} and \code{"2019-02"} are therefore
+\code{"2019"}.  The result is the value that says least among those that share
+the greatest (for \code{min()}, the least) leading fields.  A wholly missing
+value has every field unknown, so the result is missing when there is one.
+\item With \code{na.rm = TRUE}, an unknown field is set aside instead: the values
+that have the field are compared and the others are dropped, so \code{max()}
+of \code{"2019"} and \code{"2019-02"} is \code{"2019-02"}.  Wholly missing values are
+dropped first.  Unless \code{na.warn = FALSE}, a warning names the fields that
+are unknown in every value, which stay unknown in the result.
+}
+
+A field unknown in every value still level decides nothing, and the next
+field is compared.
+}
+
+\section{Elementwise extremes}{
+
+parttime has no \code{pmax()} or \code{pmin()} of its own.  \code{\link[base:pmax]{base::pmax()}} and
+\code{\link[base:pmin]{base::pmin()}} work on a \code{partial_time} through \code{<}, \code{\link[=is.na]{is.na()}} and
+assignment: they recycle and treat a missing value as they do for any
+vector, and they follow the UTC offset as \code{<} does.
+
+Give them \code{partial_time} arguments: convert anything else with
+\code{\link[=as.parttime]{as.parttime()}} first.
+\itemize{
+\item The first argument must be a \code{partial_time}.  With text first, as in
+\code{pmax("2020", x)}, base R returns a list and gives no warning.
+}
+
+Where \code{<} cannot say which of two values is the earlier, the value of the
+argument that comes first is kept, so the result can depend on the order of
+the arguments.  That is so for \code{"2017"} and \code{"2017-01"}, and for two values
+with unknown offsets that are about a day apart or less.  Their \code{na.rm}
+concerns wholly missing values only, not unknown fields.
+}
+
+\examples{
+x <- as.parttime(c("2019", "2018", "2019-02", "2018-03"))
+min(x)
+min(x, na.rm = TRUE, na.warn = FALSE)
+
 }
