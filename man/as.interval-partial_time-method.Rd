@@ -14,7 +14,8 @@
 \item{...}{additional arguments to pass to as.interval}
 }
 \value{
-A \code{partial_timespan} vector
+A \code{timespan} vector: for each element, the span of time it can
+denote, as \code{\link[=as.timespan]{as.timespan()}} gives
 }
 \description{
 Wrapper for lubridate as.interval
