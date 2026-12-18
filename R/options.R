@@ -15,17 +15,23 @@
 #'
 #' The option takes one of:
 #'
-#' * unset (`NULL`), `0`, `"UTC"` or `"GMT"`: assume UTC.
+#' * unset (`NULL`), `0`, `"UTC"`, `"GMT"` or `"Z"`: assume UTC.
 #' * a number: a fixed offset in minutes, such as `-240` for four hours behind
 #'   UTC.
-#' * text of the form `"+HHMM"` or `"-HHMM"`: a fixed offset, such as
-#'   `"+0530"`.  The sign and a leading zero may be left out.
-#' * `NA`: assume nothing.  The offset stays unknown, so two such values a few
-#'   hours apart cannot be put in order, and the value does not convert to a
-#'   `POSIXct`.
+#' * text: a fixed offset written as `"+HHMM"` (`"+0530"`, `"-0400"`),
+#'   `"+HH:MM"` (`"+05:30"`) or `"+HH"` (`"-04"`).  In the `"+HHMM"` form the
+#'   sign and a leading zero may be left out (`"530"`); the other two forms
+#'   need the sign and both digits of the hour.
+#' * `NA` (or `NaN`): assume nothing.  The offset stays unknown, so two such
+#'   values a few hours apart cannot be put in order, and the value does not
+#'   convert to a `POSIXct`.
 #'
-#' The size of the offset is not checked, only that the minutes of the text
-#' form are below 60.
+#' The size of the offset is not checked, only that the minutes of a text form
+#' are below 60.  Any other text is an error, among it a bare number such as
+#' `"5"`, which does not say whether it counts hours or minutes.
+#'
+#' The `tz` argument of [impute_time()] and the functions beside it is read in
+#' the same way.
 #'
 #' A time zone name such as `"America/New_York"` is an error.  One offset per
 #' value cannot follow a zone through its clock changes, and a partial value
@@ -56,30 +62,71 @@ NULL
 assumed_tz_offset <- function() {
   opt <- getOption("parttime.assume_tz_offset")
   if (is.null(opt)) return(0)
+  as_offset_minutes(opt, "The option `parttime.assume_tz_offset`")
+}
 
-  what <- "The option `parttime.assume_tz_offset`"
-  one_value <- is.atomic(opt) && length(opt) == 1
-  if (!one_value || !(is.numeric(opt) || is.character(opt) || is.na(opt))) {
+
+
+# One UTC offset that a user supplied, in minutes: `NA` when it is `NA`, which
+# asks that no offset be assumed.  `what` names the option or argument it came
+# from and begins an error message.
+as_offset_minutes <- function(x, what) {
+  one_value <- is.atomic(x) && length(x) == 1
+  if (!one_value || !(is.numeric(x) || is.character(x) || is.na(x))) {
     stop(
-      what, " must be one number of minutes, one \"+HHMM\" offset or NA. ",
-      "See `?parttime_options`."
+      what, " must be one number of minutes, one offset as text such as ",
+      "\"+0530\", or NA. See `?parttime_options`.",
+      call. = FALSE
     )
   }
 
-  if (is.na(opt)) return(NA_real_)
-  if (is.numeric(opt)) {
-    if (!is.finite(opt)) stop(what, " must be a finite number of minutes.")
-    return(as.numeric(opt))
+  if (is.na(x)) return(NA_real_)
+  if (is.numeric(x)) {
+    if (!is.finite(x)) {
+      stop(what, " must be a finite number of minutes.", call. = FALSE)
+    }
+    return(as.numeric(x))
   }
-  if (opt %in% c("UTC", "GMT")) return(0)
+  offset_text_minutes(x, what)
+}
 
-  # three or four digits, of which the last two are minutes
-  if (!grepl("^[+-]?[0-9]{1,2}[0-5][0-9]$", opt)) {
+
+
+# The ways an offset is written as text.  Each pattern captures the sign, the
+# hours and the minutes, in that order.
+offset_text_forms <- c(
+  # "+HHMM"; the sign and a leading zero may be left out
+  "^([+-]?)([0-9]{1,2})([0-5][0-9])$",
+  # "+HH:MM"
+  "^([+-])([0-9]{2}):([0-5][0-9])$",
+  # "+HH", which has no minutes to capture
+  "^([+-])([0-9]{2})()$"
+)
+
+
+
+# The minutes of UTC offsets written as text, `NA` where the text is `NA`.
+# Text that is not an offset is an error, which begins with `what`.
+offset_text_minutes <- function(txt, what) {
+  minutes <- rep(NA_real_, length(txt))
+  minutes[txt %in% c("UTC", "GMT", "Z")] <- 0
+
+  for (form in offset_text_forms) {
+    i <- grep(form, txt)
+    size <- as.numeric(sub(form, "\\2", txt[i])) * 60 +
+      as.numeric(sub(form, "\\3", txt[i])) %|NA|% 0
+    # subtracted from zero so that "-0000" is not a negative zero
+    minutes[i] <- ifelse(sub(form, "\\1", txt[i]) == "-", 0 - size, size)
+  }
+
+  not_offset <- !is.na(txt) & is.na(minutes)
+  if (any(not_offset)) {
     stop(
-      what, " is \"", opt, "\", which is not \"UTC\", \"GMT\" or a \"+HHMM\" ",
-      "offset. A time zone name is not supported. See `?parttime_options`."
+      what, " is \"", txt[not_offset][1], "\", which is not \"UTC\", ",
+      "\"GMT\", \"Z\" or a \"+HHMM\", \"+HH:MM\" or \"+HH\" offset. ",
+      "A time zone name is not supported. See `?parttime_options`.",
+      call. = FALSE
     )
   }
-
-  interpret_tz(opt)
+  minutes
 }

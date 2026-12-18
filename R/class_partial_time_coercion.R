@@ -207,7 +207,8 @@ vec_cast.partial_time.POSIXt <- function(
     # `as.POSIXlt()$gmtoff` would too but `?DateTimeClasses` documents as
     # optional and `NA` where the platform does not supply it.
     tzhour = drop_component(
-      interpret_tz(format(x, "%z")) / 60, missing_tz, size, "missing_tz"
+      offset_text_minutes(format(x, "%z"), "The UTC offset of `x`") / 60,
+      missing_tz, size, "missing_tz"
     )
   )
 }

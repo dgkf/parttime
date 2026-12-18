@@ -37,3 +37,65 @@ test_that("an unknown offset widens the window by its full range", {
     c(TRUE, FALSE)
   )
 })
+
+test_that("a value whose offset is unknown is returned as it is", {
+  # Which time it is in UTC depends on the offset, so there is nothing to
+  # convert to; the values beside it that have an offset still convert.
+  x <- vctrs::vec_c(
+    as.parttime("2015-04-13T23:30:00+02:00"),
+    parttime(2015, 4, 13, 23, 30, 0, tzhour = NA),
+    as.parttime("2015-04-13T02:30:00-05:45"),
+    parttime(2015, 4, tzhour = NA),
+    parttime(2015, 4, 13, 1, 0, 0, tzhour = 2)
+  )
+  expect_identical(
+    unname(vctrs::field(to_gmt(x), "pttm_mat")),
+    rbind(
+      c(2015, 4, 13, 21, 30, 0, 0),
+      c(2015, 4, 13, 23, 30, 0, NA),
+      c(2015, 4, 13, 8, 15, 0, 0),
+      c(2015, 4, NA, NA, NA, NA, NA),
+      c(2015, 4, 12, 23, 0, 0, 0)
+    )
+  )
+
+  unknown <- parttime(2015, c(4, 12), c(13, 31), c(23, NA), c(30, NA), c(0.5, NA), tzhour = NA)
+  expect_identical(to_gmt(unknown), unknown)
+
+  # the same when the offset is unknown because none is assumed
+  withr::local_options(parttime.assume_tz_offset = NA)
+  read <- as.parttime(c("2015-04-13T23:30:00", "2015-04-13T23:30:00+02:00", "2015"))
+  expect_identical(
+    unname(vctrs::field(to_gmt(read), "pttm_mat")),
+    rbind(
+      c(2015, 4, 13, 23, 30, 0, NA),
+      c(2015, 4, 13, 21, 30, 0, 0),
+      c(2015, NA, NA, NA, NA, NA, NA)
+    )
+  )
+})
+
+test_that("the bounds of a timespan whose offset is unknown are returned as they are", {
+  x <- as.timespan(vctrs::vec_c(
+    as.parttime("2015-04-13T23:30:00+02:00"),
+    parttime(2015, 4, 13, 23, 30, 0, tzhour = NA)
+  ))
+  fields <- c("year", "month", "day", "hour", "min", "sec", "tzhour")
+  out <- vctrs::field(to_gmt(x), "tmspn_arr")
+  expect_identical(
+    unname(out[, fields, "lb"]),
+    rbind(c(2015, 4, 13, 21, 30, 0, 0), c(2015, 4, 13, 23, 30, 0, NA))
+  )
+  expect_identical(out[2, , ], vctrs::field(x, "tmspn_arr")[2, , ])
+})
+
+test_that("to_gmt() handles missing, single and empty input", {
+  expect_identical(to_gmt(as.parttime(character(0))), as.parttime(character(0)))
+  expect_identical(is.na(to_gmt(as.parttime(NA))), TRUE)
+  expect_identical(
+    unname(vctrs::field(to_gmt(as.parttime("2015-04-13T23:30:00+02:00")), "pttm_mat")),
+    rbind(c(2015, 4, 13, 21, 30, 0, 0))
+  )
+  one_unknown <- parttime(2015, 4, 13, 23, 30, 0, tzhour = NA)
+  expect_identical(to_gmt(one_unknown), one_unknown)
+})

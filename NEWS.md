@@ -1,4 +1,4 @@
-# parttime 0.1.2.9000
+# parttime 0.1.2.9001
 
 The `dev` branch of `billdenney/parttime`: `dgkf/parttime` main at 0.1.2 with
 the pull requests open there merged in, so that packages can depend on the
@@ -141,6 +141,30 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
   unknown field takes the carry and stays unknown, and each known field keeps
   its own remainder.  Such a value lost every field below the unknown one, for
   example its time of day in `to_gmt()`.
+* The `tz` argument of `impute_time()` and the functions beside it is read as
+  the option `parttime.assume_tz_offset` is.  It keeps the minutes of an
+  offset, where `"+0530"` imputed +05:00 and `"-0530"` imputed -06:00.  A time
+  zone name is an error, where it was read as the offset that zone had on
+  1970-01-01, and so is a bare number as text such as `"5"`, where it was read
+  as five minutes.  Both the argument and the option now also take `"Z"`,
+  `"+HH:MM"` and `"+HH"`.
+* `impute_time_min()` and `impute_time_max()` give the earliest and the latest
+  time of a value whose UTC offset is unknown: the minimum imputes +14:00 and
+  the maximum -12:00, where they imputed the reverse and the maximum could
+  come before the minimum.  They, and `impute_time_mid()`, impute their `tz`
+  for an unknown offset whatever offset `parttime.assume_tz_offset` assumes.
+* `to_gmt()` returns a value whose UTC offset is unknown as it is, where it
+  removed the hour, minute and second and labelled the value +00:00.  A
+  missing value is returned as it is too, with no offset, where it came back
+  labelled +00:00.
+* `impute_time(res = )` and the functions beside it stop with an error for a
+  resolution that is not a field, such as `"week"`, where they imputed every
+  field.
+* A `POSIXct` given to `impute_time()` as the time to impute from keeps its
+  time of day and its UTC offset.  It was read through `as.character()`, which
+  writes midnight as a date alone, so only the date was imputed, and the
+  offset was lost.  A value of a type that `as.parttime()` does not convert,
+  such as a number, is now an error, where it was read as text.
 
 # parttime 0.1.2
 

@@ -69,12 +69,13 @@ test_that("loading the package sets no option and prints nothing", {
 test_that("UTC may be named", {
   expect_identical(assume("UTC", assumed_tz_offset()), 0)
   expect_identical(assume("GMT", assumed_tz_offset()), 0)
+  expect_identical(assume("Z", assumed_tz_offset()), 0)
   expect_identical(assume(0L, assumed_tz_offset()), 0)
   expect_identical(assume("+0000", assumed_tz_offset()), 0)
   expect_identical(assume("-000", assumed_tz_offset()), 0)
 })
 
-test_that("a fixed offset is read in minutes or as '+HHMM'", {
+test_that("a fixed offset is read in minutes or as text", {
   expect_identical(assume(-240, assumed_tz_offset()), -240)
   expect_identical(assume(330L, assumed_tz_offset()), 330)
   expect_identical(assume(90.5, assumed_tz_offset()), 90.5)
@@ -85,6 +86,10 @@ test_that("a fixed offset is read in minutes or as '+HHMM'", {
   expect_identical(assume("+1400", assumed_tz_offset()), 840)
   expect_identical(assume("-1200", assumed_tz_offset()), -720)
   expect_identical(assume("+0059", assumed_tz_offset()), 59)
+  expect_identical(assume("+05:30", assumed_tz_offset()), 330)
+  expect_identical(assume("-05:30", assumed_tz_offset()), -330)
+  expect_identical(assume("+14", assumed_tz_offset()), 840)
+  expect_identical(assume("-04", assumed_tz_offset()), -240)
 
   # the size of the offset is the user's choice
   expect_identical(assume(900, assumed_tz_offset()), 900)
@@ -107,16 +112,21 @@ test_that("NA assumes nothing", {
   expect_equal(as.POSIXct(x, tz = "UTC"), as.POSIXct(NA, tz = "UTC"), ignore_attr = "names")
 })
 
-test_that("text that is not UTC or a '+HHMM' offset is refused", {
+test_that("text that is not UTC or an offset is refused", {
   # zones are not handled, so a zone name is refused and not looked up
   not_offsets <- c(
-    "America/New_York", "Europe/London", "local", "Z", "utc", "UTC ",
-    "", "0", "-0", "5", "+14", "+05:30", " +0530", "+0560", "+0199", "+05300"
+    "America/New_York", "Europe/London", "local", "z", "utc", "UTC ",
+    "", "0", "-0", "5", "14", "+5", "05:30", " +0530", "+0560", "+05:60",
+    "+0199", "+05300"
   )
   for (txt in not_offsets) {
     expect_error(
       assume(txt, assumed_tz_offset()),
-      "which is not \"UTC\", \"GMT\" or a \"+HHMM\" offset. A time zone name is not supported",
+      paste0(
+        "The option `parttime.assume_tz_offset` is \"", txt, "\", which is not ",
+        "\"UTC\", \"GMT\", \"Z\" or a \"+HHMM\", \"+HH:MM\" or \"+HH\" offset. ",
+        "A time zone name is not supported"
+      ),
       fixed = TRUE,
       info = txt
     )

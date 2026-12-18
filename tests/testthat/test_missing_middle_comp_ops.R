@@ -2,7 +2,7 @@ test_that(paste0(
   "missing-in-the-middle dates use imputed upper and lower bounds for ",
   "comparison logic."
 ), {
-  options(parttime.assume_tz_offset = 0)
+  withr::local_options(parttime.assume_tz_offset = 0)
 
   expect_warning(
     mitm <- as.parttime("2020---01", format = parse_cdisc_datetime),

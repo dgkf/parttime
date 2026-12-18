@@ -1,5 +1,5 @@
 test_that("missing-in-the-middle imputes minimum and maximum values", {
-  options(parttime.assume_tz_offset = 0)
+  withr::local_options(parttime.assume_tz_offset = 0)
   expect_warning(
     mitm <- as.parttime("2020---05", format = parse_cdisc_datetime),
     "experimental"
