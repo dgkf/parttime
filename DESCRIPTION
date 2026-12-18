@@ -33,7 +33,7 @@ LazyData: true
 BugReports: https://github.com/dgkf/parttime/issues
 URL: https://dgkf.github.io/parttime/, https://github.com/dgkf/parttime
 Depends:
-    R (>= 3.6)
+    R (>= 4.3.0)
 Imports:
     crayon,
     lubridate,

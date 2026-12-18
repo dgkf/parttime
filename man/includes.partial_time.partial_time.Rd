@@ -7,16 +7,21 @@
 \method{includes.partial_time}{partial_time}(e1, e2)
 }
 \arguments{
-\item{e1}{object to test whether includes \code{e2}}
+\item{e1}{object to test whether includes \code{e2}, a \code{partial_time} or a
+\code{timespan}}
 
-\item{e2}{object to test whether included in \code{e1}}
+\item{e2}{object to test whether included in \code{e1}. A \code{Date}, a
+\code{POSIXct} or \code{POSIXlt} and a character vector are read with
+\code{\link[=as.parttime]{as.parttime()}} first.}
 }
 \value{
 A logical vector indicating whether \code{partial_time} \code{e1} includes
 \code{partial_time} \code{e2}
 }
 \description{
-Test for whether a timestamp could be included within parttime uncertainty
+\code{e1} includes \code{e2} when every field that \code{e1} knows is known to \code{e2} and is
+the same. The UTC offset is one of those fields, so two values recorded at
+different offsets do not include one another, whichever times they denote.
 }
 \examples{
 x_chr <- c("2019", "2019-03-01", "2019-03",    "2018",    "",     "2018", "")

@@ -19,9 +19,12 @@ Details for more information on operator behaviors.
 Handler for Ops generics for partial_time objects
 }
 \details{
-\code{partial_time} objects only implement binary operators \code{==} and \code{!=}. For
-other operators, \code{partial_time}s are first converted to \code{partial_timespan}s
-for operator evaluation.
+Only the six comparison operators are defined. \code{==} and \code{!=} compare the
+fields of the two values; for \code{<}, \code{<=}, \code{>} and \code{>=} the values are first
+converted to timespans. Every other operator, such as \code{-}, \code{+} with a number
+or a unary \code{-}, stops with an error that names the operator and the classes
+of its operands, and so does \code{\link[=diff]{diff()}}, which subtracts. Adding a lubridate
+\code{Period} has a method of its own.
 
 \code{<}, \code{<=}, \code{>} and \code{>=} answer for every time the two values can denote: an
 unknown field can be anything in its range, and an unknown offset anything
@@ -34,6 +37,21 @@ are recorded at the same offset and a field known to both differs. In every
 other case it is \code{NA}; that includes two values at different or unknown
 offsets whose times interleave without ever coinciding. \code{!=} is the negation
 of \code{==}.
+
+A \code{Date}, a \code{POSIXct} or \code{POSIXlt}, or a character vector on either side of
+a comparison is read with \code{\link[=as.parttime]{as.parttime()}} first. A \code{Date} therefore compares
+as a day whose time of day is unknown, at the assumed UTC offset, and a
+date-time as the one time it is, at its own UTC offset. A value of any other
+type is an error.
+
+A bare \code{NA}, which is logical, compares as a missing value, so \code{x == NA} is
+\code{NA} for every element. A missing number is still a number: \code{x == NA_real_}
+and \code{x == NA_integer_} stop with the error that the operator is not defined
+for a \code{partial_time} and a number, as \code{x == 1} does.
+
+The two sides are recycled to a common length by the rules of
+\code{\link[vctrs:vec_recycle_common]{vctrs::vec_recycle_common()}}: a side of length one is repeated, and any
+other pair of unequal lengths is an error.
 }
 \examples{
 #                 when assume_tz "GMT"         when assume_tz NA
