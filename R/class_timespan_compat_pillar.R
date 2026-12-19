@@ -15,7 +15,7 @@ pillar_shaft.timespan <- function(x, ...) {
   pillar::new_pillar_shaft(
     x_fmt,
     width = max(crayon::col_nchar(x_fmt)),
-    subclass = "pillar_shaft_timespan")
+    class = "pillar_shaft_timespan")
 }
 
 
