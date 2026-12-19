@@ -37,6 +37,9 @@ test_that("parttime() rejects non-numeric field arguments with a typed error", {
     factor = factor("2019"),
     logical = TRUE,
     Date = as.Date("2019-01-01"),
+    POSIXct = as.POSIXct("2019-01-01", tz = "UTC"),
+    POSIXlt = as.POSIXlt("2019-01-01", tz = "UTC"),
+    difftime = as.difftime(1, units = "hours"),
     list = list(2019),
     character = "2019"
   )
@@ -59,4 +62,10 @@ test_that("parttime() rejects non-numeric field arguments with a typed error", {
   expect_identical(fields_of(parttime(NA)), fields_of(as.parttime(NA_character_)))
   expect_identical(fields_of(parttime(NA_integer_)), fields_of(as.parttime(NA_character_)))
   expect_identical(fields_of(parttime(2019L, NA_integer_)), fields_of(as.parttime("2019")))
+  expect_identical(fields_of(parttime(year = I(2019))), fields_of(as.parttime("2019")))
+  expect_identical(
+    fields_of(parttime(year = I(2019L), month = I(3L))),
+    fields_of(as.parttime("2019-03"))
+  )
+  expect_identical(fields_of(parttime(year = I(NA))), fields_of(as.parttime(NA_character_)))
 })

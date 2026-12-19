@@ -281,7 +281,8 @@ test_that("impute_time() validates field arguments in ...", {
 
   expect_error(
     impute_time(x, month = 15),
-    regexp = "`month`",
+    regexp = "Invalid imputation value for `month`: month 15 is not from 1 to 12.",
+    fixed = TRUE,
     class = "parttime_invalid_field_value"
   )
   expect_error(
@@ -306,7 +307,20 @@ test_that("impute_time() validates field arguments in ...", {
   )
   expect_error(
     impute_time(x, tzhour = 99),
-    regexp = "`tzhour`",
+    regexp = "Invalid imputation value for `tzhour`: UTC offset +99:00 is outside -12:00 to +14:00.",
+    fixed = TRUE,
+    class = "parttime_invalid_field_value"
+  )
+  expect_error(
+    impute_time(x, tzhour = Inf),
+    regexp = "Invalid imputation value for `tzhour`: tzhour Inf is not a finite number.",
+    fixed = TRUE,
+    class = "parttime_invalid_field_value"
+  )
+  expect_error(
+    impute_time(x, month = 2, day = 30),
+    regexp = "Invalid imputation value for `day`: day 30 is past the end of its month.",
+    fixed = TRUE,
     class = "parttime_invalid_field_value"
   )
   expect_error(

@@ -28,7 +28,13 @@ get_field <- function(x, field) {
 set_field <- function(x, field, value) {
   fmat <- vctrs::field(x, "pttm_mat")
   fmat[, field] <- field_value(value, field, nrow(fmat))
-  vctrs::field(x, "pttm_mat") <- reflow_fields(fmat)
+  fmat <- reflow_fields(fmat)
+  # Assigning the offset itself keeps it, even on a value with no date or
+  # time field; emptying the last date or time field clears the offset.
+  if (field != "tzhour") {
+    fmat <- clear_empty_tz(fmat)
+  }
+  vctrs::field(x, "pttm_mat") <- fmat
   x
 }
 
@@ -36,16 +42,15 @@ set_field <- function(x, field, value) {
 # only the seconds may have a fraction; the offset is stored in hours, so it
 # may have one as well.
 field_value <- function(value, field, size) {
-  if (!is.numeric(value) && !(is.logical(value) && all(is.na(value)))) {
-    stop("`value` must be numeric or NA, not <", class(value)[[1]], ">.")
-  }
+  check_numeric_field(value, "value")
+  value <- as.double(value)
   if (any(is.infinite(value) | is.nan(value))) {
     stop("`value` must be finite or NA.")
   }
   if (!field %in% c("sec", "tzhour") && any(value %% 1 != 0, na.rm = TRUE)) {
     stop("`value` must be a whole number for every field but the seconds.")
   }
-  vctrs::vec_recycle(as.numeric(value), size, x_arg = "value")
+  vctrs::vec_recycle(value, size, x_arg = "value")
 }
 
 gen_get_field_fn <- function(field) {
@@ -98,12 +103,12 @@ gen_set_field_fn <- function(field) {
 #' exactly is an error: one beyond `2^52` (about 4.5e15) in size, or one that
 #' leads to a count of days from 1970-01-01 beyond `2^52`.
 #'
-#' `tz()` gives the UTC offset in minutes, such as 330 for +05:30, and `NA`
-#' where no offset is known.  This differs from `lubridate::tz()`, which gives
-#' the name of a time zone; a `partial_time` records an offset and no zone.
-#' `tz(x) <- value` likewise takes minutes, which may have a fraction, and
-#' stops for a time zone name.  The size of the offset is not checked, as for
-#' the option `parttime.assume_tz_offset` (see [parttime_options]).  The
+#' `tz()` gives the UTC offset in whole minutes, such as 330 for +05:30, and
+#' `NA` where no offset is known.  This differs from `lubridate::tz()`, which
+#' gives the name of a time zone; a `partial_time` records an offset and no
+#' zone.  `tz(x) <- value` likewise takes minutes, which may have a fraction,
+#' and stops for a time zone name.  The size of the offset is not checked, as
+#' for the option `parttime.assume_tz_offset` (see [parttime_options]).  The
 #' assignment replaces the offset and leaves the date and the time of day as
 #' they are, so the value then denotes another instant.
 #'
@@ -340,7 +345,7 @@ methods::setMethod(
 #' @rawNamespace S3method(lubridate::tz,partial_time)
 #' @export
 tz.partial_time <- function(x) {
-  get_field(x, "tzhour") * 60
+  offset_minutes(get_field(x, "tzhour"))
 }
 
 #' @rdname parttime_access_and_assign

@@ -390,6 +390,17 @@ Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
 * Field assignment `x[i, j] <- value` (with `reflow = TRUE` or `FALSE`) now
   rejects non-numeric `value` with a classed error instead of coercing the
   internal field matrix to character.
+* Replacement accessors (`year(x) <- value`, etc.) now use the same numeric
+  field check as `parttime()` and `x[i, j] <- value`, raising
+  `parttime_invalid_field_type` for non-numeric inputs while accepting numeric
+  objects such as `I(2019)`.
+* Assigning `NA` to the last remaining date or time field via a replacement
+  accessor (`year(x) <- NA`) or matrix field assignment (`x[1, "year"] <- NA`)
+  now clears `tzhour` so the resulting value is wholly missing and detected by
+  `vctrs::vec_detect_missing()`.
+* `tz()` now converts stored UTC offsets to whole minutes consistently with
+  `to_gmt()` and formatting, avoiding floating-point drift for fractional-hour
+  offsets such as `+05:10`.
 
 # parttime 0.1.2
 

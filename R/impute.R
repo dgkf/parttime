@@ -168,10 +168,7 @@ impute_time.partial_time <- function(x, time, tz = "GMT", ..., res = NULL) {
   mat <- vctrs::field(x, "pttm_mat")
   lost <- !is.na(recorded) & is.na(mat)
   mat[lost] <- normalized[lost]
-  datetime <- setdiff(colnames(mat), "tzhour")
-  empty <- rowSums(!is.na(mat[, datetime, drop = FALSE])) == 0L
-  mat[empty, "tzhour"] <- NA_real_
-  vctrs::field(x, "pttm_mat") <- mat
+  vctrs::field(x, "pttm_mat") <- clear_empty_tz(mat)
 
   x
 }
@@ -181,15 +178,16 @@ impute_time.partial_time <- function(x, time, tz = "GMT", ..., res = NULL) {
 # Stop with a classed error naming the offending field when any row of an
 # imputation field matrix holds an invalid field value.
 assert_valid_impute_fields <- function(m) {
-  reason <- invalid_datetime_reason(m)
-  bad <- which(!is.na(reason))
+  invalid <- invalid_datetime_fields(m)
+  bad <- which(!is.na(invalid$reason))
   if (!length(bad)) return(invisible(m))
 
-  msg <- reason[[bad[[1L]]]]
-  field <- sub(" .*", "", msg)
-  if (identical(field, "UTC")) field <- "tzhour"
+  i <- bad[[1L]]
   stop(errorCondition(
-    paste0("Invalid imputation value for `", field, "`: ", msg, "."),
+    paste0(
+      "Invalid imputation value for `", invalid$field[[i]], "`: ",
+      invalid$reason[[i]], "."
+    ),
     class = c("parttime_invalid_field_value", "parttime_error")
   ))
 }

@@ -156,12 +156,12 @@ number; the second may have a fraction.  A value that cannot be carried
 exactly is an error: one beyond \code{2^52} (about 4.5e15) in size, or one that
 leads to a count of days from 1970-01-01 beyond \code{2^52}.
 
-\code{tz()} gives the UTC offset in minutes, such as 330 for +05:30, and \code{NA}
-where no offset is known.  This differs from \code{lubridate::tz()}, which gives
-the name of a time zone; a \code{partial_time} records an offset and no zone.
-\code{tz(x) <- value} likewise takes minutes, which may have a fraction, and
-stops for a time zone name.  The size of the offset is not checked, as for
-the option \code{parttime.assume_tz_offset} (see \link{parttime_options}).  The
+\code{tz()} gives the UTC offset in whole minutes, such as 330 for +05:30, and
+\code{NA} where no offset is known.  This differs from \code{lubridate::tz()}, which
+gives the name of a time zone; a \code{partial_time} records an offset and no
+zone.  \code{tz(x) <- value} likewise takes minutes, which may have a fraction,
+and stops for a time zone name.  The size of the offset is not checked, as
+for the option \code{parttime.assume_tz_offset} (see \link{parttime_options}).  The
 assignment replaces the offset and leaves the date and the time of day as
 they are, so the value then denotes another instant.
 }

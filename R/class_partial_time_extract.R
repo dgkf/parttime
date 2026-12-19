@@ -113,10 +113,12 @@
   if (!missing(j)) {
     check_numeric_field(value, "value")
     if (missing(i)) i <- seq_along(x)
-    vctrs::field(x, "pttm_mat")[i, j, ...] <- value
+    fmat <- vctrs::field(x, "pttm_mat")
+    fmat[i, j, ...] <- value
     if (reflow) {
-      vctrs::field(x, "pttm_mat")[i,] <- reflow_fields(vctrs::field(x, "pttm_mat")[i, , drop = FALSE])
+      fmat[i, ] <- reflow_fields(fmat[i, , drop = FALSE])
     }
+    vctrs::field(x, "pttm_mat") <- clear_empty_tz(fmat)
     return(x)
   }
 

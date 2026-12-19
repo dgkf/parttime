@@ -31,8 +31,7 @@ reference:
   - summary.partial_time
 - subtitle: "stats-style timeseries accessors"
   contents:
-  - start
-  - end
+  - start.timespan
 - subtitle: "lubridate-style accessors & assignment"
   desc: >
     `lubridate` interoperability with available generics (such as `year` and
