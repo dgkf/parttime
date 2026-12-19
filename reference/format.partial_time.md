@@ -18,7 +18,7 @@ format(x, ..., quote = TRUE)
 - ...:
 
   Additional arguments passed to
-  [format_field_matrix](format_field_matrix.md)
+  [format_field_matrix](https://humanpred.github.io/parttime/reference/format_field_matrix.md)
 
 - quote:
 

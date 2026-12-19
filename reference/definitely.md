@@ -26,4 +26,5 @@ possibly or definitely true provided any uncertainty represented in the
 
 ## See also
 
-Other uncert-resolvers: [`possibly()`](possibly.md)
+Other uncert-resolvers:
+[`possibly()`](https://humanpred.github.io/parttime/reference/possibly.md)

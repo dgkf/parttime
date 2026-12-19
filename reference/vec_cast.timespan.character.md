@@ -31,8 +31,8 @@ vec_cast(x, to, ..., format = parse_iso8601_datetime_as_timespan)
   character vector and return a matrix of parttime components. If a
   `character` it should provide a regular exprssion which contains
   capture groups for each of the parttime components. See
-  [parse_to_parttime_matrix](parse_parttime.md)'s `regex` parameter for
-  more details.
+  [parse_to_parttime_matrix](https://humanpred.github.io/parttime/reference/parse_parttime.md)'s
+  `regex` parameter for more details.
 
 ## Value
 

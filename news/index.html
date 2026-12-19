@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">parttime</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.2.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -19,7 +19,7 @@
 <li class="active nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
-<li class="nav-item"><a class="external-link nav-link" href="https://github.com/dgkf/parttime/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/humanpred/parttime/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
       </ul></div>
 
 
@@ -29,9 +29,15 @@
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Changelog</h1>
-      <small>Source: <a href="https://github.com/dgkf/parttime/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
+      <small>Source: <a href="https://github.com/humanpred/parttime/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="development version" id="parttime-development-version">parttime (development version)<a class="anchor" aria-label="anchor" href="#parttime-development-version"></a></h2>
+<ul><li><p>The package license changed from MIT to GPL (&gt;= 3). (<a href="https://github.com/dgkf" class="external-link">@dgkf</a>, <a href="https://github.com/billdenney" class="external-link">@billdenney</a>)</p></li>
+<li><p>Bill Denney is now the maintainer, and the package moved to <a href="https://github.com/humanpred/parttime" class="external-link uri">https://github.com/humanpred/parttime</a>. (<a href="https://github.com/billdenney" class="external-link">@billdenney</a>)</p></li>
+<li><p>A tibble with a partial time or timespan column prints again with current versions of pillar, where it stopped with an error about the defunct <code>subclass</code> argument of <code><a href="https://pillar.r-lib.org/reference/new_pillar_shaft.html" class="external-link">pillar::new_pillar_shaft()</a></code>. pillar 1.4.0 or later is now required. (<a href="https://github.com/billdenney" class="external-link">@billdenney</a>)</p></li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.2" id="parttime-012">parttime 0.1.2<a class="anchor" aria-label="anchor" href="#parttime-012"></a></h2><p class="text-muted">CRAN release: 2024-01-24</p>
 <ul><li>Minor updates to documentation to handle new <code>R CMD check</code> <code>NOTE</code>s.</li>
@@ -42,13 +48,13 @@
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0" id="parttime-010">parttime 0.1.0<a class="anchor" aria-label="anchor" href="#parttime-010"></a></h2><p class="text-muted">CRAN release: 2022-11-04</p>
-<ul><li><p>Reworked <code>pmax</code> and <code>pmin</code> handling to address edge case failure modes. Performance may be impacted. If you identify performance regressions that impact your work, please file a ticket. (<a href="https://github.com/dgkf/parttime/issues/35" class="external-link">#35</a>, <a href="https://github.com/dgkf" class="external-link">@dgkf</a>)</p></li>
-<li><p>Renamed <code>parse_iso8601</code> to <code>parse_iso8601_datetime</code> to prepare for introduction of an alternative parser for iso8601 timespans. (<a href="https://github.com/dgkf/parttime/issues/38" class="external-link">#38</a>, <a href="https://github.com/dgkf" class="external-link">@dgkf</a>)</p></li>
-<li><p>New format added for CDISC-style datetime strings. Can be used via <code>as.parttime(..., format = parse_cdisc_datetime)</code>. (<a href="https://github.com/dgkf/parttime/issues/38" class="external-link">#38</a>, <a href="https://github.com/dgkf" class="external-link">@dgkf</a>)</p></li>
-<li><p><code>as.parttime</code> will now, by default, show warnings when some strings fail to parse into the provided format. Behavior can be configured using the new <code>on.na</code> parameter. (<a href="https://github.com/dgkf/parttime/issues/36" class="external-link">#36</a>, <a href="https://github.com/dgkf" class="external-link">@dgkf</a>)</p></li>
-<li><p>extends <code>lubridate</code>-style accessor and assignment helpers, such as <code><a href="../reference/parttime_access_and_assign.html">year()</a></code> and <code>year()&lt;-</code>. Unfortuntely, many are provided as S4 generics, and may be masked by other packages that extend these generics. Some generic-like functions are provided only as non-generic forms in <code>lubridate</code> and will always be masked, such as <code><a href="../reference/parttime_access_and_assign.html">tz()</a></code>. (<a href="https://github.com/dgkf/parttime/issues/14" class="external-link">#14</a>, <a href="https://github.com/dgkf" class="external-link">@dgkf</a>).</p></li>
-<li><p>added <code>format</code> parameter to <code>as.parttime</code>, allowing for custom regular expressions or functions to be used to parse non-iso formats. If other established standards are regularly needeed, they could be included with the package. (<a href="https://github.com/dgkf/parttime/issues/13" class="external-link">#13</a>, <a href="https://github.com/dgkf" class="external-link">@dgkf</a>)</p></li>
-<li><p>added <code>res</code> (“resolution”) parameter to the <code>impute_*</code> family of functions, allowing for only some field up until the provided resolution to be imputed. With this, also added <code>impute_date_*</code> alternatives which default to imputing to a <code>"day"</code> resolution. (<a href="https://github.com/dgkf/parttime/issues/12" class="external-link">#12</a>, <a href="https://github.com/dgkf" class="external-link">@dgkf</a>)</p></li>
+<ul><li><p>Reworked <code>pmax</code> and <code>pmin</code> handling to address edge case failure modes. Performance may be impacted. If you identify performance regressions that impact your work, please file a ticket. (<a href="https://github.com/humanpred/parttime/issues/35" class="external-link">#35</a>, <a href="https://github.com/dgkf" class="external-link">@dgkf</a>)</p></li>
+<li><p>Renamed <code>parse_iso8601</code> to <code>parse_iso8601_datetime</code> to prepare for introduction of an alternative parser for iso8601 timespans. (<a href="https://github.com/humanpred/parttime/issues/38" class="external-link">#38</a>, <a href="https://github.com/dgkf" class="external-link">@dgkf</a>)</p></li>
+<li><p>New format added for CDISC-style datetime strings. Can be used via <code>as.parttime(..., format = parse_cdisc_datetime)</code>. (<a href="https://github.com/humanpred/parttime/issues/38" class="external-link">#38</a>, <a href="https://github.com/dgkf" class="external-link">@dgkf</a>)</p></li>
+<li><p><code>as.parttime</code> will now, by default, show warnings when some strings fail to parse into the provided format. Behavior can be configured using the new <code>on.na</code> parameter. (<a href="https://github.com/humanpred/parttime/issues/36" class="external-link">#36</a>, <a href="https://github.com/dgkf" class="external-link">@dgkf</a>)</p></li>
+<li><p>extends <code>lubridate</code>-style accessor and assignment helpers, such as <code><a href="../reference/parttime_access_and_assign.html">year()</a></code> and <code>year()&lt;-</code>. Unfortuntely, many are provided as S4 generics, and may be masked by other packages that extend these generics. Some generic-like functions are provided only as non-generic forms in <code>lubridate</code> and will always be masked, such as <code><a href="../reference/parttime_access_and_assign.html">tz()</a></code>. (<a href="https://github.com/humanpred/parttime/issues/14" class="external-link">#14</a>, <a href="https://github.com/dgkf" class="external-link">@dgkf</a>).</p></li>
+<li><p>added <code>format</code> parameter to <code>as.parttime</code>, allowing for custom regular expressions or functions to be used to parse non-iso formats. If other established standards are regularly needeed, they could be included with the package. (<a href="https://github.com/humanpred/parttime/issues/13" class="external-link">#13</a>, <a href="https://github.com/dgkf" class="external-link">@dgkf</a>)</p></li>
+<li><p>added <code>res</code> (“resolution”) parameter to the <code>impute_*</code> family of functions, allowing for only some field up until the provided resolution to be imputed. With this, also added <code>impute_date_*</code> alternatives which default to imputing to a <code>"day"</code> resolution. (<a href="https://github.com/humanpred/parttime/issues/12" class="external-link">#12</a>, <a href="https://github.com/dgkf" class="external-link">@dgkf</a>)</p></li>
 <li><p>rename <code>is_partial_*</code> to <code>has_partial_*</code> to avoid ambiguity with class checks</p></li>
 <li><p>removed some deprecated <code>pillar</code> interfaces</p></li>
 <li><p>bring package up-to-speed with <code>vctrs</code> package changes from last few years</p></li>
@@ -66,7 +72,7 @@
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>Developed by Doug Kelkhoff.</p>
+  <p>Developed by Doug Kelkhoff, Bill Denney.</p>
 </div>
 
 <div class="pkgdown-footer-right">

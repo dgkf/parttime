@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="index.html">parttime</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.2.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -37,7 +37,7 @@
 <li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="search.json">
 </form></li>
-<li class="nav-item"><a class="external-link nav-link" href="https://github.com/dgkf/parttime/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/humanpred/parttime/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
       </ul>
 </div>
 
@@ -56,7 +56,7 @@
 <h1 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h1>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"dgkf/parttime"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"humanpred/parttime"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level1">
 <h1 id="quick-start">Quick Start<a class="anchor" aria-label="anchor" href="#quick-start"></a>
@@ -75,47 +75,47 @@
 </h2>
 <p><code>partial_time</code>s can be parsed from strings. Any missing data is not immediately imputed with a known date. Instead, its uncertainty is preserved as a central part of the <code>partial_time</code> class.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">pttms</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/as.parttime.html">as.parttime</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2023"</span>, <span class="st">"2023-02"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">pttms</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/as.parttime.html">as.parttime</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2026"</span>, <span class="st">"2026-02"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>We can access the components of each datetime as though the <code>partial_time</code> is a matrix of datetime fields, or using <code>lubridate</code>-style accessors and assignment functions.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pttms</span><span class="op">[</span>, <span class="st">"year"</span><span class="op">]</span></span>
-<span><span class="co">##    2023 2023-02 </span></span>
-<span><span class="co">##    2023    2023</span></span>
+<span><span class="co">##    2026 2026-02 </span></span>
+<span><span class="co">##    2026    2026</span></span>
 <span></span>
 <span><span class="va">pttms</span><span class="op">[[</span><span class="fl">1</span>, <span class="st">"year"</span><span class="op">]</span><span class="op">]</span></span>
-<span><span class="co">## [1] 2023</span></span>
+<span><span class="co">## [1] 2026</span></span>
 <span></span>
 <span><span class="fu"><a href="reference/parttime_access_and_assign.html">year</a></span><span class="op">(</span><span class="va">pttms</span><span class="op">)</span>  <span class="co"># the first row are names of elements in a named numeric vector</span></span>
-<span><span class="co">##    2023 2023-02 </span></span>
-<span><span class="co">##    2023    2023</span></span>
+<span><span class="co">##    2026 2026-02 </span></span>
+<span><span class="co">##    2026    2026</span></span>
 <span></span>
 <span><span class="fu"><a href="reference/parttime_access_and_assign.html">year</a></span><span class="op">(</span><span class="va">pttms</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="co">## [1] 2023</span></span>
+<span><span class="co">## [1] 2026</span></span>
 <span></span>
 <span><span class="fu"><a href="reference/parttime_access_and_assign.html">month</a></span><span class="op">(</span><span class="va">pttms</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fl">3</span></span>
 <span><span class="va">pttms</span></span>
 <span><span class="co">## &lt;partial_time&lt;YMDhms+tz&gt;[2]&gt; </span></span>
-<span><span class="co">## [1] "2023"    "2023-03"</span></span>
+<span><span class="co">## [1] "2026"    "2026-03"</span></span>
 <span></span>
 <span><span class="fu"><a href="reference/parttime_access_and_assign.html">month</a></span><span class="op">(</span><span class="va">pttms</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fl">3</span></span>
 <span><span class="va">pttms</span></span>
 <span><span class="co">## &lt;partial_time&lt;YMDhms+tz&gt;[2]&gt; </span></span>
-<span><span class="co">## [1] "2023-03" "2023-03"</span></span>
+<span><span class="co">## [1] "2026-03" "2026-03"</span></span>
 <span></span>
 <span><span class="fu"><a href="reference/parttime_access_and_assign.html">month</a></span><span class="op">(</span><span class="va">pttms</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="cn">NA</span></span>
 <span><span class="va">pttms</span></span>
 <span><span class="co">## &lt;partial_time&lt;YMDhms+tz&gt;[2]&gt; </span></span>
-<span><span class="co">## [1] "2023" "2023"</span></span></code></pre></div>
+<span><span class="co">## [1] "2026" "2026"</span></span></code></pre></div>
 <p>Because <code>partial_time</code> objects may have uncertainty, comparison between times conveys this uncertainty. As a brief example, if we compare our dates from above we see that it is unclear whether one is greater-than the other.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">pttms</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/as.parttime.html">as.parttime</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2023"</span>, <span class="st">"2023-02"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">pttms</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/as.parttime.html">as.parttime</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2026"</span>, <span class="st">"2026-02"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pttms</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span> <span class="op">&gt;</span> <span class="va">pttms</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span></span>
 <span><span class="co">## [1] NA</span></span>
 <span></span>
 <span><span class="va">pttms</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span> <span class="op">&gt;</span> <span class="va">pttms</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span></span>
 <span><span class="co">## [1] NA</span></span></code></pre></div>
-<p>This is because <code>"2022"</code> could be any date within the calendar year (and even outside the calendar year if the timezone is unknown!, see <a href="#partial-datetime-comparisons">below</a>). In this sense, there are two other modes of comparison - to determine whether a <code>partial_time</code> <em>possibly</em> or <em>definitely</em> satisfies a criteria.</p>
+<p>This is because <code>"2026"</code> could be any date within the calendar year (and even outside the calendar year if the timezone is unknown!, see <a href="#partial-datetime-comparisons">below</a>). In this sense, there are two other modes of comparison - to determine whether a <code>partial_time</code> <em>possibly</em> or <em>definitely</em> satisfies a criteria.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/definitely.html">definitely</a></span><span class="op">(</span><span class="va">pttms</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span> <span class="op">&gt;</span> <span class="va">pttms</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">## [1] FALSE</span></span>
@@ -126,11 +126,11 @@
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/impute_time.html">impute_date_max</a></span><span class="op">(</span><span class="va">pttms</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span><span class="op">)</span>  <span class="co"># resolve date fields with maximum value</span></span>
 <span><span class="co">## &lt;partial_time&lt;YMDhms+tz&gt;[1]&gt; </span></span>
-<span><span class="co">## [1] "2023-02-28"</span></span>
+<span><span class="co">## [1] "2026-02-28"</span></span>
 <span></span>
 <span><span class="fu"><a href="reference/impute_time.html">impute_time</a></span><span class="op">(</span><span class="va">pttms</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, <span class="st">"1999-06-05T04:03:02"</span><span class="op">)</span>  <span class="co"># arbitrary imputation</span></span>
 <span><span class="co">## &lt;partial_time&lt;YMDhms+tz&gt;[1]&gt; </span></span>
-<span><span class="co">## [1] "2023-06-05 04:03:02"</span></span></code></pre></div>
+<span><span class="co">## [1] "2026-06-05 04:03:02"</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="the-partial_time-class">The <code>partial_time</code> class<a class="anchor" aria-label="anchor" href="#the-partial_time-class"></a>
@@ -292,10 +292,10 @@
 </h2>
 <table class="table">
 <colgroup>
-<col width="20%">
-<col width="16%">
-<col width="39%">
-<col width="23%">
+<col width="25%">
+<col width="25%">
+<col width="25%">
+<col width="25%">
 </colgroup>
 <thead><tr>
 <th>status</th>
@@ -489,8 +489,8 @@
 <h2 data-toc-skip>Links</h2>
 <ul class="list-unstyled">
 <li><a href="https://cloud.r-project.org/package=parttime" class="external-link">View on CRAN</a></li>
-<li><a href="https://github.com/dgkf/parttime/" class="external-link">Browse source code</a></li>
-<li><a href="https://github.com/dgkf/parttime/issues" class="external-link">Report a bug</a></li>
+<li><a href="https://github.com/humanpred/parttime/" class="external-link">Browse source code</a></li>
+<li><a href="https://github.com/humanpred/parttime/issues" class="external-link">Report a bug</a></li>
 </ul>
 </div>
 
@@ -513,8 +513,8 @@
 <div class="developers">
 <h2 data-toc-skip>Developers</h2>
 <ul class="list-unstyled">
-<li>Doug Kelkhoff <br><small class="roles"> Author, maintainer </small>   </li>
-<li><a href="authors.html">More about authors...</a></li>
+<li>Doug Kelkhoff <br><small class="roles"> Author </small>   </li>
+<li>Bill Denney <br><small class="roles"> Author, maintainer </small> <a href="https://orcid.org/0000-0002-5759-428X" target="orcid.widget" aria-label="ORCID" class="external-link"><span class="fab fa-orcid orcid" aria-hidden="true"></span></a>  </li>
 </ul>
 </div>
 
@@ -522,8 +522,8 @@
 <h2 data-toc-skip>Dev status</h2>
 <ul class="list-unstyled">
 <li><a href="https://cran.r-project.org/package=parttime" class="external-link"><img src="https://img.shields.io/cran/v/parttime.svg" alt="CRAN"></a></li>
-<li><a href="https://github.com/dgkf/parttime/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/dgkf/parttime/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a></li>
-<li><a href="https://app.codecov.io/gh/dgkf/parttime" class="external-link"><img src="https://codecov.io/gh/dgkf/parttime/graph/badge.svg" alt="Codecov test coverage"></a></li>
+<li><a href="https://github.com/humanpred/parttime/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/humanpred/parttime/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a></li>
+<li><a href="https://app.codecov.io/gh/humanpred/parttime" class="external-link"><img src="https://codecov.io/gh/humanpred/parttime/graph/badge.svg" alt="Codecov test coverage"></a></li>
 </ul>
 </div>
 
@@ -532,7 +532,7 @@
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>Developed by Doug Kelkhoff.</p>
+  <p>Developed by Doug Kelkhoff, Bill Denney.</p>
 </div>
 
 <div class="pkgdown-footer-right">

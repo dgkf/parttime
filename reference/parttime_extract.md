@@ -57,8 +57,9 @@ x[[i, ...]] <- value
 ## Value
 
 A numeric matrix subset of the `partial_time` internal matrix
-representation. See the Details section of [parttime](parttime.md) for
-further information.
+representation. See the Details section of
+[parttime](https://humanpred.github.io/parttime/reference/parttime.md)
+for further information.
 
 A `numeric` vector of the provided parttime field
 

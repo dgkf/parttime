@@ -26,4 +26,5 @@ possibly or definitely true provided any uncertainty represented in the
 
 ## See also
 
-Other uncert-resolvers: [`definitely()`](definitely.md)
+Other uncert-resolvers:
+[`definitely()`](https://humanpred.github.io/parttime/reference/definitely.md)

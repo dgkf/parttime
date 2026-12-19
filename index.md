@@ -6,7 +6,7 @@ A package for a partial datetime class and generics
 
 ``` r
 
-devtools::install_github("dgkf/parttime")
+devtools::install_github("humanpred/parttime")
 ```
 
 # Quick Start
@@ -30,7 +30,7 @@ preserved as a central part of the `partial_time` class.
 
 ``` r
 
-pttms <- as.parttime(c("2023", "2023-02"))
+pttms <- as.parttime(c("2026", "2026-02"))
 ```
 
 We can access the components of each datetime as though the
@@ -40,33 +40,33 @@ We can access the components of each datetime as though the
 ``` r
 
 pttms[, "year"]
-##    2023 2023-02 
-##    2023    2023
+##    2026 2026-02 
+##    2026    2026
 
 pttms[[1, "year"]]
-## [1] 2023
+## [1] 2026
 
 year(pttms)  # the first row are names of elements in a named numeric vector
-##    2023 2023-02 
-##    2023    2023
+##    2026 2026-02 
+##    2026    2026
 
 year(pttms[1])
-## [1] 2023
+## [1] 2026
 
 month(pttms[2]) <- 3
 pttms
 ## <partial_time<YMDhms+tz>[2]> 
-## [1] "2023"    "2023-03"
+## [1] "2026"    "2026-03"
 
 month(pttms[1]) <- 3
 pttms
 ## <partial_time<YMDhms+tz>[2]> 
-## [1] "2023-03" "2023-03"
+## [1] "2026-03" "2026-03"
 
 month(pttms) <- NA
 pttms
 ## <partial_time<YMDhms+tz>[2]> 
-## [1] "2023" "2023"
+## [1] "2026" "2026"
 ```
 
 Because `partial_time` objects may have uncertainty, comparison between
@@ -76,7 +76,7 @@ the other.
 
 ``` r
 
-pttms <- as.parttime(c("2023", "2023-02"))
+pttms <- as.parttime(c("2026", "2026-02"))
 ```
 
 ``` r
@@ -88,7 +88,7 @@ pttms[2] > pttms[1]
 ## [1] NA
 ```
 
-This is because `"2022"` could be any date within the calendar year (and
+This is because `"2026"` could be any date within the calendar year (and
 even outside the calendar year if the timezone is unknown!, see
 [below](#partial-datetime-comparisons)). In this sense, there are two
 other modes of comparison - to determine whether a `partial_time`
@@ -112,11 +112,11 @@ performed.
 
 impute_date_max(pttms[2])  # resolve date fields with maximum value
 ## <partial_time<YMDhms+tz>[1]> 
-## [1] "2023-02-28"
+## [1] "2026-02-28"
 
 impute_time(pttms[1], "1999-06-05T04:03:02")  # arbitrary imputation
 ## <partial_time<YMDhms+tz>[1]> 
-## [1] "2023-06-05 04:03:02"
+## [1] "2026-06-05 04:03:02"
 ```
 
 ## The `partial_time` class

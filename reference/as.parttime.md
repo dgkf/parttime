@@ -24,8 +24,8 @@ as.parttime(x, ..., format = parse_iso8601_datetime, on.na = "warning")
   character vector and return a matrix of parttime components. If a
   `character` it should provide a regular exprssion which contains
   capture groups for each of the parttime components. See
-  [parse_to_parttime_matrix](parse_parttime.md)'s `regex` parameter for
-  more details.
+  [parse_to_parttime_matrix](https://humanpred.github.io/parttime/reference/parse_parttime.md)'s
+  `regex` parameter for more details.
 
 - on.na:
 
@@ -36,7 +36,8 @@ as.parttime(x, ..., format = parse_iso8601_datetime, on.na = "warning")
 
 ## Value
 
-`parttime` vector. See the Details section of [parttime](parttime.md)
+`parttime` vector. See the Details section of
+[parttime](https://humanpred.github.io/parttime/reference/parttime.md)
 for further information.
 
 ## Examples
