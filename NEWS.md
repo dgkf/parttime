@@ -1,6 +1,14 @@
-# parttime (dev)
+# parttime (development version)
 
 * The package license changed from MIT to GPL (>= 3). (@dgkf, @billdenney)
+
+* Bill Denney is now the maintainer, and the package moved to
+  <https://github.com/humanpred/parttime>. (@billdenney)
+
+* A tibble with a partial time or timespan column prints again with current
+  versions of pillar, where it stopped with an error about the defunct
+  `subclass` argument of `pillar::new_pillar_shaft()`. pillar 1.4.0 or later is
+  now required. (@billdenney)
 
 # parttime 0.1.2
 

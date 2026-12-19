@@ -5,8 +5,9 @@
 
 [![CRAN](https://img.shields.io/cran/v/parttime.svg)](https://cran.r-project.org/package=parttime)
 ![status](https://img.shields.io/static/v1?label=status&message=developing&color=orange)
-[![R-CMD-check](https://github.com/dgkf/parttime/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/dgkf/parttime/actions/workflows/R-CMD-check.yaml)
-[![Codecov test coverage](https://codecov.io/gh/dgkf/parttime/graph/badge.svg)](https://app.codecov.io/gh/dgkf/parttime)
+[![R-CMD-check](https://github.com/humanpred/parttime/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/humanpred/parttime/actions/workflows/R-CMD-check.yaml)
+[![Codecov test
+coverage](https://codecov.io/gh/humanpred/parttime/graph/badge.svg)](https://app.codecov.io/gh/humanpred/parttime)
 <!-- badges: end -->
 
 A package for a partial datetime class and generics
@@ -14,7 +15,7 @@ A package for a partial datetime class and generics
 # Installation
 
 ``` r
-devtools::install_github("dgkf/parttime")
+devtools::install_github("humanpred/parttime")
 ```
 
 # Quick Start
@@ -37,7 +38,7 @@ immediately imputed with a known date. Instead, its uncertainty is
 preserved as a central part of the `partial_time` class.
 
 ``` r
-pttms <- as.parttime(c("2023", "2023-02"))
+pttms <- as.parttime(c("2026", "2026-02"))
 ```
 
 We can access the components of each datetime as though the
@@ -46,33 +47,33 @@ We can access the components of each datetime as though the
 
 ``` r
 pttms[, "year"]
-##    2023 2023-02 
-##    2023    2023
+##    2026 2026-02 
+##    2026    2026
 
 pttms[[1, "year"]]
-## [1] 2023
+## [1] 2026
 
 year(pttms)  # the first row are names of elements in a named numeric vector
-##    2023 2023-02 
-##    2023    2023
+##    2026 2026-02 
+##    2026    2026
 
 year(pttms[1])
-## [1] 2023
+## [1] 2026
 
 month(pttms[2]) <- 3
 pttms
 ## <partial_time<YMDhms+tz>[2]> 
-## [1] "2023"    "2023-03"
+## [1] "2026"    "2026-03"
 
 month(pttms[1]) <- 3
 pttms
 ## <partial_time<YMDhms+tz>[2]> 
-## [1] "2023-03" "2023-03"
+## [1] "2026-03" "2026-03"
 
 month(pttms) <- NA
 pttms
 ## <partial_time<YMDhms+tz>[2]> 
-## [1] "2023" "2023"
+## [1] "2026" "2026"
 ```
 
 Because `partial_time` objects may have uncertainty, comparison between
@@ -81,7 +82,7 @@ dates from above we see that it is unclear whether one is greater-than
 the other.
 
 ``` r
-pttms <- as.parttime(c("2023", "2023-02"))
+pttms <- as.parttime(c("2026", "2026-02"))
 ```
 
 ``` r
@@ -92,7 +93,7 @@ pttms[2] > pttms[1]
 ## [1] NA
 ```
 
-This is because `"2022"` could be any date within the calendar year (and
+This is because `"2026"` could be any date within the calendar year (and
 even outside the calendar year if the timezone is unknown!, see
 [below](#partial-datetime-comparisons)). In this sense, there are two
 other modes of comparison - to determine whether a `partial_time`
@@ -114,11 +115,11 @@ performed.
 ``` r
 impute_date_max(pttms[2])  # resolve date fields with maximum value
 ## <partial_time<YMDhms+tz>[1]> 
-## [1] "2023-02-28"
+## [1] "2026-02-28"
 
 impute_time(pttms[1], "1999-06-05T04:03:02")  # arbitrary imputation
 ## <partial_time<YMDhms+tz>[1]> 
-## [1] "2023-06-05 04:03:02"
+## [1] "2026-06-05 04:03:02"
 ```
 
 ## The `partial_time` class
@@ -292,31 +293,31 @@ The `partial_time` class is pretty complete. The `timespan` and
 
 ## In-development :construction:
 
-| status                  | class              | function/op                                   | description                |
-|-------------------------|--------------------|-----------------------------------------------|----------------------------|
-| :ballot_box_with_check: | `partial_time`     | `parttime`                                    | create `partial_time`      |
-| :ballot_box_with_check: | `partial_time`     | `as.parttime`                                 | cast to `partial_time`     |
-| :ballot_box_with_check: | `partial_time`     | `>`,`<`,`<=`,`>=`                             | comparison operators       |
-| :ballot_box_with_check: | `partial_time`     | `possibly`,`definitely`                       | uncertainty resolvers      |
-| :ballot_box_with_check: | `partial_time`     | `==`,`!=`                                     | equivalence operators      |
-| :ballot_box_with_check: | `partial_time`     | `min`,`max`,`pmin`,`pmax`                     | partial time extremes      |
-| :ballot_box_with_check: | `partial_time`     | `impute_time`                                 | imputing partial time      |
-| :ballot_box_with_check: | `partial_time`     | `to_gmt`                                      | convert to gmt timezone    |
-| :ballot_box_with_check: | `partial_time`     | `print`                                       | printing                   |
-| :ballot_box_with_check: | `partial_time`     | `format`                                      | format as character        |
-| :ballot_box_with_check: | `partial_time`     | `<vctrs>`                                     | misc `vctrs` functions     |
-| :ballot_box_with_check: | `partial_time`     | `<pillar>`                                    | misc `pillar` functions    |
-| :black_square_button:   | `partial_difftime` | `difftime`                                    | create `partial_difftime`  |
-| :black_square_button:   | `partial_difftime` | `as.difftime`                                 | cast to `partial_difftime` |
-| :black_square_button:   | `partial_difftime` | `>`,`<`,`<=`,`>=`                             | comparison operators       |
-| :black_square_button:   | `partial_difftime` | `possibly`,`definitely`                       | uncertainty resolvers      |
-| :black_square_button:   | `partial_difftime` | `==`,`!=`                                     | equivalence operators      |
-| :black_square_button:   | `partial_difftime` | `min`,`max`,`pmin`,`pmax`                     | partial difftime extremes  |
-| :black_square_button:   | `partial_difftime` | `print`                                       | printing                   |
-| :black_square_button:   | `partial_difftime` | `format`                                      | format as character        |
-| :black_square_button:   | `partial_difftime` | `<vctrs>`                                     | misc `vctrs` functions     |
-| :black_square_button:   | `partial_difftime` | `<pillar>`                                    | misc `pillar` functions    |
-| :black_square_button:   |                    | `` `-`(partial_time, partial_difftime) ``     | subraction                 |
-| :black_square_button:   |                    | `` `-`(partial_time, partial_time) ``         | subraction                 |
-| :black_square_button:   |                    | `` `-`(partial_difftime, partial_difftime) `` | subraction                 |
-| :black_square_button:   |                    | `` `-`(partial_difftime, partial_difftime) `` | addition                   |
+| status | class | function/op | description |
+|----|----|----|----|
+| :ballot_box_with_check: | `partial_time` | `parttime` | create `partial_time` |
+| :ballot_box_with_check: | `partial_time` | `as.parttime` | cast to `partial_time` |
+| :ballot_box_with_check: | `partial_time` | `>`,`<`,`<=`,`>=` | comparison operators |
+| :ballot_box_with_check: | `partial_time` | `possibly`,`definitely` | uncertainty resolvers |
+| :ballot_box_with_check: | `partial_time` | `==`,`!=` | equivalence operators |
+| :ballot_box_with_check: | `partial_time` | `min`,`max`,`pmin`,`pmax` | partial time extremes |
+| :ballot_box_with_check: | `partial_time` | `impute_time` | imputing partial time |
+| :ballot_box_with_check: | `partial_time` | `to_gmt` | convert to gmt timezone |
+| :ballot_box_with_check: | `partial_time` | `print` | printing |
+| :ballot_box_with_check: | `partial_time` | `format` | format as character |
+| :ballot_box_with_check: | `partial_time` | `<vctrs>` | misc `vctrs` functions |
+| :ballot_box_with_check: | `partial_time` | `<pillar>` | misc `pillar` functions |
+| :black_square_button: | `partial_difftime` | `difftime` | create `partial_difftime` |
+| :black_square_button: | `partial_difftime` | `as.difftime` | cast to `partial_difftime` |
+| :black_square_button: | `partial_difftime` | `>`,`<`,`<=`,`>=` | comparison operators |
+| :black_square_button: | `partial_difftime` | `possibly`,`definitely` | uncertainty resolvers |
+| :black_square_button: | `partial_difftime` | `==`,`!=` | equivalence operators |
+| :black_square_button: | `partial_difftime` | `min`,`max`,`pmin`,`pmax` | partial difftime extremes |
+| :black_square_button: | `partial_difftime` | `print` | printing |
+| :black_square_button: | `partial_difftime` | `format` | format as character |
+| :black_square_button: | `partial_difftime` | `<vctrs>` | misc `vctrs` functions |
+| :black_square_button: | `partial_difftime` | `<pillar>` | misc `pillar` functions |
+| :black_square_button: |  | `` `-`(partial_time, partial_difftime) `` | subraction |
+| :black_square_button: |  | `` `-`(partial_time, partial_time) `` | subraction |
+| :black_square_button: |  | `` `-`(partial_difftime, partial_difftime) `` | subraction |
+| :black_square_button: |  | `` `-`(partial_difftime, partial_difftime) `` | addition |
