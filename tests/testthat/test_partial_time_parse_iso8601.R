@@ -42,3 +42,26 @@ test_that("parsing invalid iso8601 with mixed formats throws warning and returns
   # basic date & time, but extended tz
   expect_true(is.na(expect_warning(as.parttime("20220101T010203+07:00"), "parse")))
 })
+
+test_that("whitespace separator requires a time and trailing whitespace is refused", {
+  withr::local_options(parttime.assume_tz_offset = NULL)
+
+  bad <- c(
+    "2019-01-01 +05:00",
+    "2019-01-01 Z",
+    "2019-01-01 ",
+    "2005-W13 "
+  )
+  expect_warning(pt <- as.parttime(bad), "Values could not be parsed")
+  expect_identical(is.na(pt), rep(TRUE, length(bad)))
+
+  expect_warning(ts <- as.timespan(bad), "Values could not be parsed")
+  expect_identical(is.na(ts), rep(TRUE, length(bad)))
+
+  expect_silent(ok <- as.parttime("2019-01-01 10:00"))
+  expect_identical(as.character(ok), "2019-01-01T10:00")
+
+  expect_silent(wk <- as.timespan("2005-W13"))
+  expect_identical(as.character(start(wk)), "2005-03-28")
+  expect_identical(as.character(end(wk)), "2005-04-04")
+})

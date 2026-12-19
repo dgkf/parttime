@@ -15,8 +15,8 @@ re_iso8601 <- paste0(
     "|",
       "(?<yearday>00[1-9]|0[1-9]\\d|[12]\\d{2}|3(?:[0-5]\\d|6[0-6]))",
     ")",
-    # a `T` announces a time, so one must follow it
-    "(?<time>(?:T(?=\\d)|\\s)",
+    # a `T` or a single whitespace announces a time, so a digit must follow it
+    "(?<time>(?:T|\\s)(?=\\d)",
       "(?:",
         "(?:",
           "(?<hour>[01]\\d|2[0-3])",
@@ -28,7 +28,7 @@ re_iso8601 <- paste0(
         "|",
           "24\\g{timesep}00",
         ")",
-        "(?<frac>[\\.,]\\d+(?!:))?",
+        "(?<frac>[\\.,]\\d++(?!:))?",
       ")?",
       "(?:",
         "\\g{timesep}",

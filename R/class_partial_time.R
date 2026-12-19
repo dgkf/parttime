@@ -86,12 +86,39 @@ parttime <- function(
 
 
 
+# Check that a datetime field value is a plain numeric vector or an all-NA
+# logical vector.
+check_numeric_field <- function(x, arg) {
+  is_plain_numeric <- is.numeric(x) && !is.object(x)
+  is_all_na_logical <- is.logical(x) && !is.object(x) && all(is.na(x))
+  if (!is_plain_numeric && !is_all_na_logical) {
+    stop(errorCondition(
+      paste0(
+        "`", arg, "` must be numeric (or `NA`), not ",
+        paste(class(x), collapse = "/"), "."
+      ),
+      class = c("parttime_invalid_field_type", "parttime_error")
+    ))
+  }
+  invisible(x)
+}
+
+
+
 # The field matrix of values given one field at a time, each field recycled to
 # the length of the longest.
 field_matrix_of <- function(year, month, day, hour, min, sec, tzhour) {
-  fields <- vctrs::vec_recycle_common(year, month, day, hour, min, sec, tzhour)
+  raw <- list(
+    year = year, month = month, day = day,
+    hour = hour, min = min, sec = sec, tzhour = tzhour
+  )
+  for (nm in datetime_parts) {
+    check_numeric_field(raw[[nm]], nm)
+    raw[[nm]] <- as.double(raw[[nm]])
+  }
+  fields <- do.call(vctrs::vec_recycle_common, unname(raw))
   matrix(
-    unlist(lapply(fields, as.numeric)),
+    unlist(fields),
     ncol = length(fields),
     dimnames = list(rep(NA_character_, length(fields[[1]])), datetime_parts)
   )
@@ -142,8 +169,14 @@ summary.partial_time <- function(object, ...) {
 
 
 # A partial time holding a field matrix that is already in the form
-# `as_field_matrix()` gives.
+# `as_field_matrix()` gives.  A row with no date or time field is wholly
+# missing and carries no UTC offset.
 new_partial_time <- function(fields) {
+  dt <- colnames(fields) != "tzhour"
+  empty <- rowSums(!is.na(fields[, dt, drop = FALSE])) == 0L
+  if (any(empty)) {
+    fields[empty, "tzhour"] <- NA_real_
+  }
   vctrs::new_rcrd(fields = list(pttm_mat = fields), class = "partial_time")
 }
 
@@ -191,6 +224,9 @@ as_field_matrix <- function(x) {
 
   x <- x[, datetime_parts, drop = FALSE]
   storage.mode(x) <- "double"
+  if (is.null(rownames(x)) && nrow(x) > 0L) {
+    rownames(x) <- rep(NA_character_, nrow(x))
+  }
   x
 }
 
@@ -301,11 +337,11 @@ note_invalid_field <- function(reason, bad, field, value, fault) {
 # with the rows that name no real date-time made `NA` and reported through
 # `on.na`.  `judge_offset` is as for `invalid_datetime_reason()`.
 checked_partial_time <- function(fields, on.na = "warning", judge_offset = TRUE) {
+  signal <- on_na_handler(on.na)
   reason <- invalid_datetime_reason(fields, judge_offset = judge_offset)
   invalid <- !is.na(reason)
   if (any(invalid)) {
     fields[invalid, ] <- NA
-    signal <- on_na_handler(on.na)
     stops <- identical(signal, stop_user) || identical(signal, stop)
     signal(invalid_datetime_message(reason, made_na = !stops))
   }

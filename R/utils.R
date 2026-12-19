@@ -14,6 +14,13 @@ datetime_parts <- c(
 
 
 
+# Convert a UTC offset in hours to whole minutes.
+offset_minutes <- function(tzhour) {
+  round(tzhour * 60)
+}
+
+
+
 wrap <- function(..., .strwrap = list()) {
   text <- paste0(...)
   leading_ws <- gsub("^(\\s*).*", "\\1", text)
@@ -35,7 +42,7 @@ wrap_vec <- function(vec, indent = 0L,
   n_out <- format(vec, width = n_nchar)
 
   # add newlines to items before overflowing width
-  n_end  <- (seq_along(n_out) %% (width %/% n_nchar)) == 0L
+  n_end  <- (seq_along(n_out) %% max(1L, width %/% n_nchar)) == 0L
   n_end[[length(n_out)]] <- FALSE # never newline on last item
   n_out[n_end] <- paste0(n_out[n_end], "\n")
 

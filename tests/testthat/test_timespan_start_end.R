@@ -106,3 +106,22 @@ test_that("start() and end() of an empty, a missing and a one-element timespan",
   expect_identical(field_matrix(start(one)), matrix(c(2019, 3, 4, NA, NA, NA, 0), nrow = 1))
   expect_identical(field_matrix(end(one)), matrix(c(2019, 3, 5, NA, NA, NA, 0), nrow = 1))
 })
+
+test_that("loading parttime does not mask stats::start() or stats::end()", {
+  expect_false("start" %in% getNamespaceExports("parttime"))
+  expect_false("end" %in% getNamespaceExports("parttime"))
+
+  x <- stats::ts(1:10)
+  expect_equal(stats::start(x), c(1, 1))
+  expect_equal(start(x), c(1, 1))
+  expect_equal(stats::end(x), c(10, 1))
+  expect_equal(end(x), c(10, 1))
+
+  span <- timespan("2019", "2020")
+  expect_s3_class(start(span), "partial_time")
+  expect_s3_class(end(span), "partial_time")
+  expect_identical(fields_of(start(span)), fields_of(as.parttime("2019")))
+  expect_identical(fields_of(stats::start(span)), fields_of(as.parttime("2019")))
+  expect_identical(fields_of(end(span)), fields_of(as.parttime("2020")))
+  expect_identical(fields_of(stats::end(span)), fields_of(as.parttime("2020")))
+})

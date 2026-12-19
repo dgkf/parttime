@@ -6,6 +6,8 @@
 \alias{vec_ptype2.Date.partial_time}
 \alias{vec_ptype2.partial_time.POSIXct}
 \alias{vec_ptype2.POSIXct.partial_time}
+\alias{vec_ptype2.partial_time.POSIXlt}
+\alias{vec_ptype2.POSIXlt.partial_time}
 \title{Common type of a partial_time and a date or date-time}
 \usage{
 \method{vec_ptype2}{partial_time.Date}(x, y, ...)
@@ -15,6 +17,10 @@
 \method{vec_ptype2}{partial_time.POSIXct}(x, y, ...)
 
 \method{vec_ptype2}{POSIXct.partial_time}(x, y, ...)
+
+\method{vec_ptype2}{partial_time.POSIXlt}(x, y, ...)
+
+\method{vec_ptype2}{POSIXlt.partial_time}(x, y, ...)
 }
 \arguments{
 \item{x, y}{vectors, one of them a \code{partial_time}}
@@ -25,14 +31,15 @@
 An empty \code{partial_time}, the type of the combination.
 }
 \description{
-Combining a \code{partial_time} with a \code{Date} or a \code{POSIXct} gives a
+Combining a \code{partial_time} with a \code{Date}, a \code{POSIXct} or a \code{POSIXlt} gives a
 \code{partial_time}, whichever comes first.  That is what \code{\link[vctrs:vec_c]{vctrs::vec_c()}},
 \code{dplyr::bind_rows()}, \code{dplyr::if_else()}, \code{dplyr::coalesce()} and joins use,
 and \code{c()} when its first argument is a \code{partial_time}.
 }
 \details{
 The other values are converted as \code{\link[=as.parttime]{as.parttime()}} converts them: a \code{Date}
-has no time of day, and a \code{POSIXct} keeps the offset it has at that instant.
+has no time of day, and a \code{POSIXct} or \code{POSIXlt} keeps the offset it has at
+that instant.
 
 Text has no common type with a \code{partial_time}, so those functions refuse
 the combination, as they refuse a \code{Date} with text.  Text that does not

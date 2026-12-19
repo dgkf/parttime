@@ -24,16 +24,18 @@ to_gmt <- function(x) {
 #' @export
 to_gmt.matrix <- function(x) {
   # The offset says how far ahead of UTC the recorded time is, so reaching UTC
-  # subtracts it: 23:30+02:00 is 21:30Z.  `%/%` and `%%` decompose a negative
-  # offset consistently -- -5.75 gives -6 hours and 0.25 of an hour, and
-  # subtracting both adds the 5:45 that a -05:45 offset requires.
+  # subtracts it: 23:30+02:00 is 21:30Z.  Working in whole minutes avoids
+  # floating-point drift from fractional hours, and `%/%` / `%%` split the
+  # offset consistently for negative values (-345 minutes gives -6 hours and
+  # 15 minutes).
   #
   # A row with no offset is not moved, and is kept out of the reflow so that
   # every field of it comes back as it was.
   known <- !is.na(x[, "tzhour"])
   gmt <- x[known, , drop = FALSE]
-  gmt[, "hour"] <- gmt[, "hour"] - gmt[, "tzhour"] %/% 1
-  gmt[, "min"]  <- gmt[, "min"]  - gmt[, "tzhour"] %% 1 * 60
+  off <- offset_minutes(gmt[, "tzhour"])
+  gmt[, "hour"] <- gmt[, "hour"] - off %/% 60
+  gmt[, "min"]  <- gmt[, "min"]  - off %% 60
   gmt[, "tzhour"] <- 0
   x[known, ] <- reflow_fields(gmt)
   x

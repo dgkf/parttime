@@ -413,3 +413,31 @@ test_that("reflow_fields() flattens a difference of fields into days when asked"
   unknown[, "month"] <- NA
   expect_equal(unname(reflow_fields(unknown, days = 0)[, fields]), c(NA, NA, 14, 15, 33, 52.136))
 })
+
+test_that("reflow_fields() keeps seconds in [0, 60) for tiny negative values", {
+  withr::local_options(parttime.assume_tz_offset = NULL)
+
+  x <- as.parttime("2020-01-01T00:01:00")
+  second(x) <- 0.3 - 0.1 - 0.2
+  expect_identical(as.character(x), "2020-01-01T00:01:00")
+  expect_identical(
+    fields_of(x),
+    matrix(c(2020, 1, 1, 0, 1, 0, 0), nrow = 1, dimnames = list(NULL, field_names))
+  )
+
+  x2 <- as.parttime("2020-01-01T00:01:00")
+  second(x2) <- -1e-16
+  expect_identical(as.character(x2), "2020-01-01T00:01:00")
+
+  x3 <- as.parttime("2020-01-01T00:00:00")
+  second(x3) <- -1e-16
+  expect_identical(as.character(x3), "2020-01-01T00:00:00")
+
+  tiny <- c(-10^seq(-17, -14, length.out = 40), -4e-15)
+  grid <- rep(as.parttime("2020-01-01T00:01:00"), length(tiny))
+  second(grid) <- tiny
+  secs <- unname(grid[, "sec"])
+  expect_true(all(secs >= 0 & secs < 60))
+  expect_silent(roundtrip <- as.parttime(as.matrix(grid)))
+  expect_identical(is.na(roundtrip), rep(FALSE, length(tiny)))
+})

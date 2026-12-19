@@ -99,3 +99,27 @@ test_that("to_gmt() handles missing, single and empty input", {
   one_unknown <- parttime(2015, 4, 13, 23, 30, 0, tzhour = NA)
   expect_identical(to_gmt(one_unknown), one_unknown)
 })
+
+test_that("to_gmt() converts every whole-minute offset from -12:00 to +14:00 exactly", {
+  withr::local_options(parttime.assume_tz_offset = NULL)
+  mins <- seq.int(-12L * 60L, 14L * 60L)
+  sign <- ifelse(mins < 0L, "-", "+")
+  text <- sprintf(
+    "2020-01-01T10:30:00%s%02d:%02d",
+    sign, abs(mins) %/% 60L, abs(mins) %% 60L
+  )
+  x <- as.parttime(text)
+  gmt <- to_gmt(x)
+  expected <- as.parttime(format(as.POSIXct(x), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"))
+
+  expect_identical(fields_of(gmt), fields_of(expected))
+  expect_identical(definitely(x == expected), rep(TRUE, length(mins)))
+  expect_identical(definitely(gmt == expected), rep(TRUE, length(mins)))
+
+  a <- as.parttime("2020-01-01T10:30:00+05:10")
+  b <- as.parttime("2020-01-01T05:20:00Z")
+  expect_identical(as.character(to_gmt(as.parttime("2020-01-01T10:30+05:10"))), "2020-01-01T05:20")
+  expect_identical(definitely(a == b), TRUE)
+  expect_identical(possibly(a < b), FALSE)
+  expect_identical(possibly(a > b), FALSE)
+})

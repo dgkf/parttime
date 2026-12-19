@@ -119,57 +119,79 @@ impute_time.partial_time <- function(x, time, tz = "GMT", ..., res = NULL) {
   tz <- as_offset_minutes(tz, "`tz`")
 
   if (missing(time)) {
-    impute_pttm <- parttime(NA)
-    impute_dots <- dots[names(dots) %in% colnames(vctrs::field(impute_pttm, "pttm_mat"))]
+    impute_dots <- dots[names(dots) %in% datetime_parts]
 
     # trigger error for missing time if dots don't include imputation fields
     if (!length(impute_dots)) time
-    impute_dots <- do.call(vctrs::vec_recycle_common, impute_dots)
-    impute_pttm <- vctrs::vec_recycle(impute_pttm, length(impute_dots[[1]]))
 
-    # fill out new imputations with input
-    for (i in names(impute_dots)) {
-      vctrs::field(impute_pttm, "pttm_mat")[, i] <- impute_dots[[i]]
+    field_args <- rep(list(NA_real_), length(datetime_parts))
+    names(field_args) <- datetime_parts
+    for (nm in names(impute_dots)) {
+      field_args[[nm]] <- impute_dots[[nm]]
     }
-
+    impute_mat <- do.call(field_matrix_of, field_args)
+    assert_valid_impute_fields(impute_mat)
   } else {
-    impute_pttm <- as.parttime(time)
+    impute_mat <- vctrs::field(as.parttime(time), "pttm_mat")
   }
 
   if (!is.null(res)) {
     fields <- seq_len(resolution_field(res))
-    vctrs::field(impute_pttm, "pttm_mat")[, -fields] <- NA_integer_
+    impute_mat[, -fields] <- NA_real_
   }
 
-  tzhour_na <- is.na(vctrs::field(impute_pttm, "pttm_mat")[, "tzhour"])
-  vctrs::field(impute_pttm, "pttm_mat")[tzhour_na, "tzhour"] <- tz / 60
+  tzhour_na <- is.na(impute_mat[, "tzhour"])
+  impute_mat[tzhour_na, "tzhour"] <- tz / 60
 
-
-  # recycle imputed partial_time to length of x
-  impute_pttm <- vctrs::vec_recycle(impute_pttm, length(x))
+  # recycle imputed field matrix to length of x
+  rownames(impute_mat) <- NULL
+  impute_mat <- vctrs::vec_recycle(impute_mat, length(x))
 
   # fill in imputed fields, retaining entirely NA values
   x_na <- is.na(x)
-  i_na <- is.na(vctrs::field(x, "pttm_mat"))
-  tzhour <- vctrs::field(x, "pttm_mat")[, "tzhour"]
-  vctrs::field(x, "pttm_mat")[i_na] <- vctrs::field(impute_pttm, "pttm_mat")[i_na]
+  recorded <- vctrs::field(x, "pttm_mat")
+  recorded[x_na, ] <- NA
+  i_na <- is.na(recorded)
+  vctrs::field(x, "pttm_mat")[i_na] <- impute_mat[i_na]
   x[x_na] <- NA
 
   # normalize improper days back to month max
   x <- normalize_month_day(x)
+  normalized <- vctrs::field(x, "pttm_mat")
 
   # propagate uncertainty back into imputed fields where necessary
   x <- propagate_na(x)
 
-  # An offset the value recorded says how to read its clock; it is not a finer
-  # component of the time, so it stays when a component before it is unknown.
-  # A value left with no date and no time has no clock for it to read.
+  # Restore fields the value already recorded (after day normalization) when
+  # propagation erased them, including a recorded UTC offset.  A value left
+  # with no date and no time carries no offset.
   mat <- vctrs::field(x, "pttm_mat")
+  lost <- !is.na(recorded) & is.na(mat)
+  mat[lost] <- normalized[lost]
   datetime <- setdiff(colnames(mat), "tzhour")
-  kept <- !is.na(tzhour) & rowSums(!is.na(mat[, datetime, drop = FALSE])) > 0
-  vctrs::field(x, "pttm_mat")[kept, "tzhour"] <- tzhour[kept]
+  empty <- rowSums(!is.na(mat[, datetime, drop = FALSE])) == 0L
+  mat[empty, "tzhour"] <- NA_real_
+  vctrs::field(x, "pttm_mat") <- mat
 
   x
+}
+
+
+
+# Stop with a classed error naming the offending field when any row of an
+# imputation field matrix holds an invalid field value.
+assert_valid_impute_fields <- function(m) {
+  reason <- invalid_datetime_reason(m)
+  bad <- which(!is.na(reason))
+  if (!length(bad)) return(invisible(m))
+
+  msg <- reason[[bad[[1L]]]]
+  field <- sub(" .*", "", msg)
+  if (identical(field, "UTC")) field <- "tzhour"
+  stop(errorCondition(
+    paste0("Invalid imputation value for `", field, "`: ", msg, "."),
+    class = c("parttime_invalid_field_value", "parttime_error")
+  ))
 }
 
 
@@ -191,15 +213,10 @@ resolution_field <- function(res) {
 
 
 #' @export
-impute_time.matrix <- function(x, time, tz = "GMT", ...) {
-  tz <- as_offset_minutes(tz, "`tz`")
-  if (!is.matrix(time)) time <- as.matrix(as.parttime(time))
-  time <- time[, datetime_parts, drop = FALSE]
-
-  time[is.na(time[, "tzhour"]), "tzhour"] <- tz / 60
-
-  xna <- is.na(x[,datetime_parts])
-  x[, datetime_parts][xna] <- matrix(rep(time, nrow(x)), ncol = ncol(time), byrow = TRUE)[xna]
-
+impute_time.matrix <- function(x, time, tz = "GMT", ..., res = NULL) {
+  cols <- colnames(x) %in% datetime_parts
+  pttm <- new_partial_time(as_field_matrix(x[, cols, drop = FALSE]))
+  imputed <- impute_time.partial_time(pttm, time, tz = tz, ..., res = res)
+  x[, datetime_parts] <- vctrs::field(imputed, "pttm_mat")
   x
 }

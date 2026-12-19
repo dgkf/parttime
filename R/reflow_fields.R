@@ -79,6 +79,11 @@ reflow_fields <- function(fmat, days) {
   # flow overflow back up to parent fields
   fmat[, "min"] <- fmat[, "min"] + known_or_zero(fmat[, "sec"] %/% 60)
   fmat[, "sec"] <- fmat[, "sec"] %% 60
+  over <- which(fmat[, "sec"] >= 60)
+  if (length(over)) {
+    fmat[over, "sec"] <- 0
+    fmat[over, "min"] <- fmat[over, "min"] + 1
+  }
   fmat[, "hour"] <- fmat[, "hour"] + known_or_zero(fmat[, "min"] %/% 60)
   fmat[, "min"] <- fmat[, "min"] %% 60
   fmat[, "day"] <- fmat[, "day"] + known_or_zero(fmat[, "hour"] %/% 24)
