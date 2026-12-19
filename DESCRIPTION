@@ -1,7 +1,7 @@
 Package: parttime
 Type: Package
 Title: Partial Datetime Handling
-Version: 0.1.2
+Version: 0.1.2.9000
 Authors@R:
     c(
       person(
@@ -29,7 +29,6 @@ Description:
     conveniently.
 License: GPL (>= 3)
 Encoding: UTF-8
-LazyData: true
 BugReports: https://github.com/humanpred/parttime/issues
 URL: https://humanpred.github.io/parttime/, https://github.com/humanpred/parttime
 Depends:

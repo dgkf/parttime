@@ -90,7 +90,7 @@ pttms[1] > pttms[2]
 pttms[2] > pttms[1]
 ```
 
-This is because `"2022"` could be any date within the calendar year (and even
+This is because `r paste0("\x60\"", curyear, "\"\x60")` could be any date within the calendar year (and even
 outside the calendar year if the timezone is unknown!, see
 [below](#partial-datetime-comparisons)). In this sense, there are two other
 modes of comparison - to determine whether a `partial_time` _possibly_ or
@@ -228,7 +228,7 @@ The `partial_time` class is pretty complete. The `timespan` and
 
 ## In-development :construction:
 
-|status|class|function/op|description|status|
+|status|class|function/op|description|
 |---|---|---|---|
 |:ballot_box_with_check:|`partial_time`|`parttime`|create `partial_time`|
 |:ballot_box_with_check:|`partial_time`|`as.parttime`|cast to `partial_time`|
@@ -242,17 +242,17 @@ The `partial_time` class is pretty complete. The `timespan` and
 |:ballot_box_with_check:|`partial_time`|`format`|format as character|
 |:ballot_box_with_check:|`partial_time`|`<vctrs>`|misc `vctrs` functions|
 |:ballot_box_with_check:|`partial_time`|`<pillar>`|misc `pillar` functions|
-|:black_square_button:|`partial_difftime`|`difftime`|create `partial_difftime`|︎
-|:black_square_button:|`partial_difftime`|`as.difftime`|cast to `partial_difftime`|︎
-|:black_square_button:|`partial_difftime`|`>`,`<`,`<=`,`>=`|comparison operators|︎
-|:black_square_button:|`partial_difftime`|`possibly`,`definitely`|uncertainty resolvers|︎
-|:black_square_button:|`partial_difftime`|`==`,`!=`|equivalence operators|︎
-|:black_square_button:|`partial_difftime`|`min`,`max`,`pmin`,`pmax`|partial difftime extremes|︎
+|:black_square_button:|`partial_difftime`|`difftime`|create `partial_difftime`|
+|:black_square_button:|`partial_difftime`|`as.difftime`|cast to `partial_difftime`|
+|:black_square_button:|`partial_difftime`|`>`,`<`,`<=`,`>=`|comparison operators|
+|:black_square_button:|`partial_difftime`|`possibly`,`definitely`|uncertainty resolvers|
+|:black_square_button:|`partial_difftime`|`==`,`!=`|equivalence operators|
+|:black_square_button:|`partial_difftime`|`min`,`max`,`pmin`,`pmax`|partial difftime extremes|
 |:black_square_button:|`partial_difftime`|`print`|printing|
 |:black_square_button:|`partial_difftime`|`format`|format as character|
 |:black_square_button:|`partial_difftime`|`<vctrs>`|misc `vctrs` functions|
 |:black_square_button:|`partial_difftime`|`<pillar>`|misc `pillar` functions|
-|:black_square_button:||``` `-`(partial_time, partial_difftime) ```|subraction|︎
-|:black_square_button:||``` `-`(partial_time, partial_time) ```|subraction|︎
-|:black_square_button:||``` `-`(partial_difftime, partial_difftime) ```|subraction|︎
-|:black_square_button:||``` `-`(partial_difftime, partial_difftime) ```|addition|︎
+|:black_square_button:||``` `-`(partial_time, partial_difftime) ```|subraction|
+|:black_square_button:||``` `-`(partial_time, partial_time) ```|subraction|
+|:black_square_button:||``` `-`(partial_difftime, partial_difftime) ```|subraction|
+|:black_square_button:||``` `-`(partial_difftime, partial_difftime) ```|addition|
