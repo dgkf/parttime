@@ -221,12 +221,19 @@
 <span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>parttime.assume_tz_offset <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/definitely.html">definitely</a></span><span class="op">(</span><span class="fu"><a href="reference/parttime.html">parttime</a></span><span class="op">(</span><span class="fl">2019</span><span class="op">)</span> <span class="op">==</span> <span class="fu"><a href="reference/parttime.html">parttime</a></span><span class="op">(</span><span class="fl">2019</span><span class="op">)</span>, by <span class="op">=</span> <span class="st">"year"</span><span class="op">)</span></span>
 <span><span class="co">## [1] FALSE</span></span></code></pre></div>
+<p>A comparison with a missing value is not uncertain but missing: it is <code>NA</code>, and <code>possibly</code> and <code>definitely</code> both leave it <code>NA</code>.</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="reference/possibly.html">possibly</a></span><span class="op">(</span><span class="fu"><a href="reference/parttime.html">parttime</a></span><span class="op">(</span><span class="cn">NA</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fu"><a href="reference/parttime.html">parttime</a></span><span class="op">(</span><span class="fl">2019</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">## [1] NA</span></span>
+<span></span>
+<span><span class="fu"><a href="reference/definitely.html">definitely</a></span><span class="op">(</span><span class="fu"><a href="reference/parttime.html">parttime</a></span><span class="op">(</span><span class="cn">NA</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fu"><a href="reference/parttime.html">parttime</a></span><span class="op">(</span><span class="fl">2019</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">## [1] NA</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="timespans">Timespans<a class="anchor" aria-label="anchor" href="#timespans"></a>
 </h2>
 <p>Cast a partial time’s missingness to a range of possible values</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/as.timespan.html">as.timespan</a></span><span class="op">(</span><span class="fu"><a href="reference/parttime.html">parttime</a></span><span class="op">(</span><span class="fl">2019</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">## &lt;timespan[1]&gt;</span></span>
 <span><span class="co">## [1] [2019 — 2020)</span></span></code></pre></div>
@@ -236,7 +243,7 @@
 <a class="anchor" aria-label="anchor" href="#tidyverse-compatible-vctrs"></a>
 </h2>
 <p><code>tibble</code>-style formatting makes it easy to see which components of each <code>partial_time</code> are missing.</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dplyr.tidyverse.org" class="external-link">dplyr</a></span><span class="op">)</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## Attaching package: 'dplyr'</span></span>

@@ -41,7 +41,7 @@ x <- as.parttime(c("", "2019", "2018-01-02"))
 y <- as.parttime(c("2018", "2019-02", "2018-02"))
 
 definitely(x != y)
-#> [1] FALSE FALSE  TRUE
+#> [1]    NA FALSE  TRUE
 definitely(x != y, by = "year")
-#> [1] FALSE FALSE FALSE
+#> [1]    NA FALSE FALSE
 ```

@@ -41,7 +41,7 @@ x <- as.parttime(c("",     "2019-02",    "2019-01-02"))
 y <- as.parttime(c("2018", "2019-02-01", "2018"))
 
 possibly(x != y)
-#> [1] TRUE TRUE TRUE
+#> [1]   NA TRUE TRUE
 possibly(x != y, by = "month")
-#> [1]  TRUE FALSE  TRUE
+#> [1]    NA FALSE  TRUE
 ```
