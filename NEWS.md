@@ -2,6 +2,9 @@
 
 * The package license changed from MIT to GPL (>= 3). (@dgkf, @billdenney)
 
+* Bill Denney is now the maintainer, and the package moved to
+  <https://github.com/humanpred/parttime>. (@billdenney)
+
 # parttime 0.1.2
 
 * Minor updates to documentation to handle new `R CMD check` `NOTE`s. 

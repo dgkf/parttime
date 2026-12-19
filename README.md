@@ -5,8 +5,8 @@
 
 [![CRAN](https://img.shields.io/cran/v/parttime.svg)](https://cran.r-project.org/package=parttime)
 ![status](https://img.shields.io/static/v1?label=status&message=developing&color=orange)
-[![R-CMD-check](https://github.com/dgkf/parttime/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/dgkf/parttime/actions/workflows/R-CMD-check.yaml)
-[![Codecov test coverage](https://codecov.io/gh/dgkf/parttime/graph/badge.svg)](https://app.codecov.io/gh/dgkf/parttime)
+[![R-CMD-check](https://github.com/humanpred/parttime/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/humanpred/parttime/actions/workflows/R-CMD-check.yaml)
+[![Codecov test coverage](https://codecov.io/gh/humanpred/parttime/graph/badge.svg)](https://app.codecov.io/gh/humanpred/parttime)
 <!-- badges: end -->
 
 A package for a partial datetime class and generics
@@ -14,7 +14,7 @@ A package for a partial datetime class and generics
 # Installation
 
 ``` r
-devtools::install_github("dgkf/parttime")
+devtools::install_github("humanpred/parttime")
 ```
 
 # Quick Start
