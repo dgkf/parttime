@@ -70,6 +70,8 @@
 <url><loc>/reference/trim.html</loc></url>
 <url><loc>/reference/type_sum.partial_time.html</loc></url>
 <url><loc>/reference/vec_cast.logical.partial_time.html</loc></url>
+<url><loc>/reference/vec_cast.partial_time.Date.html</loc></url>
+<url><loc>/reference/vec_cast.partial_time.POSIXt.html</loc></url>
 <url><loc>/reference/vec_cast.partial_time.character.html</loc></url>
 <url><loc>/reference/vec_cast.partial_time.default.html</loc></url>
 <url><loc>/reference/vec_cast.partial_time.html</loc></url>

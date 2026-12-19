@@ -163,6 +163,10 @@ the underlying matrix.
 
 - [`vec_cast(`*`<logical.partial_time>`*`)`](vec_cast.logical.partial_time.md)
   : Cast partial time to logical
+- [`vec_cast(`*`<partial_time.Date>`*`)`](vec_cast.partial_time.Date.md)
+  : Cast a Date to a partial time
+- [`vec_cast(`*`<partial_time.POSIXt>`*`)`](vec_cast.partial_time.POSIXt.md)
+  : Cast a date-time to a partial time
 - [`vec_cast(`*`<partial_time>`*`)`](vec_cast.partial_time.md) : Cast to
   partial time object
 - [`vec_cast(`*`<partial_time.character>`*`)`](vec_cast.partial_time.character.md)

@@ -36,6 +36,5 @@ pmax(
 #> Warning: NAs introduced by coercion
 #> Warning: NAs introduced by coercion
 #> <partial_time<YMDhms+tz>[5]> 
-#> [1] "2020"                "0000-00-00 00:00:00" "0000-00-00 00:00:00"
-#> [4] "0000-00-00 00:00:00" "2010"                
+#> [1] "2020" NA     NA     NA     "2010" 
 ```

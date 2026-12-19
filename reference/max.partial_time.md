@@ -33,5 +33,5 @@ A `partial_time` scalar
 max(parttime(c("2019", "2018", "2019-02", "2018-03")))
 #> Warning: NAs introduced by coercion
 #> <partial_time<YMDhms+tz>[1]> 
-#> [1] "0000-00-00 00:00:00" 
+#> [1] NA 
 ```
