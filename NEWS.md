@@ -19,6 +19,7 @@ fixes before they are released.  Each line is one pull request to
 * Answer NA when a comparison has a missing value (pull request 72).
 * Keep a recorded UTC offset when imputation leaves a value partial (pull request 73).
 * Impute the latest time as a whole second (pull request 74).
+* Change the license from MIT to GPL (>= 3) (pull request 75).
 
 Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
 

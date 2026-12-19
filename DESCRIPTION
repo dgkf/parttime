@@ -27,7 +27,7 @@ Description:
     developed first and foremost with pharmaceutical applications in mind, but
     aims to be agnostic to application to accommodate general use cases just as
     conveniently.
-License: MIT + file LICENSE
+License: GPL (>= 3)
 Encoding: UTF-8
 BugReports: https://github.com/dgkf/parttime/issues
 URL: https://dgkf.github.io/parttime/, https://github.com/dgkf/parttime
