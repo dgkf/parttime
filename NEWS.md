@@ -1,9 +1,9 @@
 # parttime 0.1.2.9001
 
-The `dev` branch of `billdenney/parttime`: `dgkf/parttime` main at 0.1.2 with
-the pull requests open there merged in, so that packages can depend on the
-fixes before they are released.  Each line is one pull request to
-`dgkf/parttime`.
+The `dev` branch of `humanpred/parttime`: `main` with the pull requests to it
+merged in, and work that is not yet a pull request, so that packages can
+depend on the fixes before they are released.  Each line is one pull request
+to `humanpred/parttime`.
 
 * Bring the tooling up to date (pull request 59).
 * Print an unknown datetime component as `?` rather than as zero (pull request 60).
@@ -20,8 +20,10 @@ fixes before they are released.  Each line is one pull request to
 * Keep a recorded UTC offset when imputation leaves a value partial (pull request 73).
 * Impute the latest time as a whole second (pull request 74).
 * Change the license from MIT to GPL (>= 3) (pull request 75).
+* Make Bill Denney the maintainer, name `humanpred/parttime` as the package's
+  home, and bring the metadata up to date (pull request 76).
 
-Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
+Changes on `dev` that are not yet a pull request to `humanpred/parttime`:
 
 * A value recorded without a UTC offset is assumed to be in UTC without the
   package setting an option or printing a message when it loads, so a script
