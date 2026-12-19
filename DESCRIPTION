@@ -27,7 +27,7 @@ Description:
     developed first and foremost with pharmaceutical applications in mind, but
     aims to be agnostic to application to accommodate general use cases just as
     conveniently.
-License: GPL-3
+License: GPL (>= 3)
 Encoding: UTF-8
 LazyData: true
 RoxygenNote: 7.2.3

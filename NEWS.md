@@ -1,6 +1,6 @@
 # parttime (dev)
 
-* The package license changed from MIT to GPL-3. (@dgkf, @billdenney)
+* The package license changed from MIT to GPL (>= 3). (@dgkf, @billdenney)
 
 # parttime 0.1.2
 
