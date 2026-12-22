@@ -155,8 +155,6 @@
   : Reflow potentially invalid time components to adjacent fields
 - [`to_gmt()`](https://humanpred.github.io/parttime/reference/to_gmt.md)
   : Generic for coercing timestamps to GMT timezone
-- [`trim()`](https://humanpred.github.io/parttime/reference/trim.md) :
-  Shorten a timespan
 
 ## Indexing and indexed assignment
 
