@@ -16,8 +16,10 @@
 #'
 normalize_month_day <- function(x) {
   month_days <- lubridate::days_in_month(vctrs::field(x, "pttm_mat")[, "month"])
+  # February of an unknown year may be in a leap year, so it has 29 days
+  year <- vctrs::field(x, "pttm_mat")[, "year"]
   leap_febs <- which(
-    lubridate::leap_year(vctrs::field(x, "pttm_mat")[, "year"]) &
+    (is.na(year) | lubridate::leap_year(year)) &
     vctrs::field(x, "pttm_mat")[, "month"] == 2)
 
   month_days[leap_febs] <- month_days[leap_febs] + 1

@@ -414,6 +414,8 @@
   in a year before 0000 or after 9999 to its instant, where it gave `NA` with
   no warning.  The `...` of these conversions is documented as ignored: it was
   passed to `strptime()`, which takes no further arguments.
+* `impute_time()` keeps 29 February of an unknown year, where it changed the
+  day to the 28th, as in `impute_time(parttime(NA, 2, 29), hour = 10)`.
 
 # parttime 0.1.2
 

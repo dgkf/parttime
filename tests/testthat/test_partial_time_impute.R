@@ -368,3 +368,18 @@ test_that("impute_time.matrix() agrees with impute_time.partial_time()", {
     unname(as.matrix(impute_time(y, time = full_tm, res = "day")))
   )
 })
+
+test_that("imputing a time keeps 29 February of an unknown year", {
+  x <- parttime(year = NA, month = 2, day = 29)
+  expect_identical(
+    unname(vctrs::field(impute_time(x, hour = 10), "pttm_mat")[1, c("year", "month", "day", "hour")]),
+    # the hour is withdrawn, as every field after an unknown one is
+    c(NA, 2, 29, NA)
+  )
+  # a known year still bounds the day: 2021 has no 29 February
+  y <- parttime(year = 2021, month = 2, day = NA)
+  expect_identical(
+    unname(vctrs::field(impute_time(y, day = 31), "pttm_mat")[1, "day"]),
+    28
+  )
+})
