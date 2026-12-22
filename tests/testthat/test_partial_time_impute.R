@@ -431,3 +431,38 @@ test_that("an imputation that cannot hold a recorded day is refused", {
     c(2024, 2, 29)
   )
 })
+
+test_that("the way a recorded day is kept cannot be chosen through `...`", {
+  leap <- parttime(NA, 2, 29)
+  ymd <- function(x) unname(vctrs::field(x, "pttm_mat")[, c("year", "month", "day")])
+  # a `.fit_day` given in `...` is not a field to impute and changes nothing
+  expect_identical(ymd(impute_time_max(leap, .fit_day = "later")), c(9996, 2, 29))
+  expect_identical(ymd(impute_time_max(leap, .fit_day = "bogus")), c(9996, 2, 29))
+  expect_identical(ymd(impute_time_max(leap, .fit_day = c("a", "b"))), c(9996, 2, 29))
+  expect_error(
+    impute_time(leap, "2019-01-01", .fit_day = "later"),
+    class = "parttime_impute_day_conflict"
+  )
+  # the matrix method keeps the day as the partial_time method does
+  m <- vctrs::field(leap, "pttm_mat")
+  expect_identical(unname(impute_time_max(m)[1, c("year", "month", "day")]), c(9996, 2, 29))
+  expect_error(impute_time(m, "2019-01-01"), class = "parttime_impute_day_conflict")
+})
+
+test_that("a refused imputation names the month it would give", {
+  expect_error(
+    impute_time(parttime(NA, NA, 31), month = 6),
+    "^Imputing month 06 would change the recorded day 31 of element 1,",
+    class = "parttime_impute_day_conflict"
+  )
+  expect_error(
+    impute_date(parttime(NA, 2, 29), "-0001-01-01"),
+    "^Imputing -0001-02 would change the recorded day 29 of element 1,",
+    class = "parttime_impute_day_conflict"
+  )
+  expect_error(
+    impute_date(parttime(NA, 2, 29), "2021-01-01"),
+    "^Imputing 2021-02 would change",
+    class = "parttime_impute_day_conflict"
+  )
+})

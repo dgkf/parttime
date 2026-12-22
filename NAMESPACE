@@ -180,11 +180,7 @@ importFrom(crayon,
   col_nchar,
   col_substring
 )
-importFrom(lubridate,
-  as.interval,
-  days_in_month,
-  leap_year
-)
+importFrom(lubridate,as.interval)
 importFrom(methods,
   setClass,
   setMethod,

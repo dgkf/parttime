@@ -59,7 +59,7 @@ impute_date <- function(x, time, ..., res = "day") {
 #' @rdname impute_time
 #' @export
 impute_time_min <- function(x, tz = "+1400", ...) {
-  impute_time(x, time = time_min(), tz = tz, ..., .fit_day = "later")
+  impute_fitted(x, time_min(), tz, ..., fit = "later")
 }
 
 
@@ -75,7 +75,7 @@ impute_date_min <- function(x, ..., res = "day") {
 #' @rdname impute_time
 #' @export
 impute_time_max <- function(x, tz = "-1200", ...) {
-  impute_time(x, time = time_max(), tz = tz, ..., .fit_day = "earlier")
+  impute_fitted(x, time_max(), tz, ..., fit = "earlier")
 }
 
 
@@ -91,7 +91,7 @@ impute_date_max <- function(x, ..., res = "day") {
 #' @rdname impute_time
 #' @export
 impute_time_mid <- function(x, tz = "GMT", ...) {
-  impute_time(x, time = time_mid(), tz = tz, ..., .fit_day = "nearest")
+  impute_fitted(x, time_mid(), tz, ..., fit = "nearest")
 }
 
 
@@ -129,7 +129,24 @@ impute_time.POSIXt <- function(x, time, tz = "GMT", ...) {
 #' @rdname impute_time
 #' @export
 impute_time.partial_time <- function(x, time, tz = "GMT", ..., res = NULL) {
-  dots <- list(...)
+  impute_parttime(x, time, tz, list(...), res)
+}
+
+
+
+# The imputation of `impute_time()` on a matrix of fields, or on anything else
+# cast to a `partial_time`, with the recorded day kept as `fit` says (see
+# fit_recorded_day()).  The `impute_time_*()` functions call it, so `fit`
+# never passes through the `...` of a method.
+impute_fitted <- function(x, time, tz, ..., res = NULL, fit) {
+  if (is.matrix(x)) {
+    return(impute_matrix(x, time, tz, list(...), res, fit))
+  }
+  impute_parttime(as.parttime(x), time, tz, list(...), res, fit)
+}
+
+# `dots` holds the fields given to impute; a missing `time` imputes those alone
+impute_parttime <- function(x, time, tz, dots, res = NULL, fit = NULL) {
   tz <- as_offset_minutes(tz, "`tz`")
 
   if (missing(time)) {
@@ -172,7 +189,7 @@ impute_time.partial_time <- function(x, time, tz = "GMT", ..., res = NULL) {
   # A recorded day is kept: a year or month imputed where it does not exist
   # is moved to one where it does, or refused
   vctrs::field(x, "pttm_mat") <- fit_recorded_day(
-    vctrs::field(x, "pttm_mat"), recorded, dots[[".fit_day", exact = TRUE]]
+    vctrs::field(x, "pttm_mat"), recorded, fit
   )
 
   # normalize improper imputed days back to month max
@@ -232,23 +249,18 @@ resolution_field <- function(res) {
 
 #' @export
 impute_time.matrix <- function(x, time, tz = "GMT", ..., res = NULL) {
+  impute_matrix(x, time, tz, list(...), res)
+}
+
+impute_matrix <- function(x, time, tz, dots, res = NULL, fit = NULL) {
   cols <- colnames(x) %in% datetime_parts
   pttm <- new_partial_time(as_field_matrix(x[, cols, drop = FALSE]))
-  imputed <- impute_time.partial_time(pttm, time, tz = tz, ..., res = res)
+  imputed <- impute_parttime(pttm, time, tz, dots, res, fit)
   x[, datetime_parts] <- vctrs::field(imputed, "pttm_mat")
   x
 }
 
 
-
-# Days in `month` of `year`; February of an unknown year may be in a leap year
-# and so has 29.
-days_in <- function(year, month) {
-  out <- lubridate::days_in_month(month)
-  feb <- !is.na(month) & month == 2
-  out[feb] <- ifelse(is.na(year[feb]) | lubridate::leap_year(year[feb]), 29L, 28L)
-  unname(out)
-}
 
 # The field matrix `filled`, made by imputing into `recorded`, with each
 # recorded day kept.  Where an imputed year or month has no such day (the 31st
@@ -264,7 +276,7 @@ fit_recorded_day <- function(filled, recorded, fit = NULL) {
   month_imputed <- is.na(recorded[, "month"]) & !is.na(filled[, "month"])
   bad <- which(
     !is.na(day) & (year_imputed | month_imputed) &
-      day > days_in(filled[, "year"], filled[, "month"])
+      day > month_days(filled)
   )
   if (!length(bad)) return(filled)
 
@@ -273,10 +285,14 @@ fit_recorded_day <- function(filled, recorded, fit = NULL) {
     stop(errorCondition(
       sprintf(
         paste0(
-          "Imputing %s-%s would change the recorded day %d of element %d, ",
+          "Imputing %s would change the recorded day %d of element %d, ",
           "which that month does not have (%d of %d values)."
         ),
-        sprintf("%04.f", filled[i, "year"]), sprintf("%02.f", filled[i, "month"]),
+        if (is.na(filled[i, "year"])) {
+          sprintf("month %02.f", filled[i, "month"])
+        } else {
+          paste0(year_text(filled[i, "year"]), sprintf("-%02.f", filled[i, "month"]))
+        },
         as.integer(day[[i]]), i, length(bad), nrow(filled)
       ),
       class = c("parttime_impute_day_conflict", "parttime_error")
@@ -284,27 +300,26 @@ fit_recorded_day <- function(filled, recorded, fit = NULL) {
   }
 
   for (i in bad) {
-    if (month_imputed[[i]]) {
-      filled[i, "month"] <- fit_field(
-        filled[i, "month"], fit,
-        function(m) m >= 1 && m <= 12 && day[[i]] <= days_in(filled[i, "year"], m)
-      )
-    } else {
-      filled[i, "year"] <- fit_field(
-        filled[i, "year"], fit,
-        function(y) day[[i]] <= days_in(y, filled[i, "month"])
-      )
-    }
+    field <- if (month_imputed[[i]]) "month" else "year"
+    candidates <- matrix(filled[i, c("year", "month")], nrow = 24L, ncol = 2L,
+                         byrow = TRUE, dimnames = list(NULL, c("year", "month")))
+    candidates[, field] <- filled[i, field] + fit_steps(fit)
+    fits <- day[[i]] <= month_days(candidates) &
+      candidates[, "month"] >= 1 & candidates[, "month"] <= 12
+    filled[i, field] <- candidates[which(fits)[[1L]], field]
   }
   filled
 }
 
-# The value nearest `from`, stepping by one, for which `ok()` holds: only back
-# for "earlier", only on for "later", and either for "nearest", on first.
-fit_field <- function(from, fit, ok) {
-  for (step in seq_len(12L)) {
-    if (fit %in% c("later", "nearest") && ok(from + step)) return(from + step)
-    if (fit %in% c("earlier", "nearest") && ok(from - step)) return(from - step)
-  }
-  stop("no field value fits the recorded day")  # nocov
+# The steps from an imputed year or month to try, in order: only back for
+# "earlier", only on for "later", and either for "nearest", on first.  A day
+# is in one of any twelve months in a row, and in one of any eight years.
+fit_steps <- function(fit) {
+  steps <- switch(
+    fit,
+    earlier = -seq_len(12L),
+    later = seq_len(12L),
+    nearest = as.vector(rbind(seq_len(12L), -seq_len(12L)))
+  )
+  rep_len(steps, 24L)
 }

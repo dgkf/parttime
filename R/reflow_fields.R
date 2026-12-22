@@ -237,7 +237,13 @@ days_to_civil <- function(count) {
 
 
 
+# The days in each month of the matrix `x` (columns `year` and `month`), with
+# the month taken modulo 12; February of an unknown year may be in a leap year
+# and so has 29.
 month_days <- function(x) {
-  ifelse(lubridate::leap_year(x[, "year"]) & x[, "month"] %% 12 == 2, 1, 0) +
-    lubridate::days_in_month((x[, "month"] - 1) %% 12 + 1)
+  leap <- is.na(x[, "year"]) | lubridate::leap_year(x[, "year"])
+  unname(
+    ifelse(leap & x[, "month"] %% 12 == 2, 1, 0) +
+      lubridate::days_in_month((x[, "month"] - 1) %% 12 + 1)
+  )
 }

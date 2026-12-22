@@ -447,7 +447,7 @@ iso8601_text <- function(m) {
 
   fields <- m[, c(whole, "sec"), drop = FALSE]
   text <- cbind(
-    year = sprintf("%s%04.f", ifelse(m[, "year"] < 0, "-", ""), abs(m[, "year"])),
+    year = year_text(m[, "year"]),
     month = sprintf("%02.f", m[, "month"]),
     day = sprintf("%02.f", m[, "day"]),
     hour = sprintf("%02.f", m[, "hour"]),
@@ -626,4 +626,11 @@ as.double.partial_time <- function(x, ..., warn = TRUE) {
 as.POSIXct.partial_time <- function(x, ..., warn = TRUE) {
   if (warn) warn_partial(x)
   as.POSIXct(as.POSIXlt(x, ..., warn = FALSE))
+}
+
+
+
+# A year as ISO 8601 writes it: four digits at least, and a sign when negative
+year_text <- function(year) {
+  sprintf("%s%04.f", ifelse(year < 0, "-", ""), abs(year))
 }

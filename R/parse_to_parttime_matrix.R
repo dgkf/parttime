@@ -111,7 +111,6 @@ is_impossible_datetime <- function(x) {
 
   last_day <- month_days(x)
   last_day[is.na(x[, "month"])] <- 31
-  last_day[is.na(last_day)] <- 29
 
   (!is.na(x[, "day"]) & x[, "day"] > last_day) |
     (!is.na(x[, "tzhour"]) & (x[, "tzhour"] < -12 | x[, "tzhour"] > 14))

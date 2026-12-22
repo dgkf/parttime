@@ -444,3 +444,8 @@ test_that("reflow_fields() keeps seconds in [0, 60) for tiny negative values", {
   expect_silent(roundtrip <- as.parttime(as.matrix(grid)))
   expect_identical(is.na(roundtrip), rep(FALSE, length(tiny)))
 })
+
+test_that("month_days() counts February of an unknown year as a leap February", {
+  x <- cbind(year = c(NA, 2021, 2024, NA, 2021), month = c(2, 2, 2, 6, 14))
+  expect_identical(month_days(x), c(29, 28, 29, 30, 28))
+})
