@@ -132,3 +132,17 @@ test_that("29 February of an unknown year ends in a year that has it", {
   span <- vctrs::field(as.timespan(parttime(NA, 2, 29, 10, 30, 15)), "tmspn_arr")
   expect_identical(unname(span[1, c("year", "month", "day", "hour", "min", "sec"), "ub"]), c(9996, 2, 29, 10, 30, 15))
 })
+
+test_that("ordering timespans is an error, not an empty or arbitrary answer", {
+  x <- c(as.timespan("2019"), as.timespan("2018"))
+  for (f in list(sort, order, xtfrm, min, max, range)) {
+    expect_error(f(x), "cannot order timespans", class = "parttime_timespan_unsupported")
+  }
+  expect_error(vctrs::vec_sort(x), class = "parttime_timespan_unsupported")
+  expect_error(vctrs::vec_order(x), class = "parttime_timespan_unsupported")
+  # rank() compares with `==`, which timespans do not define
+  expect_error(rank(x), class = "parttime_undefined_op")
+  # ordering by either end works
+  expect_identical(order(start(x)), c(2L, 1L))
+  expect_identical(format(x[order(end(x))]), rev(format(x)))
+})

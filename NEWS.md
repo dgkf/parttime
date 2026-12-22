@@ -446,6 +446,19 @@
   object is a lubridate duration, period or interval, so its answer depended on
   which package was attached last.  Each call now warns with a warning of
   class `parttime_deprecated`.
+* `sort()`, `order()`, `xtfrm()`, `min()`, `max()` and `range()` of a
+  `timespan` vector are errors of class `parttime_timespan_unsupported`, as
+  are `vctrs::vec_sort()` and `vctrs::vec_order()`.  Timespans can overlap and
+  have no one order; `sort()` returned an empty vector and `min()` an
+  arbitrary element.  Order timespans by `start()` or `end()`.
+* An operator that a class does not define stops with an error of class
+  `parttime_undefined_op`.
+* An empty timespan, such as `timespan(t, t)` with its end excluded, compares
+  at its one bound: `<` with `timespan(t, t, c(TRUE, TRUE))` is `FALSE` at
+  every resolution, where it could be `TRUE` by year.
+* The `impute_time_min()`, `impute_time_max()` and `impute_time_mid()`
+  families stop with an error of class `parttime_invalid_argument` when given
+  a `time`, as they impute from their own.
 * `to_gmt()` of a vector in which a value of unknown year carries into
   another day no longer stops with "row names contain missing values".
 * `to_gmt()` leaves a value that stops before the fields its offset moves at

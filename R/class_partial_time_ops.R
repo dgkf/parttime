@@ -319,20 +319,15 @@ comparable_parttime <- function(x) {
 #' @param e1,e2 the operands; `e2` is missing for a unary operator
 #' @noRd
 stop_undefined_op <- function(generic, e1, e2) {
-  if (missing(e2)) {
-    stop(
-      sprintf("unary '%s' is not defined for \"%s\" objects", generic, class(e1)[1]),
-      call. = FALSE
-    )
-  }
-
-  stop(
+  msg <- if (missing(e2)) {
+    sprintf("unary '%s' is not defined for \"%s\" objects", generic, class(e1)[1])
+  } else {
     sprintf(
       "'%s' is not defined for \"%s\" and \"%s\" objects",
       generic, class(e1)[1], class(e2)[1]
-    ),
-    call. = FALSE
-  )
+    )
+  }
+  stop(errorCondition(msg, class = c("parttime_undefined_op", "parttime_error")))
 }
 
 

@@ -32,6 +32,7 @@ reference:
 - subtitle: "stats-style timeseries accessors"
   contents:
   - start.timespan
+  - timespan_order
 - subtitle: "lubridate-style accessors & assignment"
   desc: >
     `lubridate` interoperability with available generics (such as `year` and
