@@ -34,6 +34,10 @@ further details, see \link[base]{Extract}.}
 \item{...}{further arguments for indexing the internal matrix, such as
 \code{drop}. They are used only when \code{j} is given.}
 
+\item{value}{the replacement. Without \code{j}, a \code{partial_time}, or something
+\code{\link[=as.parttime]{as.parttime()}} converts to one, of length one or of the number of
+elements replaced. With \code{j}, numbers for the field(s).}
+
 \item{reflow}{a \code{logical} indicating whether modified data fields should
 be reflowed, cascading range overflow. Setting to \code{FALSE} permits
 invalid dates, but saves on compute. Generally, it should only be disabled
