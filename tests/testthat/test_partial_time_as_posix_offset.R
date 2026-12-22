@@ -196,3 +196,15 @@ test_that("the documented rounding of a second carries into the next day", {
   expect_identical(as.Date(x), as.Date("2024-03-11"))
   expect_identical(crayon::strip_style(format(x, quote = FALSE)), "2024-03-10 23:59:59.999")
 })
+
+test_that("a half millisecond rounds as the conversions always rounded it", {
+  # The rounding itself is an open question; this pins the tie-breaking that
+  # the conversions had when they read the fields as "%06.3f" text.
+  base <- as.double(as.parttime("2020-01-01T00:00:00Z"))
+  # milliseconds after `base`, to the microsecond: a double near 1.6e9
+  # seconds holds about 0.2 microseconds
+  ms <- function(text) round((as.double(as.parttime(text)) - base) * 1000, 3)
+  expect_identical(ms("2020-01-01T00:00:00.0005Z"), 1)
+  expect_identical(ms("2020-01-01T00:00:00.0025Z"), 3)
+  expect_identical(ms("2020-01-01T00:00:00.0004Z"), 0)
+})

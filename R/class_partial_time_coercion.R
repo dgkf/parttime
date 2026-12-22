@@ -345,13 +345,15 @@ coerce_partial_time_to_POSIXlt <- function(x, tz = "GMT", ..., warn = TRUE) {
   # The instant is counted in seconds from 1970-01-01 00:00 UTC by arithmetic
   # on the fields, not by reading them as text, which `strptime()` reads only
   # for years 0 to 9999.  The second is rounded to the millisecond as a whole,
-  # so 59.9996 seconds carries into the next minute.
+  # so 59.9996 seconds carries into the next minute.  `sprintf()` rounds the
+  # binary value, so 0.0005 (held as 0.000500000000000000010...) gives 0.001,
+  # where `round(x, 3)` gives 0.
   days <- civil_to_days(m[, "year"] %|NA|% 0, m[, "month"] %|NA|% 1) +
     (m[, "day"] %|NA|% 1) - 1
   seconds <- days * 86400 +
     (m[, "hour"] %|NA|% 0) * 3600 +
     (m[, "min"] %|NA|% 0) * 60 +
-    round(m[, "sec"] %|NA|% 0, 3) -
+    as.numeric(sprintf("%.3f", m[, "sec"] %|NA|% 0)) -
     offset_minutes(m[, "tzhour"] %|NA|% 0) * 60
   out <- as.POSIXlt(.POSIXct(unname(seconds), tz = "UTC"), tz = tz)
 
