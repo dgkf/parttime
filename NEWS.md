@@ -510,6 +510,9 @@
   that field.  `"2019" < "2020"` was `NA` by year and is now `TRUE`, and
   `"2019-05" < "2019-06"` was `NA` by month and is now `TRUE` (and `FALSE` by
   year).  The help of `definitely()` says what `by` means for each operator.
+* `coarsest_unknown()` gives the coarsest date or time field of each value
+  that is not known, the field an imputation starts from.  Its help shows how
+  to derive the CDISC date and time imputation flags (--DTF, --TMF) from it.
 
 # parttime 0.1.2
 

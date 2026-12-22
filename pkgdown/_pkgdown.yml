@@ -58,6 +58,7 @@ reference:
 - title: Imputation
   contents:
   - starts_with("impute")
+  - coarsest_unknown
 - title: Utilities
   contents:
   - starts_with("includes") 
