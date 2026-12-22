@@ -27,7 +27,10 @@ minimally_increment.matrix <- function(x) {
   if (length(gap)) {
     latest <- vctrs::field(time_max(), "pttm_mat")[1, colnames(dt)]
     day_gap <- which(is.na(dt[, "day"]) & .i(dt, 2, "day") < last)
+    recorded <- dt
     dt[gap] <- latest[col(dt)[gap]]
+    # 29 February of an unknown year is at its latest in 9996, not 9999
+    dt <- fit_recorded_day(dt, recorded, "earlier")
     dt[day_gap, "day"] <- month_days(dt)[day_gap]
   }
 

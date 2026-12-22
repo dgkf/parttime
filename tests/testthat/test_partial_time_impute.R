@@ -383,3 +383,51 @@ test_that("imputing a time keeps 29 February of an unknown year", {
     28
   )
 })
+
+test_that("min, max and mid imputation keep a recorded day", {
+  ymd <- function(x) unname(vctrs::field(x, "pttm_mat")[, c("year", "month", "day")])
+  leap <- parttime(NA, 2, 29)
+  # the latest 29 February a four-digit year has
+  expect_identical(ymd(impute_date_max(leap)), c(9996, 2, 29))
+  expect_identical(
+    unname(vctrs::field(impute_time_max(leap), "pttm_mat")[1, 1:6]),
+    c(9996, 2, 29, 23, 59, 59)
+  )
+  expect_identical(ymd(impute_date_min(leap)), c(0, 2, 29))
+  expect_identical(ymd(impute_date_mid(leap)), c(0, 2, 29))
+
+  # the 31st of an unknown month: mid moves from June to July, the month the
+  # middle of a year (2 July) falls in
+  day31 <- parttime(c(2020, 2021, NA), NA, 31)
+  expect_identical(ymd(impute_date_mid(day31)), rbind(c(2020, 7, 31), c(2021, 7, 31), c(0, 7, 31)))
+  expect_identical(ymd(impute_date_min(day31)), rbind(c(2020, 1, 31), c(2021, 1, 31), c(0, 1, 31)))
+  expect_identical(ymd(impute_date_max(day31)), rbind(c(2020, 12, 31), c(2021, 12, 31), c(9999, 12, 31)))
+  # a day that June has is left in June
+  expect_identical(ymd(impute_date_mid(parttime(2020, NA, 30))), c(2020, 6, 30))
+})
+
+test_that("an imputation that cannot hold a recorded day is refused", {
+  expect_error(
+    impute_date(parttime(NA, 2, 29), "2021-01-01"),
+    class = "parttime_impute_day_conflict"
+  )
+  expect_error(
+    impute_time(parttime(2021, NA, 31), month = 2),
+    class = "parttime_impute_day_conflict"
+  )
+  expect_error(
+    impute_date(parttime(c(2020, 2020), NA, c(1, 30)), "2019-02-03"),
+    "recorded day 30 of element 2.*\\(1 of 2 values\\)",
+    class = "parttime_impute_day_conflict"
+  )
+  # a day imputed, not recorded, still takes the last of its month
+  expect_identical(
+    unname(vctrs::field(impute_date(parttime(2021, 2), "2000-01-31"), "pttm_mat")[1, "day"]),
+    28
+  )
+  # and a leap year that has the day is kept
+  expect_identical(
+    unname(vctrs::field(impute_date(parttime(NA, 2, 29), "2024-01-01"), "pttm_mat")[1, 1:3]),
+    c(2024, 2, 29)
+  )
+})

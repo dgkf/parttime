@@ -25,6 +25,16 @@
 #' the offset at which a clock time comes first, +14:00, and last, -12:00.
 #' `impute_time_mid()` imputes UTC there.
 #'
+#' A recorded day is never changed.  Where the year or month that would be
+#' imputed does not have it, `impute_time_min()` and `impute_time_max()` take
+#' the earliest and the latest that does, and `impute_time_mid()` the nearest:
+#' the maximum of 29 February of an unknown year is in 9996, as 9999 is not a
+#' leap year, and the middle of the 31st of an unknown month is in July, the
+#' month the middle of the year falls in, as June has 30 days.  With any other
+#' `time`, or fields given in `...`, the imputation names a date that does not
+#' exist, which is an error of class `parttime_impute_day_conflict`.  A day that
+#' is imputed is still the last of its month where the month is shorter.
+#'
 #' @return a new `partial_time` with specified fields imputed by values provided
 #'   by the imputation `time`
 #'
@@ -49,7 +59,7 @@ impute_date <- function(x, time, ..., res = "day") {
 #' @rdname impute_time
 #' @export
 impute_time_min <- function(x, tz = "+1400", ...) {
-  impute_time(x, time = time_min(), tz = tz, ...)
+  impute_time(x, time = time_min(), tz = tz, ..., .fit_day = "later")
 }
 
 
@@ -65,7 +75,7 @@ impute_date_min <- function(x, ..., res = "day") {
 #' @rdname impute_time
 #' @export
 impute_time_max <- function(x, tz = "-1200", ...) {
-  impute_time(x, time = time_max(), tz = tz, ...)
+  impute_time(x, time = time_max(), tz = tz, ..., .fit_day = "earlier")
 }
 
 
@@ -81,7 +91,7 @@ impute_date_max <- function(x, ..., res = "day") {
 #' @rdname impute_time
 #' @export
 impute_time_mid <- function(x, tz = "GMT", ...) {
-  impute_time(x, time = time_mid(), tz = tz, ...)
+  impute_time(x, time = time_mid(), tz = tz, ..., .fit_day = "nearest")
 }
 
 
@@ -159,7 +169,13 @@ impute_time.partial_time <- function(x, time, tz = "GMT", ..., res = NULL) {
   vctrs::field(x, "pttm_mat")[i_na] <- impute_mat[i_na]
   x[x_na] <- NA
 
-  # normalize improper days back to month max
+  # A recorded day is kept: a year or month imputed where it does not exist
+  # is moved to one where it does, or refused
+  vctrs::field(x, "pttm_mat") <- fit_recorded_day(
+    vctrs::field(x, "pttm_mat"), recorded, dots[[".fit_day", exact = TRUE]]
+  )
+
+  # normalize improper imputed days back to month max
   x <- normalize_month_day(x)
   normalized <- vctrs::field(x, "pttm_mat")
 
@@ -221,4 +237,74 @@ impute_time.matrix <- function(x, time, tz = "GMT", ..., res = NULL) {
   imputed <- impute_time.partial_time(pttm, time, tz = tz, ..., res = res)
   x[, datetime_parts] <- vctrs::field(imputed, "pttm_mat")
   x
+}
+
+
+
+# Days in `month` of `year`; February of an unknown year may be in a leap year
+# and so has 29.
+days_in <- function(year, month) {
+  out <- lubridate::days_in_month(month)
+  feb <- !is.na(month) & month == 2
+  out[feb] <- ifelse(is.na(year[feb]) | lubridate::leap_year(year[feb]), 29L, 28L)
+  unname(out)
+}
+
+# The field matrix `filled`, made by imputing into `recorded`, with each
+# recorded day kept.  Where an imputed year or month has no such day (the 31st
+# of an imputed June, 29 February of an imputed 9999), `fit` says what to do:
+# "earlier" and "later" move the imputed field back or on to the nearest year
+# or month that has the day, the latest and earliest time the value can
+# denote; "nearest" moves it to the nearer, and on where both are as near.
+# With no `fit`, the imputation asked for a date that does not exist, which is
+# an error.
+fit_recorded_day <- function(filled, recorded, fit = NULL) {
+  day <- recorded[, "day"]
+  year_imputed <- is.na(recorded[, "year"]) & !is.na(filled[, "year"])
+  month_imputed <- is.na(recorded[, "month"]) & !is.na(filled[, "month"])
+  bad <- which(
+    !is.na(day) & (year_imputed | month_imputed) &
+      day > days_in(filled[, "year"], filled[, "month"])
+  )
+  if (!length(bad)) return(filled)
+
+  if (is.null(fit)) {
+    i <- bad[[1L]]
+    stop(errorCondition(
+      sprintf(
+        paste0(
+          "Imputing %s-%s would change the recorded day %d of element %d, ",
+          "which that month does not have (%d of %d values)."
+        ),
+        sprintf("%04.f", filled[i, "year"]), sprintf("%02.f", filled[i, "month"]),
+        as.integer(day[[i]]), i, length(bad), nrow(filled)
+      ),
+      class = c("parttime_impute_day_conflict", "parttime_error")
+    ))
+  }
+
+  for (i in bad) {
+    if (month_imputed[[i]]) {
+      filled[i, "month"] <- fit_field(
+        filled[i, "month"], fit,
+        function(m) m >= 1 && m <= 12 && day[[i]] <= days_in(filled[i, "year"], m)
+      )
+    } else {
+      filled[i, "year"] <- fit_field(
+        filled[i, "year"], fit,
+        function(y) day[[i]] <= days_in(y, filled[i, "month"])
+      )
+    }
+  }
+  filled
+}
+
+# The value nearest `from`, stepping by one, for which `ok()` holds: only back
+# for "earlier", only on for "later", and either for "nearest", on first.
+fit_field <- function(from, fit, ok) {
+  for (step in seq_len(12L)) {
+    if (fit %in% c("later", "nearest") && ok(from + step)) return(from + step)
+    if (fit %in% c("earlier", "nearest") && ok(from - step)) return(from - step)
+  }
+  stop("no field value fits the recorded day")  # nocov
 }

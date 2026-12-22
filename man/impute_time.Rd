@@ -77,4 +77,14 @@ Impute a partial time object with a timestamp or specific fields
 time a value can denote.  Where the offset of a value is unknown they impute
 the offset at which a clock time comes first, +14:00, and last, -12:00.
 \code{impute_time_mid()} imputes UTC there.
+
+A recorded day is never changed.  Where the year or month that would be
+imputed does not have it, \code{impute_time_min()} and \code{impute_time_max()} take
+the earliest and the latest that does, and \code{impute_time_mid()} the nearest:
+the maximum of 29 February of an unknown year is in 9996, as 9999 is not a
+leap year, and the middle of the 31st of an unknown month is in July, the
+month the middle of the year falls in, as June has 30 days.  With any other
+\code{time}, or fields given in \code{...}, the imputation names a date that does not
+exist, which is an error of class \code{parttime_impute_day_conflict}.  A day that
+is imputed is still the last of its month where the month is shorter.
 }

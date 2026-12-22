@@ -453,6 +453,14 @@
   single UTC date, and was given offset zero with its date unchanged.
   `sort()`, `order()`, `min()`, `max()` and `range()` place such values as
   before.
+* Imputation never changes a recorded day.  `impute_time_max()` of 29 February
+  of an unknown year gives 9996-02-29, where it gave 9999-02-28, and
+  `impute_date_mid()` of the 31st of an unknown month gives 31 July, where it
+  gave 30 June.  An imputation from any other `time`, or from fields given in
+  `...`, that would leave a recorded day in a month without it is an error of
+  class `parttime_impute_day_conflict`, where the day was clamped to the end of
+  the month.  The end of the timespan of 29 February of an unknown year is in
+  9996, where it was 9999-03-02.
 
 # parttime 0.1.2
 

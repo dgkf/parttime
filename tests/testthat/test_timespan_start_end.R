@@ -125,3 +125,10 @@ test_that("loading parttime does not mask stats::start() or stats::end()", {
   expect_identical(fields_of(end(span)), fields_of(as.parttime("2020")))
   expect_identical(fields_of(stats::end(span)), fields_of(as.parttime("2020")))
 })
+
+test_that("29 February of an unknown year ends in a year that has it", {
+  span <- vctrs::field(as.timespan(parttime(NA, 2, 29)), "tmspn_arr")
+  expect_identical(unname(span[1, c("year", "month", "day"), "ub"]), c(9996, 3, 1))
+  span <- vctrs::field(as.timespan(parttime(NA, 2, 29, 10, 30, 15)), "tmspn_arr")
+  expect_identical(unname(span[1, c("year", "month", "day", "hour", "min", "sec"), "ub"]), c(9996, 2, 29, 10, 30, 15))
+})
