@@ -7,12 +7,12 @@ Authors@R:
       person(
         "Doug","Kelkhoff",
         email = "doug.kelkhoff@gmail.com",
-        role = c("aut", "cre")
+        role = "aut"
       ),
       person(
         "Bill", "Denney",
         email = "wdenney@humanpredictions.com",
-        role = "ctb",
+        role = c("aut", "cre"),
         comment = c(ORCID = "0000-0002-5759-428X")
       )
     )
@@ -27,10 +27,10 @@ Description:
     developed first and foremost with pharmaceutical applications in mind, but
     aims to be agnostic to application to accommodate general use cases just as
     conveniently.
-License: MIT + file LICENSE
+License: GPL (>= 3)
 Encoding: UTF-8
-BugReports: https://github.com/dgkf/parttime/issues
-URL: https://dgkf.github.io/parttime/, https://github.com/dgkf/parttime
+BugReports: https://github.com/humanpred/parttime/issues
+URL: https://humanpred.github.io/parttime/, https://github.com/humanpred/parttime
 Depends:
     R (>= 4.3.0)
 Imports:
