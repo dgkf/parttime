@@ -25,6 +25,14 @@ test_that("each way of making a missing value gives the same value", {
     y <- c(x, x)
     y[2] <- NA
     expect_equal(field_matrix(y), expected)
+  })
+})
+
+test_that("dplyr::bind_rows() fills a missing partial_time column with no offset", {
+  skip_if_not_installed("dplyr")
+  withr::with_options(list(parttime.assume_tz_offset = 0), {
+    x <- as.parttime("2015-04-13T10:30")
+    expected <- rbind(field_matrix(x), missing_rows(1))
 
     with_x <- dplyr::tibble(a = 1, x = x)
     without_x <- dplyr::tibble(a = 2)

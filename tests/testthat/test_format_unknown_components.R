@@ -1,4 +1,4 @@
-withr::local_options(parttime.assume_tz_offset = 0, .local_envir = teardown_env())
+withr::local_options(parttime.assume_tz_offset = 0)
 
 test_that("an unknown component is not printed as a zero", {
   # `style_na()` is colour, so a component nobody recorded used to be

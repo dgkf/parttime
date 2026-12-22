@@ -1,6 +1,5 @@
 withr::local_options(
-  list(parttime.assume_tz_offset = 0, width = 80),
-  .local_envir = teardown_env()
+  list(parttime.assume_tz_offset = 0, width = 80)
 )
 
 printed <- function(code) crayon::strip_style(capture.output(code))

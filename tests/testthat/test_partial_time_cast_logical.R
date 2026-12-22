@@ -1,4 +1,4 @@
-withr::local_options(parttime.assume_tz_offset = 0, .local_envir = teardown_env())
+withr::local_options(parttime.assume_tz_offset = 0)
 
 test_that("a partial_time is not cast to a logical", {
   cases <- list(

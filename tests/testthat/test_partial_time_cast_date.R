@@ -1,4 +1,4 @@
-withr::local_options(parttime.assume_tz_offset = 0, .local_envir = teardown_env())
+withr::local_options(parttime.assume_tz_offset = 0)
 
 test_that("a Date casts to the same value its date string does", {
   # The components a Date carries are known; the time of day is missing rather

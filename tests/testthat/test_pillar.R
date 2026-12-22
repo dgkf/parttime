@@ -1,6 +1,5 @@
 withr::local_options(
-  list(parttime.assume_tz_offset = 0, width = 100),
-  .local_envir = teardown_env()
+  list(parttime.assume_tz_offset = 0, width = 100)
 )
 
 pttm_text <- c("2019", "2020-03-04T10:00+05:30", NA)
