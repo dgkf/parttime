@@ -641,10 +641,14 @@ Ops.partial_time <- function(e1, e2) {
 #'
 #' @export
 Ops.timespan <- function(e1, e2) {
-  # rank() orders an object by comparing its elements pairwise in base's
-  # `.gt()`, which needs a total order
-  if (identical(sys.function(sys.parent()), get(".gt", envir = baseenv()))) {
+  # rank() and is.unsorted() order an object by comparing its elements in
+  # base's `.gt()` and `.gtn()`, which need a total order
+  caller <- sys.function(sys.parent())
+  if (identical(caller, get(".gt", envir = baseenv()))) {
     stop_timespan_unordered("rank")
+  }
+  if (identical(caller, get(".gtn", envir = baseenv()))) {
+    stop_timespan_unordered("is.unsorted")
   }
 
   f <- switch(

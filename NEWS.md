@@ -446,8 +446,8 @@
   object is a lubridate duration, period or interval, so its answer depended on
   which package was attached last.  Each call now warns with a warning of
   class `parttime_deprecated`.
-* `sort()`, `order()`, `xtfrm()`, `rank()`, `min()`, `max()` and `range()`
-  of a `timespan` vector are errors of class `parttime_timespan_unsupported`,
+* `sort()`, `order()`, `xtfrm()`, `rank()`, `is.unsorted()`, `min()`,
+  `max()` and `range()` of a `timespan` vector are errors of class `parttime_timespan_unsupported`,
   as is `vctrs::vec_compare()`.  Timespans can overlap and have no one order;
   `sort()` returned an empty vector and `min()` an arbitrary element.  Order
   timespans by `start()` or `end()`.

@@ -186,6 +186,20 @@ test_that("vctrs and arrange() order timespan records by start, then end", {
   expect_identical(dplyr::arrange(df, span)$id, expected)
 })
 
+test_that("is.unsorted() of timespans is the ordering error", {
+  x <- as.timespan(c("2019", "2018"))
+  for (strictly in c(FALSE, TRUE)) {
+    expect_error(
+      is.unsorted(x, strictly = strictly),
+      "`is.unsorted()` cannot order timespans", fixed = TRUE
+    )
+    expect_error(is.unsorted(x, strictly = strictly), class = "parttime_timespan_unsupported")
+  }
+  # base answers these without comparing any two elements
+  expect_identical(is.unsorted(x[1]), FALSE)
+  expect_identical(is.unsorted(c(x, as.timespan(NA))), NA)
+})
+
 test_that("rank() of timespans is the ordering error", {
   x <- as.timespan(c("2019", "2018"))
   for (ties in c("average", "first", "last", "random", "max", "min")) {
