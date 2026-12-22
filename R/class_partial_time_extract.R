@@ -10,7 +10,6 @@
 #'   further details, see \link[base]{Extract}.
 #' @param j column indicies specifying element(s) to extract or replace. For
 #'   further details, see \link[base]{Extract}.
-#' @inheritParams base::`[`
 #' @param ... arguments unused
 #'
 #' @return A numeric matrix subset of the `partial_time` internal matrix
@@ -79,8 +78,10 @@
 #'   invalid dates, but saves on compute. Generally, it should only be disabled
 #'   when multiple calculations are performed back-to-back and the dates only
 #'   need to be reflowed once at the end of the calculation.
-#' @inheritParams base::`[<-`
 #' @param ... arguments unused
+#' @param value the replacement. Without `j`, a `partial_time`, or something
+#'   [as.parttime()] converts to one, of length one or of the number of
+#'   elements replaced. With `j`, numbers for the field(s).
 #'
 #' @return the new value of the assigned `partial_time` object after
 #'   modification.
