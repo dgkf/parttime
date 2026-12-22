@@ -54,6 +54,12 @@ format_field_matrix <- function(x,
     verbose = getOption("parttime.print_verbose", FALSE),
     tz, ...) {
 
+  # no rows, as where every value is missing: there is nothing to write, and
+  # an assignment below would drop the dimensions of a matrix with no cells
+  if (!nrow(x)) {
+    return(character(0))
+  }
+
   tzcols <- .i(x, 2, "tzhour")
 
   x_omit <- FALSE
