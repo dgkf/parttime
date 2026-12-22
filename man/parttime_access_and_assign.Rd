@@ -3,6 +3,12 @@
 \name{parttime_access_and_assign}
 \alias{parttime_access_and_assign}
 \alias{year}
+\alias{year<-,timespan-method}
+\alias{month<-,timespan-method}
+\alias{day<-,timespan-method}
+\alias{hour<-,timespan-method}
+\alias{minute<-,timespan-method}
+\alias{second<-,timespan-method}
 \alias{year<-}
 \alias{month}
 \alias{month<-}

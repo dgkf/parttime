@@ -174,6 +174,9 @@ gen_set_field_fn <- function(field) {
 #' x
 #'
 #' @name parttime_access_and_assign
+#' @aliases year<-,timespan-method month<-,timespan-method
+#' @aliases day<-,timespan-method hour<-,timespan-method
+#' @aliases minute<-,timespan-method second<-,timespan-method
 #' @rdname parttime_access_and_assign
 #'
 #' @export
