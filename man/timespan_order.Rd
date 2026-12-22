@@ -30,19 +30,33 @@
 \item{na.rm}{Not used.}
 }
 \value{
-None: each method stops with an error.
+For \code{vec_proxy_order()}, a data frame with a row for each timespan;
+every other method stops with an error.
 }
 \description{
 Two timespans can overlap, or one can hold the other, so there is no one
-order to sort them in.  Sorting, ordering, ranking and taking the least or
-greatest of a \code{timespan} vector are errors of class
-\code{parttime_timespan_unsupported}.  Sort by \code{\link[=start]{start()}} or \code{\link[=end]{end()}}, or compare
-timespans with \code{<} and the other operators, which say for each pair whether
-one is before the other.
+order to sort them in.  \code{\link[=sort]{sort()}}, \code{\link[=order]{order()}}, \code{\link[=xtfrm]{xtfrm()}}, \code{\link[=rank]{rank()}}, \code{\link[=min]{min()}},
+\code{\link[=max]{max()}} and \code{\link[=range]{range()}} of a \code{timespan} vector are errors of class
+\code{parttime_timespan_unsupported}, and so is \code{\link[vctrs:vec_compare]{vctrs::vec_compare()}}.  Sort by
+\code{\link[=start]{start()}} or \code{\link[=end]{end()}}, or compare timespans with \code{<} and the other
+operators, which say for each pair whether one is before the other.
+}
+\details{
+vctrs and dplyr need an order of the records themselves to find equal ones,
+and \code{vec_proxy_order()} gives one: by the fields of the start as recorded,
+year first, then those of the end, then whether the end is open, with an
+unknown field last.  It is what lets a join on a timespan column work, and
+\code{\link[vctrs:vec_sort]{vctrs::vec_sort()}}, \code{\link[vctrs:vec_order]{vctrs::vec_order()}} and \code{dplyr::arrange()} use it too.
+It orders records, not intervals: the start \code{"2019-06"} comes before
+\code{"2019-06-01T00:00"}, which is the same time, and an unknown offset or year
+is not resolved.
 }
 \examples{
 x <- c(as.timespan("2019"), as.timespan("2018"))
 try(sort(x))
 x[order(start(x))]
+
+# the order of the records, which joins use
+vctrs::vec_sort(x)
 
 }

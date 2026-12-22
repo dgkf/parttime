@@ -69,6 +69,7 @@ S3method(minute,default)
 S3method(minute,partial_time)
 S3method(month,default)
 S3method(month,partial_time)
+S3method(mtfrm,timespan)
 S3method(obj_print_data,timespan)
 S3method(obj_print_footer,timespan)
 S3method(pillar_shaft,partial_time)
@@ -121,6 +122,7 @@ S3method(vec_cast.timespan,double)
 S3method(vec_cast.timespan,numeric)
 S3method(vec_cast.timespan,partial_time)
 S3method(vec_proxy_compare,timespan)
+S3method(vec_proxy_equal,timespan)
 S3method(vec_proxy_order,timespan)
 S3method(vec_ptype_abbr,timespan)
 S3method(vec_ptype_full,timespan)
@@ -209,6 +211,7 @@ importFrom(vctrs,
   stop_incompatible_cast,
   vec_cast,
   vec_proxy_compare,
+  vec_proxy_equal,
   vec_proxy_order,
   vec_ptype_abbr,
   vec_ptype_full,

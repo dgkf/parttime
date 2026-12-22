@@ -12,15 +12,52 @@
 \item{e2}{objects}
 }
 \value{
-the binary operator result of \code{partial_timespan} \code{e1} with \code{e2}. See
-Details for more information on operator behaviors.
+the binary operator result of \code{timespan} \code{e1} with \code{e2}, a
+logical vector that \code{\link[=definitely]{definitely()}} and \code{\link[=possibly]{possibly()}} also read at each
+field.  See Details for more information on operator behaviors.
 }
 \description{
 Handler for Ops generics for timespan objects
 }
 \details{
-Only \code{<}, \code{<=}, \code{>} and \code{>=} are defined, and only for two timespans, which
-are recycled to a common length. Every other operator, \code{==} and \code{!=}
-included, and every other type on the other side stops with an error that
+The six comparison operators are defined, and only between two timespans:
+\code{==} and \code{!=}, like \code{<}, refuse a \code{partial_time}, text, a \code{Date}, a
+date-time, a bare \code{NA} or a number on either side.  The two timespans are
+recycled to a common length by the rules of
+\code{\link[vctrs:vec_recycle_common]{vctrs::vec_recycle_common()}}. Every other operator, and every other type on
+the other side, stops with an error of class \code{parttime_undefined_op} that
 names the operator and the classes of its operands.
+
+\code{<}, \code{<=}, \code{>} and \code{>=} say whether one timespan lies before the other, as
+described for \code{\link[=Ops.partial_time]{Ops.partial_time()}}.
+
+\code{==} says whether two timespans are the same interval: the same start and
+the same end, each included or excluded alike.  \code{timespan("2019", "2020")}
+is \code{==} to \code{as.timespan("2019")} and to \code{timespan("2019-01-01T00:00:00", "2020-01-01T00:00:00")}, and not to \code{timespan("2019", "2020", c(TRUE, TRUE))}, which runs to the end of 2020.  A bound with an unknown UTC offset
+can be anywhere from -12:00 to +14:00, so \code{==} is \code{NA} where the offset
+decides it.  An open end is the same as another open end on the same side
+and as no bound that is not open.  A bound whose year is unknown can be in
+any year: \code{==} is \code{NA} against a bound that is not open, and \code{FALSE} only
+where a field that both bounds know, at the same known offset, differs.  A
+missing timespan gives \code{NA}.  \code{!=} is the negation of \code{==}.
+
+At a field resolution, for \code{\link[=definitely]{definitely()}} and \code{\link[=possibly]{possibly()}} with \code{by}, \code{==}
+compares each start, and the last time of each timespan, truncated to that
+field, as \code{<} does: \code{timespan("2019-01-01T05:00:00", "2020")} is \code{==} to
+\code{as.timespan("2019")} by day but not by hour.
+
+\code{==} compares the intervals the timespans denote; \code{\link[=duplicated]{duplicated()}},
+\code{\link[=unique]{unique()}}, \code{\link[=match]{match()}} and \code{\%in\%} compare the records (see
+\link{timespan_identity}).
+
+Timespans have no order, so \code{\link[=sort]{sort()}}, \code{\link[=order]{order()}}, \code{\link[=rank]{rank()}}, \code{\link[=min]{min()}} and
+\code{\link[=max]{max()}} are errors (see \link{timespan_order}).
+}
+\examples{
+x <- as.timespan("2019")
+x == timespan("2019-01-01T00:00:00", "2020-01-01T00:00:00")
+x == timespan("2019", "2020", c(TRUE, TRUE))
+definitely(timespan("2019-01-01T05:00:00", "2020") == x, by = "day")
+
+
 }

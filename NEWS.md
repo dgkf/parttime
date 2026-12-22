@@ -446,11 +446,21 @@
   object is a lubridate duration, period or interval, so its answer depended on
   which package was attached last.  Each call now warns with a warning of
   class `parttime_deprecated`.
-* `sort()`, `order()`, `xtfrm()`, `min()`, `max()` and `range()` of a
-  `timespan` vector are errors of class `parttime_timespan_unsupported`, as
-  are `vctrs::vec_sort()` and `vctrs::vec_order()`.  Timespans can overlap and
-  have no one order; `sort()` returned an empty vector and `min()` an
-  arbitrary element.  Order timespans by `start()` or `end()`.
+* `sort()`, `order()`, `xtfrm()`, `rank()`, `min()`, `max()` and `range()`
+  of a `timespan` vector are errors of class `parttime_timespan_unsupported`,
+  as is `vctrs::vec_compare()`.  Timespans can overlap and have no one order;
+  `sort()` returned an empty vector and `min()` an arbitrary element.  Order
+  timespans by `start()` or `end()`.
+* Timespans have `==` and `!=`: two timespans are equal when they are the
+  same interval, with the same start and end, each included or excluded
+  alike, and an open end equal only to another open end.  The answer is `NA`
+  where an unknown UTC offset or year decides it, and `definitely()` and
+  `possibly()` read it at each field with `by`.  As with `<`, both sides must
+  be timespans.  `unique()`, `duplicated()`, `match()`, `%in%` and
+  `vctrs::vec_equal()` find identical records instead, and vctrs orders the
+  records by their start and then their end, so dplyr's `distinct()`, joins
+  and `arrange()` work on a timespan column; `?timespan_identity` and
+  `?timespan_order` say how these differ from `==` and `<`.
 * An operator that a class does not define stops with an error of class
   `parttime_undefined_op`.
 * An empty timespan, such as `timespan(t, t)` with its end excluded, compares

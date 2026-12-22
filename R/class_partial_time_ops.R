@@ -164,6 +164,138 @@ gt_lt_gte_lte_timespans <- function(generic, e1, e2) {
 
 
 
+# `==` and `!=` between timespans, at each resolution: two timespans are
+# equal when their starts are and their ends are (see eq_timespan_matrix()).
+eq_neq_timespans <- function(generic, e1, e2) {
+  x <- eq_timespan_matrix(e1, e2)
+  if (identical(generic, "!=")) x <- !x
+  parttime_logical(cbind(na = is.na(e1) | is.na(e2), x))
+}
+
+# Whether two timespans denote the same interval, at each resolution from
+# year to second.  Each bound is compared as completed for a comparison, at
+# the earliest and the latest that an unknown UTC offset (-12:00 to +14:00)
+# allows.  Before the last column a start is compared by its time and an end
+# by the last time in the timespan, truncated to the field of the column, as
+# `<` compares them; the last column compares the bounds themselves, and an
+# end that one timespan includes and the other excludes is not the same end.
+# An open bound equals only another open bound; a bound whose year is unknown
+# is undecided against any bound that is not open, unless a field that both
+# know, at the same known offset, differs.
+eq_timespan_matrix <- function(e1, e2) {
+  b1 <- span_bounds(e1)
+  b2 <- span_bounds(e2)
+  start <- bound_equal(b1$lb, b2$lb)
+  end <- bound_equal(b1$ub, b2$ub)
+  out <- start & end
+  colnames(out) <- b1$fields
+  out
+}
+
+# The bounds of each timespan, read for eq_timespan_matrix(): for each of
+# `lb` and `ub`, whether it is open or has an unknown year, its earliest and
+# latest time in UTC (`lo`, `hi`), the same for the time a coarser field reads
+# (`coarse_lo`, `coarse_hi`: the start, or the last time in the timespan), its
+# inclusivity, and its fields as recorded.
+span_bounds <- function(x) {
+  fields <- setdiff(datetime_parts, "tzhour")
+  arr <- vctrs::field(x, "tmspn_arr")
+  tz_na <- cbind(lb = is.na(arr[, "tzhour", "lb"]), ub = is.na(arr[, "tzhour", "ub"]))
+
+  # completed at the earliest start and the latest end an unknown offset
+  # allows, and then with the offsets of those bounds swapped
+  wide <- complete_timespan(x)
+  narrow <- wide
+  vctrs::field(narrow, "tmspn_arr")[tz_na[, "lb"], "tzhour", "lb"] <- -12
+  vctrs::field(narrow, "tmspn_arr")[tz_na[, "ub"], "tzhour", "ub"] <- 14
+  inclusive <- vctrs::field(wide, "tmspn_arr")[, "inclusive", , drop = FALSE] == 1
+
+  lb_lo <- bound_utc(wide, "lb", fields)
+  lb_hi <- bound_utc(narrow, "lb", fields)
+  list(
+    fields = fields,
+    lb = c(
+      bound_kind(x, "lb"),
+      list(
+        lo = lb_lo, hi = lb_hi, coarse_lo = lb_lo, coarse_hi = lb_hi,
+        inclusive = inclusive[, 1L, 1L]
+      )
+    ),
+    ub = c(
+      bound_kind(x, "ub"),
+      list(
+        lo = bound_utc(narrow, "ub", fields),
+        hi = bound_utc(wide, "ub", fields),
+        coarse_lo = latest_in_span(narrow)[, fields, drop = FALSE],
+        coarse_hi = latest_in_span(wide)[, fields, drop = FALSE],
+        inclusive = inclusive[, 1L, 2L]
+      )
+    )
+  )
+}
+
+# The bound `bound` of each completed timespan in `span`, in UTC
+bound_utc <- function(span, bound, fields) {
+  arr <- vctrs::field(span, "tmspn_arr")
+  to_gmt(extract(arr, , datetime_parts, bound, drop = 3))[, fields, drop = FALSE]
+}
+
+# What kind of bound `bound` of each timespan is: open, or of an unknown year
+# (open_ends() counts both unbounded), with its fields as recorded and whether
+# its offset is known
+bound_kind <- function(x, bound) {
+  arr <- vctrs::field(x, "tmspn_arr")
+  open <- bound_empty(arr, bound)
+  unbounded <- open_ends(x)[[if (bound == "lb") "below" else "above"]]
+  recorded <- extract(arr, , datetime_parts, bound, drop = 3)
+  list(
+    open = open,
+    unknown_year = !open & unbounded,
+    recorded = recorded,
+    tz_known = !is.na(recorded[, "tzhour"])
+  )
+}
+
+# Whether bounds `a` and `b` (from span_bounds()) are the same, at each
+# resolution: TRUE, FALSE or NA where it is undecided
+bound_equal <- function(a, b) {
+  out <- between_equal(a$coarse_lo, a$coarse_hi, b$coarse_lo, b$coarse_hi)
+  last <- ncol(out)
+  exact <- between_equal(a$lo, a$hi, b$lo, b$hi)[, last]
+  exact[a$inclusive != b$inclusive] <- FALSE
+  out[, last] <- exact
+
+  # a field known to both bounds of unknown year, at one known offset
+  fields <- colnames(out)
+  same_tz <- a$tz_known & b$tz_known &
+    a$recorded[, "tzhour"] == b$recorded[, "tzhour"]
+  differ <- !is.na(a$recorded[, fields, drop = FALSE]) &
+    !is.na(b$recorded[, fields, drop = FALSE]) &
+    a$recorded[, fields, drop = FALSE] != b$recorded[, fields, drop = FALSE]
+  differ[, "year"] <- FALSE
+  differ <- row_cumsum(differ * 1) > 0 & same_tz
+
+  unknown <- a$unknown_year | b$unknown_year
+  out[unknown, ] <- ifelse(differ[unknown, , drop = FALSE], FALSE, NA)
+
+  either_open <- a$open | b$open
+  out[either_open, ] <- a$open[either_open] & b$open[either_open]
+  out
+}
+
+# Whether two times known only to lie in [lo1, hi1] and [lo2, hi2] are the same
+# when truncated to each column: TRUE where all four agree, FALSE where the
+# ranges do not meet, NA otherwise
+between_equal <- function(lo1, hi1, lo2, hi2) {
+  above <- truncated_signs(lo1, hi2)
+  below <- truncated_signs(hi1, lo2)
+  out <- ifelse(above == 0 & below == 0, TRUE, NA)
+  out[above > 0 | below < 0] <- FALSE
+  out
+}
+
+
+
 #' Equality of partial_time objects at each resolution
 #'
 #' Down to a given field, two values are equal while every field so far is
@@ -454,24 +586,68 @@ Ops.partial_time <- function(e1, e2) {
 #' @param e2 objects
 #'
 #' @details
-#' Only `<`, `<=`, `>` and `>=` are defined, and only for two timespans, which
-#' are recycled to a common length. Every other operator, `==` and `!=`
-#' included, and every other type on the other side stops with an error that
+#' The six comparison operators are defined, and only between two timespans:
+#' `==` and `!=`, like `<`, refuse a `partial_time`, text, a `Date`, a
+#' date-time, a bare `NA` or a number on either side.  The two timespans are
+#' recycled to a common length by the rules of
+#' [vctrs::vec_recycle_common()]. Every other operator, and every other type on
+#' the other side, stops with an error of class `parttime_undefined_op` that
 #' names the operator and the classes of its operands.
 #'
-#' @return the binary operator result of `partial_timespan` `e1` with `e2`. See
-#'   Details for more information on operator behaviors.
+#' `<`, `<=`, `>` and `>=` say whether one timespan lies before the other, as
+#' described for [Ops.partial_time()].
+#'
+#' `==` says whether two timespans are the same interval: the same start and
+#' the same end, each included or excluded alike.  `timespan("2019", "2020")`
+#' is `==` to `as.timespan("2019")` and to `timespan("2019-01-01T00:00:00",
+#' "2020-01-01T00:00:00")`, and not to `timespan("2019", "2020", c(TRUE,
+#' TRUE))`, which runs to the end of 2020.  A bound with an unknown UTC offset
+#' can be anywhere from -12:00 to +14:00, so `==` is `NA` where the offset
+#' decides it.  An open end is the same as another open end on the same side
+#' and as no bound that is not open.  A bound whose year is unknown can be in
+#' any year: `==` is `NA` against a bound that is not open, and `FALSE` only
+#' where a field that both bounds know, at the same known offset, differs.  A
+#' missing timespan gives `NA`.  `!=` is the negation of `==`.
+#'
+#' At a field resolution, for [definitely()] and [possibly()] with `by`, `==`
+#' compares each start, and the last time of each timespan, truncated to that
+#' field, as `<` does: `timespan("2019-01-01T05:00:00", "2020")` is `==` to
+#' `as.timespan("2019")` by day but not by hour.
+#'
+#' `==` compares the intervals the timespans denote; [duplicated()],
+#' [unique()], [match()] and `%in%` compare the records (see
+#' \link{timespan_identity}).
+#'
+#' Timespans have no order, so [sort()], [order()], [rank()], [min()] and
+#' [max()] are errors (see \link{timespan_order}).
+#'
+#' @return the binary operator result of `timespan` `e1` with `e2`, a
+#'   logical vector that [definitely()] and [possibly()] also read at each
+#'   field.  See Details for more information on operator behaviors.
+#'
+#' @examples
+#' x <- as.timespan("2019")
+#' x == timespan("2019-01-01T00:00:00", "2020-01-01T00:00:00")
+#' x == timespan("2019", "2020", c(TRUE, TRUE))
+#' definitely(timespan("2019-01-01T05:00:00", "2020") == x, by = "day")
+#'
 #'
 #' @export
 Ops.timespan <- function(e1, e2) {
+  # rank() orders an object by comparing its elements pairwise in base's
+  # `.gt()`, which needs a total order
+  if (identical(sys.function(sys.parent()), get(".gt", envir = baseenv()))) {
+    stop_timespan_unordered("rank")
+  }
+
   f <- switch(
     .Generic,
     ">"  = gt_lt_gte_lte_timespans,
     "<"  = gt_lt_gte_lte_timespans,
     ">=" = gt_lt_gte_lte_timespans,
     "<=" = gt_lt_gte_lte_timespans,
-    # "==" = eq_neq_timespans,
-    # "!=" = eq_neq_timespans,
+    "==" = eq_neq_timespans,
+    "!=" = eq_neq_timespans,
     NULL
   )
 
