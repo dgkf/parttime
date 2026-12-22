@@ -24,8 +24,8 @@
 #'
 #' @param not_before,not_after bounds on the time imputed: `impute_time_min()`
 #'   gives the earliest time that the known fields of a value allow and that is
-#'   not before `not_before`, and `impute_time_max()` the latest that is not
-#'   after `not_after`.  A bound never changes a known field: where no time the
+#'   not before `not_before`, `impute_time_max()` the latest that is not after
+#'   `not_after`, and `impute_time_mid()` takes both (see Details).  A bound never changes a known field: where no time the
 #'   value allows meets it, the bound is set aside and the value is imputed as
 #'   without one.  Each is a `POSIXct`, a `Date` or a `partial_time` known to
 #'   the second, recycled to the length of `x`, and `NA` (or `NULL`, the
@@ -42,12 +42,20 @@
 #' the offset at which a clock time comes first, +14:00, and last, -12:00.
 #' `impute_time_mid()` imputes UTC there.
 #'
+#' `impute_time_mid()` gives the time nearest the middle of the timespan a
+#' value denotes ([as.timespan()]) that has every field the value knows, the
+#' earlier of two that are as near: `"2019"` gives 2 July 2019 at 12:00,
+#' `"2019-02"` 15 February at 00:00, and a known date its noon.  An unknown
+#' year is the year 0000, as for `impute_time_min()`, and the middle is taken
+#' within it.  With `not_before` or `not_after`, the middle is first moved
+#' into the bounds where they are within the timespan.
+#'
 #' A recorded day is never changed.  Where the year or month that would be
 #' imputed does not have it, `impute_time_min()` and `impute_time_max()` take
-#' the earliest and the latest that does, and `impute_time_mid()` the nearest:
-#' the maximum of 29 February of an unknown year is in 9996, as 9999 is not a
-#' leap year, and the middle of the 31st of an unknown month is in July, the
-#' month the middle of the year falls in, as June has 30 days.  With any other
+#' the earliest and the latest that does: the maximum of 29 February of an
+#' unknown year is in 9996, as 9999 is not a leap year.  The middle of the
+#' 31st of an unknown month is 31 July, as the middle of a year is 2 July.
+#' With any other
 #' `time`, or fields given in `...`, the imputation names a date that does not
 #' exist, which is an error of class `parttime_impute_day_conflict`.  A day that
 #' is imputed is still the last of its month where the month is shorter.
@@ -135,8 +143,12 @@ impute_date_max <- function(x, ..., res = "day") {
 
 #' @rdname impute_time
 #' @export
-impute_time_mid <- function(x, tz = "GMT", ..., res = NULL, up_to = "year") {
-  impute_fitted(x, time_mid(), tz, list(...), res, fit = "nearest", up_to = up_to)
+impute_time_mid <- function(x, tz = "GMT", ..., res = NULL, up_to = "year",
+                            not_before = NULL, not_after = NULL) {
+  impute_fitted(
+    x, time_mid(), tz, list(...), res, fit = "nearest", up_to = up_to,
+    not_before = not_before, not_after = not_after, mid = TRUE
+  )
 }
 
 
@@ -192,7 +204,7 @@ impute_time.partial_time <- function(x, time, tz = "GMT", ..., res = NULL,
 # fit_recorded_day()).  The `impute_time_*()` functions call it, so `fit`
 # never passes through the `...` of a method.
 impute_fitted <- function(x, time, tz, dots, res = NULL, fit, up_to = "year",
-                          not_before = NULL, not_after = NULL) {
+                          not_before = NULL, not_after = NULL, mid = FALSE) {
   reserved <- intersect(names(dots), c("time", "fit", "not_before", "not_after"))
   if (length(reserved)) {
     why <- switch(
@@ -213,7 +225,7 @@ impute_fitted <- function(x, time, tz, dots, res = NULL, fit, up_to = "year",
   if (is.matrix(x)) {
     cols <- colnames(x) %in% datetime_parts
     pttm <- new_partial_time(as_field_matrix(x[, cols, drop = FALSE]))
-    imputed <- impute_fitted(pttm, time, tz, dots, res, fit, up_to, not_before, not_after)
+    imputed <- impute_fitted(pttm, time, tz, dots, res, fit, up_to, not_before, not_after, mid)
     x[, datetime_parts] <- vctrs::field(imputed, "pttm_mat")
     return(x)
   }
@@ -224,8 +236,12 @@ impute_fitted <- function(x, time, tz, dots, res = NULL, fit, up_to = "year",
   recorded <- vctrs::field(x, "pttm_mat")
   result <- impute_parttime(x, time, tz, dots, res, fit, up_to)
   tz <- as_offset_minutes(tz, "`tz`")
-  result <- apply_bound(result, recorded, not_before, "after", tz, res)
-  result <- apply_bound(result, recorded, not_after, "before", tz, res)
+  if (mid) {
+    result <- apply_mid(result, recorded, not_before, not_after, tz, res)
+  } else {
+    result <- apply_bound(result, recorded, not_before, "after", tz, res)
+    result <- apply_bound(result, recorded, not_after, "before", tz, res)
+  }
   attr(result, "bounded") <- NULL
   result
 }

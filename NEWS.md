@@ -524,6 +524,13 @@
   changes a known field, is set aside where the value cannot meet it, and
   gives an unknown year.  It is a `POSIXct`, a `Date` or a `partial_time`
   known to the second.
+* `impute_time_mid()` and `impute_date_mid()` changed: they now give the time
+  nearest the middle of the timespan a value denotes, where they gave the
+  fields of 15 June at 12:30:30.  `"2019"` was 15 June 2019 at 12:30:30 and
+  is now 2 July 2019 at 12:00:00; `"2019-02"` was 15 February at 12:30:30
+  and is now 15 February at 00:00:00; `"2019-04"` is now 16 April at
+  00:00:00; a known date was imputed 12:30:30 and is now 12:00:00.  They
+  take `not_before` and `not_after`, which move the middle into the bounds.
 
 # parttime 0.1.2
 

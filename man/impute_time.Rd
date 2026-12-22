@@ -40,7 +40,15 @@ impute_time_max(
 
 impute_date_max(x, ..., res = "day")
 
-impute_time_mid(x, tz = "GMT", ..., res = NULL, up_to = "year")
+impute_time_mid(
+  x,
+  tz = "GMT",
+  ...,
+  res = NULL,
+  up_to = "year",
+  not_before = NULL,
+  not_after = NULL
+)
 
 impute_date_mid(x, ..., res = "day")
 
@@ -91,8 +99,8 @@ the day, and gives \code{NA} where the year or the month is unknown.
 
 \item{not_before, not_after}{bounds on the time imputed: \code{impute_time_min()}
 gives the earliest time that the known fields of a value allow and that is
-not before \code{not_before}, and \code{impute_time_max()} the latest that is not
-after \code{not_after}.  A bound never changes a known field: where no time the
+not before \code{not_before}, \code{impute_time_max()} the latest that is not after
+\code{not_after}, and \code{impute_time_mid()} takes both (see Details).  A bound never changes a known field: where no time the
 value allows meets it, the bound is set aside and the value is imputed as
 without one.  Each is a \code{POSIXct}, a \code{Date} or a \code{partial_time} known to
 the second, recycled to the length of \code{x}, and \code{NA} (or \code{NULL}, the
@@ -116,12 +124,20 @@ time a value can denote.  Where the offset of a value is unknown they impute
 the offset at which a clock time comes first, +14:00, and last, -12:00.
 \code{impute_time_mid()} imputes UTC there.
 
+\code{impute_time_mid()} gives the time nearest the middle of the timespan a
+value denotes (\code{\link[=as.timespan]{as.timespan()}}) that has every field the value knows, the
+earlier of two that are as near: \code{"2019"} gives 2 July 2019 at 12:00,
+\code{"2019-02"} 15 February at 00:00, and a known date its noon.  An unknown
+year is the year 0000, as for \code{impute_time_min()}, and the middle is taken
+within it.  With \code{not_before} or \code{not_after}, the middle is first moved
+into the bounds where they are within the timespan.
+
 A recorded day is never changed.  Where the year or month that would be
 imputed does not have it, \code{impute_time_min()} and \code{impute_time_max()} take
-the earliest and the latest that does, and \code{impute_time_mid()} the nearest:
-the maximum of 29 February of an unknown year is in 9996, as 9999 is not a
-leap year, and the middle of the 31st of an unknown month is in July, the
-month the middle of the year falls in, as June has 30 days.  With any other
+the earliest and the latest that does: the maximum of 29 February of an
+unknown year is in 9996, as 9999 is not a leap year.  The middle of the
+31st of an unknown month is 31 July, as the middle of a year is 2 July.
+With any other
 \code{time}, or fields given in \code{...}, the imputation names a date that does not
 exist, which is an error of class \code{parttime_impute_day_conflict}.  A day that
 is imputed is still the last of its month where the month is shorter.

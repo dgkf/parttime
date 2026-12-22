@@ -210,3 +210,116 @@ apply_bound <- function(result, recorded, bound, direction, tz, res = NULL) {
   vctrs::field(result, "pttm_mat") <- out
   structure(result, bounded = bounded)
 }
+
+
+
+#' The middle imputation of each value
+#'
+#' The time nearest the midpoint of the timespan a value denotes that has every
+#' field the value knows, with ties to the earlier.  An unknown year is the
+#' year of time_mid() for the midpoint.  Bounds move the midpoint into
+#' `[not_before, not_after]` and keep the result there where the value allows;
+#' bounds that no time of the value meets are set aside.
+#'
+#' @inheritParams apply_bound
+#' @param not_before,not_after bounds from read_bound(), or `NULL`
+#' @return `result` with the middle time written into each value that is not
+#'   missing, and the attribute `bounded`, whether a bound gave the time
+#' @noRd
+apply_mid <- function(result, recorded, not_before, not_after, tz, res = NULL) {
+  n <- length(result)
+  bounded <- rep(FALSE, n)
+  rows <- which(!is.na(result))
+  if (!length(rows)) return(structure(result, bounded = bounded))
+
+  offset <- recorded[rows, "tzhour"]
+  offset[is.na(offset)] <- tz / 60
+  target <- span_midpoint(recorded[rows, , drop = FALSE])
+  lower <- if (!is.null(not_before)) bound_at_offset(not_before[rows, , drop = FALSE], offset)
+  upper <- if (!is.null(not_after)) bound_at_offset(not_after[rows, , drop = FALSE], offset)
+
+  # A middle that has every known field is the result, which is most values:
+  # a value knows no field after one it does not know
+  clamped <- target
+  if (!is.null(lower)) {
+    move <- !is.na(lower[, "year"]) & clock_seconds(clamped) < clock_seconds(lower[, clock_fields, drop = FALSE])
+    clamped[move & !is.na(move), ] <- lower[move & !is.na(move), clock_fields]
+  }
+  if (!is.null(upper)) {
+    move <- !is.na(upper[, "year"]) & clock_seconds(upper[, clock_fields, drop = FALSE]) < clock_seconds(clamped)
+    clamped[move & !is.na(move), ] <- upper[move & !is.na(move), clock_fields]
+  }
+  known_all <- recorded[rows, clock_fields, drop = FALSE]
+  direct <- rowSums(!is.na(known_all) & known_all != clamped) == 0L
+
+  out <- vctrs::field(result, "pttm_mat")
+  last <- if (is.null(res)) length(clock_fields) else min(resolution_field(res), length(clock_fields))
+  found_all <- clamped
+  bounded[rows[direct]] <- rowSums(clamped[direct, , drop = FALSE] != target[direct, , drop = FALSE]) > 0L
+  for (j in which(!direct)) {
+    i <- rows[[j]]
+    known <- known_all[j, ]
+    lo <- if (!is.null(lower) && !is.na(lower[j, "year"])) lower[j, clock_fields]
+    hi <- if (!is.null(upper) && !is.na(upper[j, "year"])) upper[j, clock_fields]
+    found <- nearest_to(known, target[j, ], lo, hi)
+    if (!is.null(lo) || !is.null(hi)) {
+      if (is.null(found)) {
+        found <- nearest_to(known, target[j, ], NULL, NULL)
+      } else {
+        bounded[[i]] <- !identical(found, nearest_to(known, target[j, ], NULL, NULL))
+      }
+    }
+    found_all[j, ] <- found
+  }
+  beyond <- col(known_all) > last & is.na(known_all)
+  found_all[beyond] <- NA
+  out[rows, clock_fields] <- found_all
+  vctrs::field(result, "pttm_mat") <- out
+  structure(result, bounded = bounded)
+}
+
+# The time with every field of `known` nearest `target`, ties to the earlier,
+# within `[lo, hi]` where they are given (six fields each, or NULL); NULL when
+# no time of `known` is within them
+nearest_to <- function(known, target, lo, hi) {
+  if (!is.null(lo) && clock_before(target, lo)) target <- lo
+  if (!is.null(hi) && clock_before(hi, target)) target <- hi
+  down <- nearest_consistent(known, target, "before")
+  up <- nearest_consistent(known, target, "after")
+  if (!is.null(down) && !is.null(lo) && clock_before(down, lo)) down <- NULL
+  if (!is.null(up) && !is.null(hi) && clock_before(hi, up)) up <- NULL
+  if (is.null(down)) return(up)
+  if (is.null(up)) return(down)
+  if (clock_seconds(up) - clock_seconds(target) < clock_seconds(target) - clock_seconds(down)) up else down
+}
+
+# whether clock time `a` is before `b`, six fields each
+clock_before <- function(a, b) {
+  clock_seconds(a) < clock_seconds(b)
+}
+
+# seconds from 1970-01-01 00:00 of clock times, six fields each (a vector or
+# the rows of a matrix)
+clock_seconds <- function(x) {
+  if (is.null(dim(x))) x <- matrix(x, nrow = 1L, dimnames = list(NULL, clock_fields))
+  (civil_to_days(x[, "year"], x[, "month"]) + x[, "day"] - 1) * 86400 +
+    x[, "hour"] * 3600 + x[, "min"] * 60 + x[, "sec"]
+}
+
+# The clock time, as six fields, in the middle of the timespan each row of the
+# field matrix `m` denotes, read at its own clock; an unknown year is the year
+# of time_mid()
+span_midpoint <- function(m) {
+  m[is.na(m[, "year"]), "year"] <- vctrs::field(time_mid(), "pttm_mat")[1, "year"]
+  m[, "tzhour"] <- 0
+  span <- complete_timespan(as.timespan(new_partial_time(m)))
+  arr <- vctrs::field(span, "tmspn_arr")
+  middle <- (clock_seconds(extract(arr, , clock_fields, "lb", drop = 3)) +
+    clock_seconds(extract(arr, , clock_fields, "ub", drop = 3))) / 2
+  days <- floor(middle / 86400)
+  secs <- middle - days * 86400
+  cbind(
+    days_to_civil(days),
+    hour = secs %/% 3600, min = (secs %% 3600) %/% 60, sec = secs %% 60
+  )[, clock_fields, drop = FALSE]
+}

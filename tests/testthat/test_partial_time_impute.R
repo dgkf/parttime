@@ -402,8 +402,9 @@ test_that("min, max and mid imputation keep a recorded day", {
   expect_identical(ymd(impute_date_mid(day31)), rbind(c(2020, 7, 31), c(2021, 7, 31), c(0, 7, 31)))
   expect_identical(ymd(impute_date_min(day31)), rbind(c(2020, 1, 31), c(2021, 1, 31), c(0, 1, 31)))
   expect_identical(ymd(impute_date_max(day31)), rbind(c(2020, 12, 31), c(2021, 12, 31), c(9999, 12, 31)))
-  # a day that June has is left in June
-  expect_identical(ymd(impute_date_mid(parttime(2020, NA, 30))), c(2020, 6, 30))
+  # the 30ths of 2020 run from 30 January to 30 December, whose middle is
+  # 16 July, nearer 30 July than 30 June
+  expect_identical(ymd(impute_date_mid(parttime(2020, NA, 30))), c(2020, 7, 30))
 })
 
 test_that("an imputation that cannot hold a recorded day is refused", {
