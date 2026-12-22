@@ -33,6 +33,7 @@ reference:
   contents:
   - start.timespan
   - timespan_order
+  - timespan_identity
 - subtitle: "lubridate-style accessors & assignment"
   desc: >
     `lubridate` interoperability with available generics (such as `year` and
