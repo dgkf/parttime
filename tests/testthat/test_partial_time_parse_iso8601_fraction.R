@@ -126,8 +126,9 @@ test_that("every hundredth and thousandth of an hour is the right time", {
 
 test_that("a fraction that rounds to one stays within its hour or minute", {
   withr::local_options(parttime.assume_tz_offset = 0)
-  # seventeen nines are 1 as a double
-  expect_identical(as.numeric(".99999999999999999"), 1)
+  # seventeen nines read as 1, or on some platforms (macOS) as the double just
+  # below 1; either way the field must stay within its hour or minute
+  expect_equal(as.numeric(".99999999999999999"), 1, tolerance = 1e-15)
   m <- silent_fields(c(
     "2011-06-13T08.99999999999999999", "2011-06-13T08:30.99999999999999999"
   ))
