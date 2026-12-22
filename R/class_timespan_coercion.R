@@ -44,6 +44,7 @@
 as.timespan <- function(
     x, ...,
     format = parse_iso8601_datetime_as_timespan, on.na = "warning") {
+  as_error_classes()
   UseMethod("as.timespan")
 }
 

@@ -122,10 +122,22 @@ test_that("an unknown year imputed with its placeholder warns once per call, wit
 test_that("parttime.as_error raises the unknown year as an error of the same class", {
   withr::local_options(parttime.as_error = "parttime_impute_unknown_year")
   expect_error(impute_date_min(parttime(NA, 3, 1)), "^1 value was imputed", class = "parttime_impute_unknown_year")
-  withr::local_options(parttime.as_error = c("something_else"))
+  withr::local_options(parttime.as_error = character(0))
   expect_warning(impute_date_min(parttime(NA, 3, 1)), class = "parttime_impute_unknown_year")
-  withr::local_options(parttime.as_error = TRUE)
-  expect_error(impute_date_min(parttime(NA, 3, 1)), "`parttime.as_error` must be a character vector", class = "parttime_invalid_argument")
+})
+
+test_that("a parttime.as_error that names anything else fails, warning or not", {
+  for (bad in list("something_else", c("parttime_impossible_date", "typo"), TRUE, NA_character_, 1)) {
+    withr::local_options(parttime.as_error = bad)
+    # nothing here would warn
+    expect_error(impute_date_min(parttime(2020, 3, 1)), "`parttime.as_error` must be a character vector", class = "parttime_invalid_argument")
+    expect_error(impute_time(parttime(2020), "2020-01-01"), class = "parttime_invalid_argument")
+    expect_error(impute_time_mid(parttime(2020)), class = "parttime_invalid_argument")
+    expect_error(as.parttime("2020-03-01"), class = "parttime_invalid_argument")
+    expect_error(as.timespan("2020-03-01"), class = "parttime_invalid_argument")
+  }
+  withr::local_options(parttime.as_error = c("parttime_impossible_date", "typo"))
+  expect_error(as.parttime("2020"), "it names \"typo\"", class = "parttime_invalid_argument")
 })
 
 test_that("a bound that is not finite is an error", {

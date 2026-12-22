@@ -63,8 +63,10 @@
 #' `on.na = "warning"`, the default, where `on.na = "error"` raises them as
 #' errors of the same classes.
 #'
-#' Anything other than a character vector is an error of class
-#' `parttime_invalid_argument`.
+#' Anything other than a character vector of these classes is an error of
+#' class `parttime_invalid_argument`, raised by [as.parttime()],
+#' [as.timespan()] and the imputation functions whether or not a warning
+#' would be raised.
 #'
 #' @examples
 #' as.parttime("2019-07-01T10:00") < as.parttime("2019-07-01T11:00+02:00")
@@ -85,17 +87,39 @@ NULL
 
 
 
-# Raise a warning of class `class`, or an error of that class where the option
-# parttime.as_error names it
-signal_parttime <- function(message, class) {
-  as_error <- getOption("parttime.as_error", character(0))
-  if (!is.character(as_error)) {
+# The classes of the warnings that the option parttime.as_error can raise as
+# errors
+parttime_warning_classes <- c(
+  "parttime_impute_unknown_year", "parttime_impossible_date",
+  "parttime_parse_failure"
+)
+
+# The classes the option parttime.as_error names, checked: anything but a
+# character vector of parttime_warning_classes is an error
+as_error_classes <- function() {
+  as_error <- getOption("parttime.as_error")
+  if (is.null(as_error)) return(character(0))
+  unknown <- if (is.character(as_error)) setdiff(as_error, parttime_warning_classes)
+  if (!is.character(as_error) || anyNA(as_error) || length(unknown)) {
     stop(errorCondition(
-      "The option `parttime.as_error` must be a character vector of condition classes.",
+      paste0(
+        "The option `parttime.as_error` must be a character vector of ",
+        "the classes ", spoken_list(parttime_warning_classes, quote = TRUE),
+        if (length(unknown) && !anyNA(unknown)) {
+          paste0("; it names ", spoken_list(unknown, quote = TRUE))
+        },
+        "."
+      ),
       class = c("parttime_invalid_argument", "parttime_error")
     ))
   }
-  if (class %in% as_error) {
+  as_error
+}
+
+# Raise a warning of class `class`, or an error of that class where the option
+# parttime.as_error names it
+signal_parttime <- function(message, class) {
+  if (class %in% as_error_classes()) {
     stop(errorCondition(message, class = c(class, "parttime_error"), call = NULL))
   }
   warning(warningCondition(message, class = c(class, "parttime_warning"), call = NULL))

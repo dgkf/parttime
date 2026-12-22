@@ -76,8 +76,10 @@ The last two come from \code{as.parttime()} and \code{as.timespan()} with
 \code{on.na = "warning"}, the default, where \code{on.na = "error"} raises them as
 errors of the same classes.
 
-Anything other than a character vector is an error of class
-\code{parttime_invalid_argument}.
+Anything other than a character vector of these classes is an error of
+class \code{parttime_invalid_argument}, raised by \code{\link[=as.parttime]{as.parttime()}},
+\code{\link[=as.timespan]{as.timespan()}} and the imputation functions whether or not a warning
+would be raised.
 }
 
 \examples{

@@ -48,6 +48,7 @@
 #'
 #' @export
 as.parttime <- function(x, ..., format = parse_iso8601_datetime, on.na = "warning") {
+  as_error_classes()
   # spoof a parttime class object for dispatch to prevent recursion since
   # parttime()  function uses as.parttime.matrix
   pttm <- structure(0L, class = "partial_time")

@@ -542,7 +542,9 @@
   when they give an unknown year its placeholder (0000 or 9999), once per
   call with the number of values.  The new option `parttime.as_error`, a
   character vector of condition classes, raises such warnings as errors of
-  the same class.
+  the same class.  It may name only parttime's warning classes; anything else
+  is an error of class `parttime_invalid_argument` from `as.parttime()`,
+  `as.timespan()` and the imputation functions.
 * The warning that values could not be parsed is now two classed warnings:
   `parttime_impossible_date` for a value read and judged to name no real
   date-time (`"2021-02-29"`, a week its year does not have, an offset with

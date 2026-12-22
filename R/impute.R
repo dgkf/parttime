@@ -254,6 +254,7 @@ impute_fitted <- function(x, time, tz, dots, res = NULL, fit, up_to = "year",
     return(x)
   }
 
+  as_error_classes()
   x <- as.parttime(x)
   not_before <- read_bound(not_before, "not_before", length(x))
   not_after <- read_bound(not_after, "not_after", length(x), end = TRUE)
@@ -287,6 +288,7 @@ impute_fitted <- function(x, time, tz, dots, res = NULL, fit, up_to = "year",
 # `dots` holds the fields given to impute; a missing `time` imputes those alone
 impute_parttime <- function(x, time, tz, dots, res = NULL, fit = NULL,
                             up_to = "year") {
+  as_error_classes()
   tz <- as_offset_minutes(tz, "`tz`")
   too_coarse <- unknown_before(x, up_to)
 
