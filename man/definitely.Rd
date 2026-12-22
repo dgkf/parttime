@@ -14,7 +14,8 @@ definitely(x, ...)
 \value{
 A logical vector indicating whether the partial time comparison is
 possibly or definitely true provided any uncertainty represented in the
-\code{partial_time} inputs.
+\code{partial_time} inputs. A comparison with a missing value is not uncertain
+but missing, and is \code{NA} from both \code{possibly()} and \code{definitely()}.
 }
 \description{
 "Definitely" generic for resolving uncertainty

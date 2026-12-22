@@ -10,6 +10,31 @@
   `subclass` argument of `pillar::new_pillar_shaft()`. pillar 1.4.0 or later is
   now required. (@billdenney)
 
+* Bring the tooling up to date (#59).
+* Print an unknown datetime component as `?` rather than as zero (#60).
+* Do not count an assumed UTC offset as a recorded value (#61).
+* Subtract the UTC offset when converting to GMT (#62).
+* Cast Date and POSIXt to a partial time (#65).
+* Remove unreachable internal code (#66).
+* Convert a negative UTC offset to a date-time (#67).
+* Write a UTC offset with one sign and its own hour and minute (#68).
+* Do not parse a value that names no real date-time (#69).
+* Count a day before the first from the month before (#70).
+* Compare partial times as the times they can denote (#71).
+* Answer NA when a comparison has a missing value (#72).
+* Keep a recorded UTC offset when imputation leaves a value partial (#73).
+* Impute the latest time as a whole second (#74).
+* A value recorded without a UTC offset is assumed to be in UTC without the
+  package setting an option or printing a message when it loads, so a script
+  gives the same result in any time zone.  The option
+  `parttime.assume_tz_offset` still sets another fixed offset, or `NA` to assume
+  nothing, and is documented in `?parttime_options`.  Unset (`NULL`) now means
+  UTC where it meant that nothing was assumed, and it is what
+  `getOption("parttime.assume_tz_offset")` gives after loading, where that gave
+  0.  A time zone name in the option
+  is an error, where it was read as the offset that zone had on 1970-01-01;
+  handling of time zones is planned.
+
 # parttime 0.1.2
 
 * Minor updates to documentation to handle new `R CMD check` `NOTE`s. 

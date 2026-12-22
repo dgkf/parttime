@@ -10,6 +10,9 @@ reference:
   - timespan
   - as.parttime
   - as.timespan
+- title: Options
+  contents:
+  - parttime_options
 - title: Class Helpers
   contents:
   - starts_with("has_partial")

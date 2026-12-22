@@ -19,7 +19,10 @@ methods::setClass("partial_time")
 #' @param hour numeric vector to use for partial time hour component
 #' @param min numeric vector to use for partial time min component
 #' @param sec numeric vector to use for partial time sec component
-#' @param tzhour numeric vector to use for partial time tzhour component
+#' @param tzhour numeric vector to use for partial time tzhour component, the
+#'   UTC offset in hours.  The default is the assumed offset, which is UTC
+#'   unless the option `parttime.assume_tz_offset` says otherwise; see
+#'   [parttime_options].
 #'
 #' @return A `partial_time` object. See Details section for further information.
 #'
@@ -29,7 +32,7 @@ methods::setClass("partial_time")
 #' @export
 parttime <- function(
   year = NA, month = NA, day = NA, hour = NA, min = NA, sec = NA,
-  tzhour = interpret_tz(getOption("parttime.assume_tz_offset", NA)) / 60
+  tzhour = assumed_tz_offset() / 60
 ) {
   # handle special case when no arguments are provided
   args <- as.list(sys.call()[-1])

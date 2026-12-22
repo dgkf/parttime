@@ -50,6 +50,18 @@ Parse iso8601 datetime strings as timespan array
 Parse a character vector to create a matrix of datetime fields
 }
 \details{
+A value that names no real date-time is not parsed: its row is \code{NA}
+throughout, as for text that does not fit the format, so \code{\link[=as.parttime]{as.parttime()}}
+reports it through \code{on.na}.  That covers a day past the end of its month
+(\code{"2015-02-30"}, or \code{"2015-02-29"} and \code{"2015-366"} in a year that is not a
+leap year), a UTC offset written in the text that is outside -12:00 to
++14:00, and a \code{T} with no time after it.  Neither parser reads an hour of
+24.  A component that is unknown allows whatever it could be: \code{"--02-29"}
+is kept because the year may be a leap year, and \code{"2015---31"} because the
+month may have 31 days.  The offset assumed from
+\code{parttime.assume_tz_offset} (see \link{parttime_options}) is the user's choice and
+is not checked.
+
 A format regular expression should separate the components of a valid
 datetime string, capturing strings which can be coerced to numeric values for
 each of the nine datetime fields:
