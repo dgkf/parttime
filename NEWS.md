@@ -470,6 +470,11 @@
   before year 10001; only the end that `as.timespan()` gives a value whose
   year is unknown is open, which a timespan records in its new
   `tmspn_open_end` field.
+* `includes()` treats the ends of a timespan as the comparisons do: a start
+  or end whose year is unknown, and the end of the timespan of a value whose
+  year is unknown, are unbounded.  `timespan(parttime(NA, 3, 1), "2020")`
+  includes `"-0044-03-15"`, and `timespan("2000", "9999")` does not include
+  `parttime(NA, 3, 1)`; an unknown year stood for 0000 to 9999.
 * `==` and `!=` at a field resolution (`definitely(x == y, by = "year")`) treat
   as uncertain every field that an unknown UTC offset, anything from -12:00 to
   +14:00, can change.  Only the last known field was, so 1 January 2019 with

@@ -259,3 +259,20 @@ test_that("includes() on timespans recycles a side of length one and refuses oth
     class = "vctrs_error_incompatible_size"
   )
 })
+
+test_that("an unknown year is unbounded in includes(), as in a comparison", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  # a start whose year is unknown reaches before year 0
+  from_march <- timespan(parttime(NA, 3, 1), "2020")
+  expect_identical(includes(from_march, as.parttime("-0044-03-15")), TRUE)
+  expect_identical(includes(from_march, as.parttime("2021")), FALSE)
+  # a value whose year is unknown reaches past 9999, so only an open end holds it
+  expect_identical(includes(timespan("2000", "9999"), parttime(NA, 3, 1)), FALSE)
+  expect_identical(includes(timespan(NA, NA), parttime(NA, 3, 1)), TRUE)
+  expect_identical(includes(timespan(parttime(NA, 1, 1), NA), parttime(NA, 3, 1)), TRUE)
+  # an explicit end in 9999 is a bound
+  expect_identical(includes(timespan(NA, "9999"), parttime(10001)), FALSE)
+  expect_identical(includes(timespan(NA, "9999"), parttime(9998)), TRUE)
+  # and agrees with `<`
+  expect_identical(as.logical(as.timespan("-0044-03-15") < from_march), NA)
+})
