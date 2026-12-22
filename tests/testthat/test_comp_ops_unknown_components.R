@@ -544,3 +544,14 @@ test_that("an ordering by a field compares the values truncated to it", {
     c(TRUE, TRUE, TRUE, TRUE)
   )
 })
+
+test_that("an empty timespan is compared at its one bound", {
+  t0 <- "2019-01-01T00:00:00Z"
+  empty <- timespan(t0, t0)
+  point <- timespan(t0, t0, c(TRUE, TRUE))
+  for (by in c("year", "month", "day", "hour", "min")) {
+    expect_identical(definitely(empty < point, by = by), FALSE)
+    expect_identical(possibly(empty < point, by = by), FALSE)
+    expect_identical(definitely(empty <= point, by = by), TRUE)
+  }
+})

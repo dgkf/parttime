@@ -83,13 +83,20 @@ compare_gmt_timespans <- function(e1, e2) {
 }
 
 # The last time in each completed timespan, in UTC: its end where the end is
-# inclusive, and a microsecond before it where it is not.
+# inclusive, and a microsecond before it where it is not, but never before
+# its start: an empty timespan [t, t) has t as its last time too.
 latest_in_span <- function(x) {
   arr <- vctrs::field(x, "tmspn_arr")
   ub <- extract(arr, , datetime_parts, "ub", drop = 3)
   exclusive <- arr[, "inclusive", "ub"] == 0
   ub[exclusive, "sec"] <- ub[exclusive, "sec"] - 1e-6
-  to_gmt(ub)
+  last <- to_gmt(ub)
+  first <- to_gmt(extract(arr, , datetime_parts, "lb", drop = 3))
+  fields <- setdiff(datetime_parts, "tzhour")
+  before <- truncated_signs(last[, fields, drop = FALSE], first[, fields, drop = FALSE])
+  before <- which(before[, length(fields)] < 0)
+  last[before, ] <- first[before, ]
+  last
 }
 
 # The sign of `a - b`, row by row, with both truncated to each column in turn:
