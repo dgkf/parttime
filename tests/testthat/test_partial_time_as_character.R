@@ -98,8 +98,7 @@ assumed_settings <- list(
 
 read_text <- function(text, parser) {
   format <- switch(parser, iso8601 = parse_iso8601_datetime, cdisc = parse_cdisc_datetime)
-  # the CDISC parser warns that a missing middle field is experimental
-  suppressWarnings(as.parttime(text, format = format, on.na = "error"))
+  as.parttime(text, format = format, on.na = "error")
 }
 
 # The offset each text ends with, or "" where it has none.

@@ -549,6 +549,11 @@
   raises them as errors of the same class, and `parttime.as_error` can too.
   The parsers mark the values they judged impossible in the attribute
   `impossible` of the matrix they return.
+* `parse_cdisc_datetime()`, and so `as.parttime(format = parse_cdisc_datetime)`,
+  no longer warns that "Missing-in-the-middle datetime handling is
+  experimental" for a value with an unknown field before a known one, such as
+  `"2019---07"` or `"2003-12-15T13:-:17"`.  Such values are read, written,
+  printed and read back as any other.
 
 # parttime 0.1.2
 

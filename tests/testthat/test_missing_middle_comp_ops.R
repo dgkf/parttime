@@ -4,9 +4,8 @@ test_that(paste0(
 ), {
   withr::local_options(parttime.assume_tz_offset = 0)
 
-  expect_warning(
-    mitm <- as.parttime("2020---01", format = parse_cdisc_datetime),
-    "experimental"
+  expect_silent(
+    mitm <- as.parttime("2020---01", format = parse_cdisc_datetime)
   )
   expect_true(is.na(mitm[, "month"]))
 
@@ -23,9 +22,8 @@ test_that(paste0(
   expect_true(mitm < as.parttime("2020-12-02"))
   expect_true(definitely(mitm < as.parttime("2020-12-31")))
 
-  expect_warning(
-    mitm <- as.parttime("2020----T03", format = parse_cdisc_datetime),
-    "experimental"
+  expect_silent(
+    mitm <- as.parttime("2020----T03", format = parse_cdisc_datetime)
   )
   expect_true(is.na(mitm[, "month"]))
   expect_true(is.na(mitm[, "day"]))

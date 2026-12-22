@@ -20,11 +20,11 @@ parse_to_parttime_matrix(dates, regex = re_iso8601)
 \item{x}{A \code{character} vector of iso8601 datetime strings}
 
 \item{warn}{A \code{logical}: whether to warn of a value that is parsed but that
-a partial time holds only in part, or handles only experimentally.
-\code{parse_iso8601_datetime()} warns of a week with no weekday, of which only
-the year is kept, and \code{parse_cdisc_datetime()} of an unknown component
-before a known one.  A value that cannot be parsed is reported by
-\code{\link[=as.parttime]{as.parttime()}} through \code{on.na}, whatever \code{warn} is.}
+a partial time holds only in part.  \code{parse_iso8601_datetime()} warns of a
+week with no weekday, of which only the year is kept;
+\code{parse_cdisc_datetime()} gives no such warning, and takes \code{warn} so that
+the parsers are called alike.  A value that cannot be parsed is reported
+by \code{\link[=as.parttime]{as.parttime()}} through \code{on.na}, whatever \code{warn} is.}
 
 \item{...}{Additional arguments unused}
 

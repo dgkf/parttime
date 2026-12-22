@@ -55,11 +55,11 @@ re_cdisc_datetime <- paste0(
 #'
 #' @param x A \code{character} vector of iso8601 datetime strings
 #' @param warn A `logical`: whether to warn of a value that is parsed but that
-#'   a partial time holds only in part, or handles only experimentally.
-#'   `parse_iso8601_datetime()` warns of a week with no weekday, of which only
-#'   the year is kept, and `parse_cdisc_datetime()` of an unknown component
-#'   before a known one.  A value that cannot be parsed is reported by
-#'   [as.parttime()] through `on.na`, whatever `warn` is.
+#'   a partial time holds only in part.  `parse_iso8601_datetime()` warns of a
+#'   week with no weekday, of which only the year is kept;
+#'   `parse_cdisc_datetime()` gives no such warning, and takes `warn` so that
+#'   the parsers are called alike.  A value that cannot be parsed is reported
+#'   by [as.parttime()] through `on.na`, whatever `warn` is.
 #' @param ... Additional arguments unused
 #'
 #' @details
@@ -99,21 +99,6 @@ parse_cdisc_datetime <- function(x, warn = TRUE, ...) {
   impossible <- no_time | is_impossible_datetime(m)
   m[impossible, ] <- NA
   m <- clean_parsed_parttime_matrix(m)
-
-  # An unknown component with a known one somewhere after it has a known one
-  # right after the last of its run.  The offset is not one of the run: it is
-  # written or assumed whatever else is known.
-  known <- !is.na(m[, setdiff(datetime_parts, "tzhour"), drop = FALSE])
-  gap <- !known[, -ncol(known), drop = FALSE] & known[, -1, drop = FALSE]
-
-  if (warn && any(gap)) {
-    warning(
-      "Missing-in-the-middle datetime handling is experimental. ",
-      "Please report bugs as you encounter them with: \n\n",
-      "   bug.report(package = 'parttime')",
-      "\n"
-    )
-  }
 
   mark_impossible(m, impossible)
 }

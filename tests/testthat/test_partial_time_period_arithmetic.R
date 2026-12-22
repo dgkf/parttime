@@ -232,12 +232,11 @@ test_that("a period of any size is added exactly, as lubridate adds it to a POSI
 })
 
 test_that("a sum out of range keeps the known fields below an unknown one", {
-  expect_warning(
+  expect_silent(
     x <- as.parttime(
       c("2003-12--T10:15:17", "2003-12-15T13:-:17", "-----T07:15", "--12-31T23:15", "2003---15T01:30"),
       format = parse_cdisc_datetime
-    ),
-    "experimental"
+    )
   )
 
   # 30 hours past 10:00 of an unknown day is 16:00 of an unknown day

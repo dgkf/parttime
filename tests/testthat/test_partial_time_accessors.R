@@ -264,12 +264,11 @@ test_that("a value too large to carry exactly is an error", {
 })
 
 test_that("an out-of-range value keeps the known fields below an unknown one", {
-  expect_warning(
+  expect_silent(
     x <- as.parttime(
       c("2003-12--T13:15:17", "2003-12-15T13:-:17", "2003---15", "--12-31", "-----T07:15"),
       format = parse_cdisc_datetime
-    ),
-    "experimental"
+    )
   )
 
   by_accessor <- x
