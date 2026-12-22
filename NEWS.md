@@ -533,7 +533,10 @@
   day of an unknown month moves too: the 30th of an unknown month of 2020
   was 30 June and is now 30 July, as the 30ths of 2020 run from 30 January
   to 30 December, whose middle is 16 July.  They take `not_before` and
-  `not_after`, which move the middle into the bounds.
+  `not_after`, which move the middle into the bounds and supply an unknown
+  year.  A `not_before` later than `not_after` is an error; a bound the value
+  cannot meet is set aside, and both are where each is met alone but not
+  together.
 * `impute_time_min()`, `impute_time_max()`, `impute_time_mid()` and their
   `impute_date_*()` forms warn, with class `parttime_impute_unknown_year`,
   when they give an unknown year its placeholder (0000 or 9999), once per

@@ -110,7 +110,8 @@ test_that("an unknown year imputed with its placeholder warns once per call, wit
   expect_no_warning(impute_time_max(x[1], not_after = as.Date("2020-02-10")))
   expect_no_warning(impute_time_mid(x[2], not_before = as.Date("2020-02-10")))
   expect_warning(impute_time_min(x[1:2], not_before = as.Date(c("2020-02-10", NA))), "^1 value was", class = "parttime_impute_unknown_year")
-  expect_warning(impute_time_mid(x[2], not_after = as.Date("2020-02-10")), class = "parttime_impute_unknown_year")
+  # not_after supplies the year of the middle too
+  expect_no_warning(impute_time_mid(x[2], not_after = as.Date("2020-02-10")))
   # the placeholder is still given
   expect_identical(
     unname(vctrs::field(suppressWarnings(impute_time_min(x[1])), "pttm_mat")[1, 1:3]),
@@ -125,4 +126,10 @@ test_that("parttime.as_error raises the unknown year as an error of the same cla
   expect_warning(impute_date_min(parttime(NA, 3, 1)), class = "parttime_impute_unknown_year")
   withr::local_options(parttime.as_error = TRUE)
   expect_error(impute_date_min(parttime(NA, 3, 1)), "`parttime.as_error` must be a character vector", class = "parttime_invalid_argument")
+})
+
+test_that("a bound that is not finite is an error", {
+  x <- parttime(2020)
+  expect_error(impute_time_min(x, not_before = as.Date(Inf)), "is not finite", class = "parttime_invalid_argument")
+  expect_error(impute_time_max(x, not_after = as.POSIXct(-Inf, tz = "UTC")), "is not finite", class = "parttime_invalid_argument")
 })

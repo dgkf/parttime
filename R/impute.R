@@ -34,7 +34,8 @@
 #'   at the offset the result has: its own, or `tz` where it has none.  A bound
 #'   with no offset, such as a `Date`, is a clock time at that offset; a `Date`
 #'   is the start of its day as `not_before` and its last second as
-#'   `not_after`.
+#'   `not_after`.  A bound that is not finite is an error of class
+#'   `parttime_invalid_argument`.
 #'
 #' @details
 #' `impute_time_min()` and `impute_time_max()` give the earliest and the latest
@@ -48,7 +49,22 @@
 #' `"2019-02"` 15 February at 00:00, and a known date its noon.  An unknown
 #' year is the year 0000, as for `impute_time_min()`, and the middle is taken
 #' within it.  With `not_before` or `not_after`, the middle is first moved
-#' into the bounds where they are within the timespan.
+#' into the bounds, and the result is the time nearest it that the value
+#' allows within them.  A bound supplies an unknown year to the middle as it
+#' does to the minimum and the maximum, and the middle is then taken in that
+#' year: 1 March of an unknown year, not before 10 February 2020, is 1 March
+#' 2020 at 12:00.
+#'
+#' Where both bounds are given:
+#'
+#' * a `not_before` later than the `not_after` of the same value, both read
+#'   at the value's offset, is an error of class `parttime_invalid_argument`;
+#' * a bound that no time the value allows meets on its own is set aside, and
+#'   the other is kept;
+#' * where each is met on its own but no time the value allows meets both,
+#'   such as `"2019---07"` (the 7th of an unknown month of 2019) between 10
+#'   and 20 May 2019, both are set aside and the middle is imputed as without
+#'   them.
 #'
 #' A recorded day is never changed.  Where the year or month that would be
 #' imputed does not have it, `impute_time_min()` and `impute_time_max()` take
@@ -242,18 +258,16 @@ impute_fitted <- function(x, time, tz, dots, res = NULL, fit, up_to = "year",
   not_before <- read_bound(not_before, "not_before", length(x))
   not_after <- read_bound(not_after, "not_after", length(x), end = TRUE)
   recorded <- vctrs::field(x, "pttm_mat")
+  minutes <- as_offset_minutes(tz, "`tz`")
+  lower <- local_bounds(not_before, recorded, minutes)
+  upper <- local_bounds(not_after, recorded, minutes)
+  assert_ordered_bounds(lower, upper)
+
   result <- impute_parttime(x, time, tz, dots, res, fit, up_to)
-  tz <- as_offset_minutes(tz, "`tz`")
-  if (mid) {
-    result <- apply_mid(result, recorded, not_before, not_after, tz, res)
-    bounded <- attr(result, "bounded")
-  } else {
-    result <- apply_bound(result, recorded, not_before, "after", tz, res)
-    bounded <- attr(result, "bounded")
-    result <- apply_bound(result, recorded, not_after, "before", tz, res)
-    bounded <- bounded | attr(result, "bounded")
-  }
-  attr(result, "bounded") <- NULL
+  mode <- if (mid) "mid" else if (identical(fit, "later")) "min" else "max"
+  result <- impute_bounded(result, recorded, lower, upper, res, mode)
+  bounded <- attr(result, "year_from_bound")
+  attr(result, "year_from_bound") <- NULL
 
   placeholder <- is.na(recorded[, "year"]) & !is.na(result) & !bounded
   if (any(placeholder)) {

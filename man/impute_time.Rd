@@ -109,7 +109,8 @@ default) is no bound; anything else is an error of class
 at the offset the result has: its own, or \code{tz} where it has none.  A bound
 with no offset, such as a \code{Date}, is a clock time at that offset; a \code{Date}
 is the start of its day as \code{not_before} and its last second as
-\code{not_after}.}
+\code{not_after}.  A bound that is not finite is an error of class
+\code{parttime_invalid_argument}.}
 }
 \value{
 a new \code{partial_time} with specified fields imputed by values provided
@@ -130,7 +131,23 @@ earlier of two that are as near: \code{"2019"} gives 2 July 2019 at 12:00,
 \code{"2019-02"} 15 February at 00:00, and a known date its noon.  An unknown
 year is the year 0000, as for \code{impute_time_min()}, and the middle is taken
 within it.  With \code{not_before} or \code{not_after}, the middle is first moved
-into the bounds where they are within the timespan.
+into the bounds, and the result is the time nearest it that the value
+allows within them.  A bound supplies an unknown year to the middle as it
+does to the minimum and the maximum, and the middle is then taken in that
+year: 1 March of an unknown year, not before 10 February 2020, is 1 March
+2020 at 12:00.
+
+Where both bounds are given:
+\itemize{
+\item a \code{not_before} later than the \code{not_after} of the same value, both read
+at the value's offset, is an error of class \code{parttime_invalid_argument};
+\item a bound that no time the value allows meets on its own is set aside, and
+the other is kept;
+\item where each is met on its own but no time the value allows meets both,
+such as \code{"2019---07"} (the 7th of an unknown month of 2019) between 10
+and 20 May 2019, both are set aside and the middle is imputed as without
+them.
+}
 
 A recorded day is never changed.  Where the year or month that would be
 imputed does not have it, \code{impute_time_min()} and \code{impute_time_max()} take
