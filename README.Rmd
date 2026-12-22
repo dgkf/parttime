@@ -112,6 +112,21 @@ impute_date_max(pttms[2])  # resolve date fields with maximum value
 impute_time(pttms[1], "1999-06-05T04:03:02")  # arbitrary imputation
 ```
 
+An imputation can be bounded, so that an event recorded as `"2020-11"` is
+imputed to no earlier than a first dose on 11 November, and can be limited to
+the finer fields, leaving `NA` where a coarser one is unknown.
+`coarsest_unknown()` says which field each value is imputed from, from which
+the CDISC imputation flags follow.
+
+```{r, imputation-bounds}
+events <- as.parttime(c("2020-11", "2020-11-20", "2020"))
+impute_date_min(events, not_before = as.Date("2020-11-11"))
+
+impute_date_min(events, up_to = "day")  # impute the day only
+
+coarsest_unknown(events)
+```
+
 ## The `partial_time` class
 
 `partial_time`s are like any other time, but may include `NA`s for some of their
