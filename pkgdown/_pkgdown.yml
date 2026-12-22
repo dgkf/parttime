@@ -1,4 +1,4 @@
-url: ~
+url: https://humanpred.github.io/parttime/
 
 template:
   bootstrap: 5
@@ -25,6 +25,7 @@ reference:
   - matches("^pmin\\b")
   - matches("^dim\\b")
   - matches("^format\\b")
+  - matches("^xtfrm\\b")
 - subtitle: "stats-style timeseries accessors"
   contents:
   - start
@@ -59,7 +60,6 @@ reference:
   - propagate_na
   - reflow_fields
   - to_gmt
-  - trim
 - title: Indexing and indexed assignment
   desc: >
     Base-R-style vector indexing and assignment as a vector, or accessors to the

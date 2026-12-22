@@ -111,11 +111,17 @@ format_field_matrix <- function(x,
       }
 
       x_str[!i, "tzhour"] <- ""
+      # The hours and minutes are taken from the magnitude, because `%/%` and
+      # `%%` round towards minus infinity: -5.5 gives -6 and 0.5.  The sign is
+      # then written once.  It is read after rounding to whole minutes, so an
+      # offset that prints as zero takes `+` whichever side of zero it is on.
+      tzsign <- ifelse(round(x[i, "tzhour"] * 60) < 0, "-", "+")
+      tzmin <- round(abs(x[i, "tzhour"]) * 60)
       x_str[i, "tzhour"] <- paste0(
-        ifelse(sign(x[i, "tzhour"]), "+", "-"),
-        format_field(x[i, "tzhour"] %/% 1, 2, fmt = "%02.f"),
+        tzsign,
+        format_field(tzmin %/% 60, 2, fmt = "%02.f"),
         pillar::style_subtle(":"),
-        format_field(x[i, "tzhour"] %%  1 * 60, 2, fmt = "%02.f")
+        format_field(tzmin %% 60, 2, fmt = "%02.f")
       )
 
     } else {
@@ -133,8 +139,14 @@ format_field_matrix <- function(x,
 format_field <- function(x, digits = 2, leading_optional = FALSE,
     fmt = if (leading_optional) "%.f" else sprintf("%%0%.f.f", digits)) {
 
-  paste0(
-    if (leading_optional)
-      pillar::style_subtle(strrep("0", digits - nchar(x %|NA|% 0L))),
-    ifelse(is.na(x), pillar::style_na(sprintf(fmt, 0L)), sprintf(fmt, x)))
+  # A zero here was indistinguishable from a collected midnight or January
+  # once `style_na()`'s colour was stripped or the value reached a file.  `?`
+  # rather than `-`, which already delimits the date.
+  ifelse(
+    is.na(x),
+    pillar::style_na(strrep("?", digits)),
+    paste0(
+      if (leading_optional)
+        pillar::style_subtle(strrep("0", digits - nchar(x %|NA|% 0L))),
+      sprintf(fmt, x)))
 }

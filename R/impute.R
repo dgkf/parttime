@@ -138,6 +138,7 @@ impute_time.partial_time <- function(x, time, tz = "GMT", ..., res = NULL) {
   # fill in imputed fields, retaining entirely NA values
   x_na <- is.na(x)
   i_na <- is.na(vctrs::field(x, "pttm_mat"))
+  tzhour <- vctrs::field(x, "pttm_mat")[, "tzhour"]
   vctrs::field(x, "pttm_mat")[i_na] <- vctrs::field(impute_pttm, "pttm_mat")[i_na]
   x[x_na] <- NA
 
@@ -146,6 +147,14 @@ impute_time.partial_time <- function(x, time, tz = "GMT", ..., res = NULL) {
 
   # propagate uncertainty back into imputed fields where necessary
   x <- propagate_na(x)
+
+  # An offset the value recorded says how to read its clock; it is not a finer
+  # component of the time, so it stays when a component before it is unknown.
+  # A value left with no date and no time has no clock for it to read.
+  mat <- vctrs::field(x, "pttm_mat")
+  datetime <- setdiff(colnames(mat), "tzhour")
+  kept <- !is.na(tzhour) & rowSums(!is.na(mat[, datetime, drop = FALSE])) > 0
+  vctrs::field(x, "pttm_mat")[kept, "tzhour"] <- tzhour[kept]
 
   x
 }
@@ -170,38 +179,25 @@ impute_time.matrix <- function(x, time, tz = "GMT", ...) {
 
 
 
-impute_partial_time_to_chr <- function(x, time, ...) {
-  if (!"partial_time" %in% class(x)) x <- as.parttime(x)
-
-  if (!missing(time)) {
-    if (is.character(time))
-      time <- parse_iso8601_datetime(time)
-    if (any(is.na(time)))
-      stop("time parameter with must specify a complete timestamp.")
-  }
-
-  fields <- rbind(
-    attr(x, "field"),
-    if (!missing(time)) time,
-    attr(x, "impute"),
-    parse_iso8601_datetime("0000-01-01T01:00:00.000Z")
-  )
-
-  fields <- as.list(apply(fields, 2, Find, f = Negate(is.na)))
-
-  with(fields, sprintf(
-    "%04.f-%02.f-%02.f %02.f:%02.f:%02.f.%03.f +%02.f%02.f",
-    year, month, day, hour, min,
-    sec %/% 1, sec %% 1 * 1000,
-    tzhour %/% 1, tzhour %/% 1 * 60
-  ))
-}
-
-
-
+#' Interpret a timezone as an offset in minutes
+#'
+#' A numeric value is already an offset and passes through.  A character value is
+#' either the `"+HHMM"` form, which is read directly, or a timezone name, which
+#' `gmtoff()` resolves.  The two forms may be mixed in one vector.
+#'
+#' @param tz a numeric offset in minutes, or a character vector of `"+HHMM"`
+#'   offsets and timezone names
+#' @return A numeric vector of offsets in minutes, `NA` where `tz` is.  An
+#'   unrecognised timezone name is an error rather than `NA`, so a mistyped one
+#'   is not silently read as an unknown offset.
+#' @noRd
 interpret_tz <- function(tz) {
   if (!is.character(tz)) return(tz)
-  if (is.na(suppressWarnings(as.numeric(tz)))) return(gmtoff(tz))
-  tz <- as.numeric(tz)
-  ((abs(tz) %/% 100) * 60 + abs(tz) %% 100) * sign(tz)
+  offset <- suppressWarnings(as.numeric(tz))
+  named <- !is.na(tz) & is.na(offset)
+  offset <- ((abs(offset) %/% 100) * 60 + abs(offset) %% 100) * sign(offset)
+  if (any(named)) {
+    offset[named] <- vapply(tz[named], gmtoff, numeric(1), USE.NAMES = FALSE)
+  }
+  offset
 }
