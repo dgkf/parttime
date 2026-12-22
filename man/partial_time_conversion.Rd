@@ -19,7 +19,7 @@
 \arguments{
 \item{x}{A \code{partial_time} vector.}
 
-\item{...}{Further arguments passed to \code{\link[=strptime]{strptime()}}.}
+\item{...}{Ignored.}
 
 \item{warn}{\code{TRUE} (the default) to warn when a value is partial.}
 

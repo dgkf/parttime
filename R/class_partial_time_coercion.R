@@ -339,31 +339,22 @@ vec_cast.partial_time.matrix <- function(x, to, ..., on.na = "warning") {
 coerce_partial_time_to_POSIXlt <- function(x, tz = "GMT", ..., warn = TRUE) {
   if (warn) warn_partial(x)
   m <- vctrs::field(x, "pttm_mat")
-  # The seconds are written whole and fraction together.  Formatted apart, the
-  # whole part rounds on its own: 0.7 gives "01" beside its ".700".
-  clock <- strptime(
-    sprintf(
-      "%04.f-%02.f-%02.fT%02.f:%02.f:%06.3f",
-      m[, "year"] %|NA|% 0,
-      m[, "month"] %|NA|% 0,
-      m[, "day"] %|NA|% 0,
-      m[, "hour"] %|NA|% 0,
-      m[, "min"] %|NA|% 0,
-      m[, "sec"] %|NA|% 0
-    ),
-    format = "%Y-%m-%dT%H:%M:%OS",
-    tz = "UTC",
-    ...
-  )
 
-  # The clock time is read as UTC and the offset then taken out by arithmetic,
-  # in whole minutes.  `strptime()` reads an offset through `%z` only within 14
-  # hours of UTC, and the local mean time of some zones is further from it.
-  offset_seconds <- unname(offset_minutes(m[, "tzhour"] %|NA|% 0) * 60)
-  out <- as.POSIXlt(as.POSIXct(clock) - offset_seconds, tz = tz)
+  # The instant is counted in seconds from 1970-01-01 00:00 UTC by arithmetic
+  # on the fields, not by reading them as text, which `strptime()` reads only
+  # for years 0 to 9999.  The second is rounded to the millisecond as a whole,
+  # so 59.9996 seconds carries into the next minute.
+  days <- civil_to_days(m[, "year"] %|NA|% 0, m[, "month"] %|NA|% 1) +
+    (m[, "day"] %|NA|% 1) - 1
+  seconds <- days * 86400 +
+    (m[, "hour"] %|NA|% 0) * 3600 +
+    (m[, "min"] %|NA|% 0) * 60 +
+    round(m[, "sec"] %|NA|% 0, 3) -
+    offset_minutes(m[, "tzhour"] %|NA|% 0) * 60
+  out <- as.POSIXlt(.POSIXct(unname(seconds), tz = "UTC"), tz = tz)
 
-  # A value with no year, month, day or offset names no instant.  The zero
-  # written for it above is not read: `strptime()` takes year 0 as a year.
+  # A value with no year, month, day or offset names no instant.  The zero put
+  # in above for a missing year would otherwise be read as year 0.
   # Parsing leaves the offset missing when `parttime.assume_tz_offset` is `NA`,
   # which asks that none be assumed.
   instant <- c("year", "month", "day", "tzhour")
@@ -569,7 +560,7 @@ as.matrix.partial_time <- function(x, ...) {
 #' @param tz The time zone whose clock the result is shown on.  It does not
 #'   change the instant.  `as.POSIXct()`, `as.POSIXlt()` and `as.double()` take
 #'   it through `...`.
-#' @param ... Further arguments passed to [strptime()].
+#' @param ... Ignored.
 #' @param warn `TRUE` (the default) to warn when a value is partial.
 #'
 #' @return `as.POSIXct()` gives a `POSIXct` vector, `as.POSIXlt()` a `POSIXlt`

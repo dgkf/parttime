@@ -163,3 +163,29 @@ test_that("a second is rounded to the millisecond as a whole", {
     )
   })
 })
+
+test_that("a year outside 0 to 9999 converts to its instant", {
+  x <- parttime(
+    year = c(-44, 0, 10000, 2020), month = 3, day = 15,
+    hour = 1, min = 2, sec = 3, tzhour = c(0, 0, 0, 5.5)
+  )
+  expected <- c(
+    # days from 1970-01-01, from lubridate's proleptic Gregorian calendar
+    as.numeric(lubridate::make_date(-44, 3, 15)),
+    as.numeric(lubridate::make_date(0, 3, 15)),
+    as.numeric(lubridate::make_date(10000, 3, 15)),
+    as.numeric(lubridate::make_date(2020, 3, 15))
+  ) * 86400 + 3723 - c(0, 0, 0, 330 * 60)
+  expect_equal(as.double(x), expected, tolerance = 0)
+  expect_equal(
+    format(as.POSIXct(x), "%Y-%m-%d %H:%M:%S", tz = "UTC")[3],
+    "10000-03-15 01:02:03"
+  )
+  expect_equal(
+    as.Date(x),
+    as.Date(c(
+      lubridate::make_date(-44, 3, 15), lubridate::make_date(0, 3, 15),
+      lubridate::make_date(10000, 3, 15), lubridate::make_date(2020, 3, 14)
+    ))
+  )
+})

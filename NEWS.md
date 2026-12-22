@@ -410,6 +410,10 @@
   of class `parttime_invalid_argument` for anything else, where `NA` stopped
   with an unrelated error, text wrote `"NA"` in place of every offset, and a
   vector was matched to the elements out of step where `x` had a missing value.
+* `as.POSIXct()`, `as.POSIXlt()`, `as.Date()` and `as.double()` convert a value
+  in a year before 0000 or after 9999 to its instant, where it gave `NA` with
+  no warning.  The `...` of these conversions is documented as ignored: it was
+  passed to `strptime()`, which takes no further arguments.
 
 # parttime 0.1.2
 
