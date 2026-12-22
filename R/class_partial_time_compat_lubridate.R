@@ -54,7 +54,7 @@ field_value <- function(value, field, size) {
 }
 
 gen_get_field_fn <- function(field) {
-  f <- function(x) {}
+  f <- function(x, ...) {}
   body(f) <- bquote(get_field(x, .(field)))
   environment(f) <- parent.env(environment())
   f
@@ -112,6 +112,11 @@ gen_set_field_fn <- function(field) {
 #' assignment replaces the offset and leaves the date and the time of day as
 #' they are, so the value then denotes another instant.
 #'
+#' Any other object, such as a `Date` or a `POSIXct`, is passed to the
+#' lubridate function of the same name, so `year(Sys.Date())` and
+#' `tz(x) <- "UTC"` work as in lubridate whichever of the two packages was
+#' attached last.
+#'
 #' @note
 #' Care is taken to make these functions as compatible as possible with similar
 #' datetime packages. However, some functions may be masked and cause errors
@@ -119,6 +124,9 @@ gen_set_field_fn <- function(field) {
 #'
 #' @param x A time-like object to access or assign to
 #' @param value For assignment, a value to assign
+#' @param ... For an object other than a `partial_time`, passed to the
+#'   lubridate function of the same name, such as the `label` argument of
+#'   [lubridate::month()].  Ignored for a `partial_time`.
 #'
 #' @return The numeric vector associated with the accessor field.  A
 #'   replacement gives `x` with the field replaced.
@@ -138,7 +146,7 @@ gen_set_field_fn <- function(field) {
 #' @rdname parttime_access_and_assign
 #'
 #' @export
-year <- function(x) UseMethod("year")
+year <- function(x, ...) UseMethod("year")
 
 #' @rdname parttime_access_and_assign
 #' @export
@@ -146,7 +154,7 @@ year <- function(x) UseMethod("year")
 
 #' @rdname parttime_access_and_assign
 #' @export
-month <- function(x) UseMethod("month")
+month <- function(x, ...) UseMethod("month")
 
 #' @rdname parttime_access_and_assign
 #' @export
@@ -154,7 +162,7 @@ month <- function(x) UseMethod("month")
 
 #' @rdname parttime_access_and_assign
 #' @export
-mday <- function(x) UseMethod("mday")
+mday <- function(x, ...) UseMethod("mday")
 
 #' @rdname parttime_access_and_assign
 #' @export
@@ -170,7 +178,7 @@ day <- mday
 
 #' @rdname parttime_access_and_assign
 #' @export
-hour <- function(x) UseMethod("hour")
+hour <- function(x, ...) UseMethod("hour")
 
 #' @rdname parttime_access_and_assign
 #' @export
@@ -178,7 +186,7 @@ hour <- function(x) UseMethod("hour")
 
 #' @rdname parttime_access_and_assign
 #' @export
-minute <- function(x) UseMethod("minute")
+minute <- function(x, ...) UseMethod("minute")
 
 #' @rdname parttime_access_and_assign
 #' @export
@@ -186,7 +194,7 @@ minute <- function(x) UseMethod("minute")
 
 #' @rdname parttime_access_and_assign
 #' @export
-second <- function(x) UseMethod("second")
+second <- function(x, ...) UseMethod("second")
 
 #' @rdname parttime_access_and_assign
 #' @export
@@ -194,11 +202,71 @@ second <- function(x) UseMethod("second")
 
 #' @rdname parttime_access_and_assign
 #' @export
-tz <- function(x) UseMethod("tz")
+tz <- function(x, ...) UseMethod("tz")
 
 #' @rdname parttime_access_and_assign
 #' @export
 `tz<-` <- function(x, value) UseMethod("tz<-")
+
+
+
+# Objects other than a partial_time go to lubridate, whose functions these
+# generics mask once parttime is attached after it.  The replacement functions
+# for the year, month, day, hour, minute and second are S4 generics extended
+# from lubridate's, so they reach lubridate's methods without a default here.
+#
+# `UseMethod()` looks for a method first where its generic was called from, so
+# a call to `lubridate::year()` made here would find `year.default()` below
+# again and recurse.  The call is made from lubridate's namespace instead.
+# A timespan has no single year or hour to give, and lubridate would answer
+# for it with a warning and a wrong value, so it stops here.
+lubridate_call <- function(fn, x, ...) {
+  if (is_timespan(x)) {
+    stop(errorCondition(
+      paste0(
+        "`", fn, "()` has no method for a timespan; use `start()` or `end()` ",
+        "for the partial time at either end."
+      ),
+      class = c("parttime_timespan_unsupported", "parttime_error")
+    ))
+  }
+  do.call(
+    getExportedValue("lubridate", fn),
+    list(x, ...),
+    envir = asNamespace("lubridate")
+  )
+}
+
+#' @export
+year.default <- function(x, ...) lubridate_call("year", x, ...)
+
+#' @export
+month.default <- function(x, ...) lubridate_call("month", x, ...)
+
+#' @export
+mday.default <- function(x, ...) lubridate_call("mday", x, ...)
+
+#' @export
+hour.default <- function(x, ...) lubridate_call("hour", x, ...)
+
+#' @export
+minute.default <- function(x, ...) lubridate_call("minute", x, ...)
+
+#' @export
+second.default <- function(x, ...) lubridate_call("second", x, ...)
+
+#' @export
+tz.default <- function(x, ...) lubridate_call("tz", x, ...)
+
+#' @export
+`mday<-.default` <- function(x, value) {
+  lubridate_call("mday<-", x, value = value)
+}
+
+#' @export
+`tz<-.default` <- function(x, value) {
+  lubridate_call("tz<-", x, value = value)
+}
 
 
 
@@ -344,7 +412,7 @@ methods::setMethod(
 #' @rdname parttime_access_and_assign
 #' @rawNamespace S3method(lubridate::tz,partial_time)
 #' @export
-tz.partial_time <- function(x) {
+tz.partial_time <- function(x, ...) {
   offset_minutes(get_field(x, "tzhour"))
 }
 

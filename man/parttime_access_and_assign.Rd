@@ -41,51 +41,51 @@
 \alias{tz<-.partial_time}
 \title{Datetime component access and assignment functions}
 \usage{
-year(x)
+year(x, ...)
 
 year(x) <- value
 
-month(x)
+month(x, ...)
 
 month(x) <- value
 
-mday(x)
+mday(x, ...)
 
 mday(x) <- value
 
-day(x)
+day(x, ...)
 
 day(x) <- value
 
-hour(x)
+hour(x, ...)
 
 hour(x) <- value
 
-minute(x)
+minute(x, ...)
 
 minute(x) <- value
 
-second(x)
+second(x, ...)
 
 second(x) <- value
 
-tz(x)
+tz(x, ...)
 
 tz(x) <- value
 
-\method{year}{partial_time}(x)
+\method{year}{partial_time}(x, ...)
 
 \method{year}{partial_time}(x) <- value
 
 \S4method{year}{partial_time}(x) <- value
 
-\method{month}{partial_time}(x)
+\method{month}{partial_time}(x, ...)
 
 \method{month}{partial_time}(x) <- value
 
 \S4method{month}{partial_time}(x) <- value
 
-\method{mday}{partial_time}(x)
+\method{mday}{partial_time}(x, ...)
 
 \method{mday}{partial_time}(x) <- value
 
@@ -93,30 +93,34 @@ tz(x) <- value
 
 \S4method{day}{partial_time}(x) <- value
 
-\method{hour}{partial_time}(x)
+\method{hour}{partial_time}(x, ...)
 
 \method{hour}{partial_time}(x) <- value
 
 \S4method{hour}{partial_time}(x) <- value
 
-\method{minute}{partial_time}(x)
+\method{minute}{partial_time}(x, ...)
 
 \method{minute}{partial_time}(x) <- value
 
 \S4method{minute}{partial_time}(x) <- value
 
-\method{second}{partial_time}(x)
+\method{second}{partial_time}(x, ...)
 
 \method{second}{partial_time}(x) <- value
 
 \S4method{second}{partial_time}(x) <- value
 
-\method{tz}{partial_time}(x)
+\method{tz}{partial_time}(x, ...)
 
 \method{tz}{partial_time}(x) <- value
 }
 \arguments{
 \item{x}{A time-like object to access or assign to}
+
+\item{...}{For an object other than a \code{partial_time}, passed to the
+lubridate function of the same name, such as the \code{label} argument of
+\code{\link[lubridate:month]{lubridate::month()}}.  Ignored for a \code{partial_time}.}
 
 \item{value}{For assignment, a value to assign}
 }
@@ -164,6 +168,11 @@ and stops for a time zone name.  The size of the offset is not checked, as
 for the option \code{parttime.assume_tz_offset} (see \link{parttime_options}).  The
 assignment replaces the offset and leaves the date and the time of day as
 they are, so the value then denotes another instant.
+
+Any other object, such as a \code{Date} or a \code{POSIXct}, is passed to the
+lubridate function of the same name, so \code{year(Sys.Date())} and
+\code{tz(x) <- "UTC"} work as in lubridate whichever of the two packages was
+attached last.
 }
 \note{
 Care is taken to make these functions as compatible as possible with similar

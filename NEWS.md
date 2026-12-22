@@ -399,6 +399,13 @@
 * `tz()` now converts stored UTC offsets to whole minutes consistently with
   `to_gmt()` and formatting, avoiding floating-point drift for fractional-hour
   offsets such as `+05:10`.
+* `year()`, `month()`, `mday()`, `day()`, `hour()`, `minute()`, `second()`,
+  `tz()`, `mday<-` and `tz<-` pass any object other than a partial time to the
+  lubridate function of the same name, so `year(Sys.Date())` works when
+  parttime is attached after lubridate, where it stopped with "no applicable
+  method".  Arguments such as `month(x, label = TRUE)` are passed on.  A
+  timespan still has no accessor, and now says so with an error of class
+  `parttime_timespan_unsupported`.
 
 # parttime 0.1.2
 

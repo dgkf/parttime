@@ -114,8 +114,9 @@ test_that("the accessors keep an empty vector empty and read a missing value as 
 
 test_that("an accessor has no method for a timespan", {
   span <- as.timespan(accessor_example())
-  expect_error(year(span), "no applicable method")
-  expect_error(tz(span), "no applicable method")
+  expect_error(year(span), class = "parttime_timespan_unsupported")
+  expect_error(tz(span), class = "parttime_timespan_unsupported")
+  expect_error(`mday<-`(span, value = 1), class = "parttime_timespan_unsupported")
 })
 
 test_that("the method generators build a getter and a setter for one field", {
