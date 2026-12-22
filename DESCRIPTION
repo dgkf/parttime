@@ -39,11 +39,11 @@ Imports:
     methods,
     pillar (>= 1.4.0),
     utils,
-    vctrs (>= 0.4.0)
+    vctrs (>= 0.5.0)
 Suggests:
     dplyr,
     withr,
-    testthat,
+    testthat (>= 3.1.5),
     tibble,
     knitr,
     rmarkdown

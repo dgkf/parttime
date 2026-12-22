@@ -226,10 +226,11 @@
   otherwise a text column would be read as dates, and a join would match text
   that does not parse to a missing key.  Convert text with `as.parttime()`
   first.
-* parttime requires vctrs 0.4.0 or later, where it asked for 0.2.0.  Assignment
+* parttime requires vctrs 0.5.0 or later, where it asked for 0.2.0.  Assignment
   with `x[i] <- value` needs `vctrs::vec_as_location(missing = "error")` to
-  refuse every form of `NA` index, and ordering needs `vctrs::vec_order()` to
-  use the comparison proxy of the class.
+  refuse every form of `NA` index, ordering needs `vctrs::vec_order()` to
+  use the comparison proxy of the class, and the tests use
+  `vctrs::vec_detect_missing()`.  The tests need testthat 3.1.5 or later.
 * `as.POSIXct()`, `as.POSIXlt()`, `as.Date()`, `as.double()` and `as.numeric()`
   warn when a value is partial, as they were written to: the warning never
   fired.  It names the missing fields and says what the conversion does with
