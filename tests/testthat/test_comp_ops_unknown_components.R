@@ -477,6 +477,29 @@ test_that("an unknown year and an open end are unbounded in a comparison", {
   )
 })
 
+test_that("an end given in or after 9996 is a bound, as \"9999\" for ongoing is", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  later <- timespan(parttime(10001), parttime(10002))
+  expect_identical(as.logical(timespan(NA, "9999") < later), TRUE)
+  expect_identical(as.logical(timespan(parttime(NA, 3, 1), "9999-06-01") < later), TRUE)
+  expect_identical(as.logical(timespan(parttime(NA, 3, 1), "9996-06-01") < later), TRUE)
+  # the end that the timespan of an unknown year is given stays open
+  expect_identical(as.logical(parttime(NA, 3, 1) < parttime(10001)), NA)
+})
+
+test_that("a timespan keeps its open end through combining, subsetting and recycling", {
+  spans <- as.timespan(c(parttime(NA, 3, 1), parttime(2019)))
+  open_end <- function(x) vctrs::field(x, "tmspn_open_end")
+  expect_identical(open_end(spans), c(TRUE, FALSE))
+  expect_identical(open_end(c(spans, spans[2:1])), c(TRUE, FALSE, FALSE, TRUE))
+  expect_identical(open_end(rep(spans[1], 3)), c(TRUE, TRUE, TRUE))
+  expect_identical(open_end(vctrs::vec_recycle(spans[1], 2)), c(TRUE, TRUE))
+  # an end given explicitly, or a missing value, is not open
+  expect_identical(open_end(timespan(parttime(NA, 3, 1), "9999")), FALSE)
+  expect_identical(open_end(as.timespan(parttime(NA))), FALSE)
+  expect_identical(open_end(as.timespan(vctrs::field(spans, "tmspn_arr"))), c(FALSE, FALSE))
+})
+
 test_that("an unknown offset leaves uncertain every field its shift can change", {
   fields <- function(cmp) unname(attr(cmp, "pttm_lgl")[1, c("year", "month", "day", "hour", "min")])
   on_new_year <- parttime(2019, 1, 1, tzhour = NA)

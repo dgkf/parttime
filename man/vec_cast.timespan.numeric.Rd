@@ -21,6 +21,6 @@ A \code{timespan} vector
 \description{
 The array is the internal representation that \code{\link[=timespan]{timespan()}} describes: one
 row for each timespan, the columns of a \code{partial_time} followed by
-\code{inclusive}, and the two slices \code{lb} and \code{ub}. Any other number is refused,
+\code{inclusive}, and the two slices \code{lb} and \code{ub}. No end of it is open (see \code{\link[=timespan]{timespan()}}). Any other number is refused,
 unless every value is missing, which gives missing timespans.
 }

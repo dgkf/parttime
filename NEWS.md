@@ -465,7 +465,11 @@
   open end of a timespan reaches before or after any time.  They stood for the
   years 0000 and 9999, so `parttime(month = 3) < parttime(-1, 1, 1)` was
   `FALSE`, and `as.timespan("-0044-03-15") < timespan(NA, "2015")` was `TRUE`
-  where `includes()` finds it inside; both are now `NA`.
+  where `includes()` finds it inside; both are now `NA`.  An end given
+  explicitly is a bound whatever its year, so `timespan(NA, "9999")` is
+  before year 10001; only the end that `as.timespan()` gives a value whose
+  year is unknown is open, which a timespan records in its new
+  `tmspn_open_end` field.
 * `==` and `!=` at a field resolution (`definitely(x == y, by = "year")`) treat
   as uncertain every field that an unknown UTC offset, anything from -12:00 to
   +14:00, can change.  Only the last known field was, so 1 January 2019 with

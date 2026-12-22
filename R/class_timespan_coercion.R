@@ -145,13 +145,16 @@ vec_cast.timespan.partial_time <- function(x, to, ...) {
   # on that time rather than before it.  The span is built unchecked:
   # `timespan()` compares its end with its start, and a comparison casts both
   # to timespans through here.
+  # A value whose year is unknown can be in any year, so the end written for
+  # it stands for no bound.
   new_timespan(
     x,
     minimally_increment(x),
     inclusive = cbind(
       rep_len(TRUE, length(x)),
       !is.na(vctrs::field(x, "pttm_mat")[, "sec"])
-    )
+    ),
+    open_end = is.na(vctrs::field(x, "pttm_mat")[, "year"]) & !is.na(x)
   )
 }
 
@@ -202,7 +205,7 @@ vec_cast.timespan.POSIXlt <- vec_cast.timespan.Date
 #'
 #' The array is the internal representation that [timespan()] describes: one
 #' row for each timespan, the columns of a `partial_time` followed by
-#' `inclusive`, and the two slices `lb` and `ub`. Any other number is refused,
+#' `inclusive`, and the two slices `lb` and `ub`. No end of it is open (see [timespan()]). Any other number is refused,
 #' unless every value is missing, which gives missing timespans.
 #'
 #' @inheritParams vctrs::vec_cast
@@ -214,10 +217,7 @@ vec_cast.timespan.numeric <- function(x, to, ...) {
     return(vec_cast.timespan.default(x, to, ...))
   }
 
-  vctrs::new_rcrd(
-    fields = list(tmspn_arr = x),
-    class = "timespan"
-  )
+  build_timespan(x)
 }
 
 

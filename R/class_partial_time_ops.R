@@ -111,21 +111,21 @@ truncated_signs <- function(a, b) {
 
 
 # Which ends of each timespan are unbounded: a bound with no date or time
-# field, or one whose year is unknown, which can be any year at all.
-# `as.timespan()` writes the end of a value with an unknown year in the last
-# four-digit year that has its date (9999, 10000 after a carry, or 9996 for 29
-# February), so with the year of the start unknown such an end is unbounded
-# too.
+# field, one whose year is unknown, which can be any year at all, or an end
+# marked open, which `as.timespan()` gives a value whose year is unknown.
 open_ends <- function(x) {
   arr <- vctrs::field(x, "tmspn_arr")
-  dt <- !dimnames(arr)[[2]] %in% c("tzhour", "inclusive")
-  empty <- function(bound) rowSums(!is.na(arr[, dt, bound, drop = FALSE])) == 0
-  lb_year <- arr[, "year", "lb"]
-  ub_year <- arr[, "year", "ub"]
   list(
-    below = empty("lb") | is.na(lb_year),
-    above = empty("ub") | is.na(ub_year) | (is.na(lb_year) & ub_year >= 9996)
+    below = bound_empty(arr, "lb") | is.na(arr[, "year", "lb"]),
+    above = bound_empty(arr, "ub") | is.na(arr[, "year", "ub"]) |
+      vctrs::field(x, "tmspn_open_end")
   )
+}
+
+# whether each bound of a timespan array has no date or time field
+bound_empty <- function(arr, bound) {
+  dt <- !dimnames(arr)[[2]] %in% c("tzhour", "inclusive")
+  rowSums(!is.na(arr[, dt, bound, drop = FALSE])) == 0
 }
 
 # The signs of `e1 - e2` at each resolution, as the least and the greatest
