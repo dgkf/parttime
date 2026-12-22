@@ -87,7 +87,7 @@ timespan <- function(start, end, inclusive = c(TRUE, FALSE)) {
 #' @param inclusive a logical matrix with a row for each timespan and two
 #'   columns, the start and then the end
 #' @param open_end whether each end stands for no bound at all, as the end of
-#'   a value whose year is unknown does (see [open_ends()])
+#'   a value whose year is unknown does (see `open_ends()`)
 #' @return A `timespan` vector
 #' @noRd
 new_timespan <- function(start, end, inclusive, open_end = FALSE) {
