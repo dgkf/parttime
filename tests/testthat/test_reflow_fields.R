@@ -380,18 +380,21 @@ test_that("to_gmt() keeps the known fields of a value with an unknown field abov
   )
   expect_identical(unname(tz(to_gmt(x))), rep(0, 5))
 
-  # behind UTC, across midnight and the end of the year
+  # behind UTC, across midnight and the end of the year; the second value has
+  # no minute for the 30 minutes of the offset to move, so it is left at its
+  # own offset
   tz(x) <- -330
   expect_identical(
     stored_fields(to_gmt(x)),
     rbind(
       c(2003, 12, NA, 18, 45, 17),
-      c(2003, 12, 15, 19, NA, 17),
+      c(2003, 12, 15, 13, NA, 17),
       c(NA, NA, NA, 12, 45, NA),
       c(NA, 1, 1, 4, 45, NA),
       c(2003, NA, 15, 7, 0, NA)
     )
   )
+  expect_identical(unname(tz(to_gmt(x))), c(0, -330, 0, 0, 0))
 })
 
 test_that("reflow_fields() flattens a difference of fields into days when asked", {

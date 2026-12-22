@@ -137,3 +137,41 @@ test_that("to_gmt() converts fractional-hour offsets exactly", {
   expect_identical(possibly(a < b), FALSE)
   expect_identical(possibly(a > b), FALSE)
 })
+
+test_that("to_gmt() leaves a value coarser than its offset at its own offset", {
+  x <- c(
+    as.parttime(c(
+      "2020-01-01T10+05:30", "2020-01-01T10-03:30", "2020-01-01T10+05:00",
+      "2020-01-01T10:20+05:30", "2020-01-01T10Z"
+    )),
+    parttime(2020, 1, 1, tzhour = c(5, -5, 0))
+  )
+  out <- vctrs::field(to_gmt(x), "pttm_mat")
+  expect_identical(
+    unname(out[, c("day", "hour", "min", "tzhour")]),
+    rbind(
+      c(1, 10, NA, 5.5),  # 04:30 to 05:30 UTC: no single hour
+      c(1, 10, NA, -3.5),
+      c(1, 5, NA, 0),     # whole hours move the hour alone
+      c(1, 4, 50, 0),
+      c(1, 10, NA, 0),
+      c(1, NA, NA, 5),    # a date at an offset has no single UTC date
+      c(1, NA, NA, -5),
+      c(1, NA, NA, 0)
+    )
+  )
+})
+
+test_that("values to_gmt() leaves unconverted still sort near their instant", {
+  x <- as.parttime(c(
+    "2020-01-01T05:45Z", "2020-01-01T10+05:30", "2020-01-01T04:00Z", "2020-01-01T06:00Z"
+  ))
+  # 10+05:30 lies between 04:30Z and 05:30Z; the key places it by the hours of
+  # its offset, at 05Z with the minute unknown, after 05:45Z
+  expect_identical(order(x), c(3L, 1L, 2L, 4L))
+  expect_identical(format(max(x), quote = FALSE), format(x[4], quote = FALSE))
+  expect_identical(format(min(x), quote = FALSE), format(x[3], quote = FALSE))
+  # `<` sees the uncertainty
+  expect_identical(as.logical(x[2] < x[1]), TRUE)
+  expect_identical(as.logical(x[2] < as.parttime("2020-01-01T05:00Z")), NA)
+})

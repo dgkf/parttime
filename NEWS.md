@@ -446,6 +446,13 @@
   object is a lubridate duration, period or interval, so its answer depended on
   which package was attached last.  Each call now warns with a warning of
   class `parttime_deprecated`.
+* `to_gmt()` leaves a value that stops before the fields its offset moves at
+  its own offset, as it leaves a value whose offset is unknown.
+  `"2020-01-01T10+05:30"` lies between 04:30 and 05:30 in UTC and has no single
+  UTC hour; it was given hour 05.  A date with an offset other than zero has no
+  single UTC date, and was given offset zero with its date unchanged.
+  `sort()`, `order()`, `min()`, `max()` and `range()` place such values as
+  before.
 
 # parttime 0.1.2
 

@@ -10,7 +10,7 @@
 #' The key is the date and time of each value as it reads in UTC, compared
 #' field by field from the year down.
 #'
-#' * A value recorded with a UTC offset is converted with [to_gmt()], so
+#' * A value recorded with a UTC offset is converted to UTC, so
 #'   `10:00+05:00`, which is 05:00 in UTC, comes before `08:00Z`.  `<` makes the
 #'   same conversion, so for values with every field known the order agrees
 #'   with `<`.  Only the key is converted: the values keep the offset they were
@@ -85,14 +85,16 @@ vec_proxy_compare.partial_time <- function(x, ...) {
 
 
 # The date and time fields of each element as they read in UTC, without the
-# offset.  A row whose offset is unknown or zero is returned as written:
-# `to_gmt()` has nothing to subtract for it.
+# offset.  A row whose offset is unknown or zero is returned as written.  A
+# row that lacks a field its offset moves is shifted as far as its known
+# fields go, which `to_gmt()` does not do: the key must place every value,
+# and this places it nearer its instant than its fields as written would.
 utc_fields <- function(x) {
   fields <- vctrs::field(x, "pttm_mat")
   offset <- fields[, "tzhour"]
   shift <- which(!is.na(offset) & offset != 0)
   if (length(shift)) {
-    fields[shift, ] <- to_gmt(fields[shift, , drop = FALSE])
+    fields[shift, ] <- shift_to_utc(fields[shift, , drop = FALSE])
   }
   fields[, colnames(fields) != "tzhour", drop = FALSE]
 }
