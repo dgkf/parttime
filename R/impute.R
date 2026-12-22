@@ -67,6 +67,14 @@
 #' gives an unknown year: 1 March of an unknown year, not before 10 February
 #' 2020, is 1 March 2020.
 #'
+#' An unknown year that no bound supplies is given a placeholder: 0000 by
+#' `impute_time_min()` and `impute_time_mid()`, and 9999 (9996 for 29
+#' February) by `impute_time_max()`.  These functions then raise one warning of
+#' class `parttime_impute_unknown_year` that counts the values; the option
+#' `parttime.as_error` makes it an error (see [parttime_options]).  A value
+#' that `up_to` leaves `NA`, and `impute_time()` with a `time` of its own, give
+#' no warning.
+#'
 #' @return a new `partial_time` with specified fields imputed by values provided
 #'   by the imputation `time`
 #'
@@ -238,11 +246,27 @@ impute_fitted <- function(x, time, tz, dots, res = NULL, fit, up_to = "year",
   tz <- as_offset_minutes(tz, "`tz`")
   if (mid) {
     result <- apply_mid(result, recorded, not_before, not_after, tz, res)
+    bounded <- attr(result, "bounded")
   } else {
     result <- apply_bound(result, recorded, not_before, "after", tz, res)
+    bounded <- attr(result, "bounded")
     result <- apply_bound(result, recorded, not_after, "before", tz, res)
+    bounded <- bounded | attr(result, "bounded")
   }
   attr(result, "bounded") <- NULL
+
+  placeholder <- is.na(recorded[, "year"]) & !is.na(result) & !bounded
+  if (any(placeholder)) {
+    signal_parttime(
+      paste0(
+        sum(placeholder), " value", if (sum(placeholder) > 1L) "s were" else " was",
+        " imputed with an unknown year, given the placeholder year ",
+        "0000 (minimum and middle) or 9999 (maximum).  Give `not_before` or ",
+        "`not_after` to supply the year, or `up_to` to leave such values NA."
+      ),
+      "parttime_impute_unknown_year"
+    )
+  }
   result
 }
 

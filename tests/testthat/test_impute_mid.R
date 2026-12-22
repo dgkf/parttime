@@ -19,8 +19,8 @@ test_that("mid is the time nearest the middle of the timespan", {
 
 test_that("mid of an unknown year is taken within the year 0000", {
   withr::local_options(parttime.assume_tz_offset = 0)
-  expect_identical(ymdhms(impute_time_mid(parttime(NA, 3))), rbind(c(0, 3, 16, 12, 0, 0)))
-  expect_identical(ymdhms(impute_time_mid(parttime(NA, 2, 29))), rbind(c(0, 2, 29, 12, 0, 0)))
+  expect_identical(ymdhms(with_placeholder_year(impute_time_mid(parttime(NA, 3)))), rbind(c(0, 3, 16, 12, 0, 0)))
+  expect_identical(ymdhms(with_placeholder_year(impute_time_mid(parttime(NA, 2, 29)))), rbind(c(0, 2, 29, 12, 0, 0)))
 })
 
 test_that("ties go to the earlier time", {

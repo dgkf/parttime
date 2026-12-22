@@ -4,9 +4,10 @@
 \alias{parttime_options}
 \alias{parttime.assume_tz_offset}
 \alias{parttime.print_verbose}
+\alias{parttime.as_error}
 \title{Options that parttime reads}
 \description{
-parttime reads two options.  Neither is set when the package loads: an
+parttime reads three options.  None is set when the package loads: an
 option that is unset takes the default given here.
 }
 \section{\code{parttime.assume_tz_offset}}{
@@ -53,12 +54,32 @@ version.
 that are unknown, shown as \verb{?}, where they are otherwise left out.
 }
 
+\section{\code{parttime.as_error}}{
+
+A character vector of the classes of parttime's warnings to raise as errors
+instead, with the same class, so that a script stops where data would
+otherwise pass with a warning.  The default, unset or \code{character(0)}, raises
+them all as warnings.  The classes are:
+\itemize{
+\item \code{parttime_impute_unknown_year}: an imputation gave an unknown year its
+placeholder, 0000 or 9999 (see \code{\link[=impute_time]{impute_time()}}).
+}
+
+Anything other than a character vector is an error of class
+\code{parttime_invalid_argument}.
+}
+
 \examples{
 as.parttime("2019-07-01T10:00") < as.parttime("2019-07-01T11:00+02:00")
 
 # a fixed offset, with the option restored afterwards
 old <- options(parttime.assume_tz_offset = "+0200")
 as.parttime("2019-07-01T10:00") < as.parttime("2019-07-01T11:00+02:00")
+options(old)
+
+# stop on an unknown year imputed to its placeholder
+old <- options(parttime.as_error = "parttime_impute_unknown_year")
+try(impute_date_min(parttime(NA, 3, 1)))
 options(old)
 
 }

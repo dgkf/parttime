@@ -91,3 +91,38 @@ test_that("the matrix method takes bounds too", {
   out <- impute_time_min(m, not_before = as.Date("2020-11-11"))
   expect_identical(unname(out[1, 1:6]), c(2020, 11, 11, 0, 0, 0))
 })
+
+test_that("an unknown year imputed with its placeholder warns once per call, with the count", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  x <- c(parttime(NA, 3, 1), parttime(NA, 4), parttime(2020, 5), parttime(NA, NA, NA, 10), as.parttime(NA))
+  expect_warning(impute_time_min(x), "^3 values were imputed with an unknown year", class = "parttime_impute_unknown_year")
+  expect_warning(impute_date_max(x[1]), "^1 value was imputed with an unknown year", class = "parttime_impute_unknown_year")
+  expect_warning(impute_time_mid(x[2]), class = "parttime_impute_unknown_year")
+  w <- testthat::capture_warnings(impute_time_min(x))
+  expect_length(w, 1L)
+  # a known year, a missing value, impute_time() and up_to give no warning
+  expect_no_warning(impute_time_min(x[c(3, 5)]))
+  expect_no_warning(impute_time(x, "2000-01-01T00:00:00"))
+  expect_no_warning(impute_date(x, year = 2000))
+  expect_no_warning(impute_time_min(x, up_to = "month"))
+  # a bound that supplies the year gives no warning, one that does not does
+  expect_no_warning(impute_time_min(x[1], not_before = as.Date("2020-02-10")))
+  expect_no_warning(impute_time_max(x[1], not_after = as.Date("2020-02-10")))
+  expect_no_warning(impute_time_mid(x[2], not_before = as.Date("2020-02-10")))
+  expect_warning(impute_time_min(x[1:2], not_before = as.Date(c("2020-02-10", NA))), "^1 value was", class = "parttime_impute_unknown_year")
+  expect_warning(impute_time_mid(x[2], not_after = as.Date("2020-02-10")), class = "parttime_impute_unknown_year")
+  # the placeholder is still given
+  expect_identical(
+    unname(vctrs::field(suppressWarnings(impute_time_min(x[1])), "pttm_mat")[1, 1:3]),
+    c(0, 3, 1)
+  )
+})
+
+test_that("parttime.as_error raises the unknown year as an error of the same class", {
+  withr::local_options(parttime.as_error = "parttime_impute_unknown_year")
+  expect_error(impute_date_min(parttime(NA, 3, 1)), "^1 value was imputed", class = "parttime_impute_unknown_year")
+  withr::local_options(parttime.as_error = c("something_else"))
+  expect_warning(impute_date_min(parttime(NA, 3, 1)), class = "parttime_impute_unknown_year")
+  withr::local_options(parttime.as_error = TRUE)
+  expect_error(impute_date_min(parttime(NA, 3, 1)), "`parttime.as_error` must be a character vector", class = "parttime_invalid_argument")
+})

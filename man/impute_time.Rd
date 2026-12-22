@@ -148,6 +148,14 @@ allows it: \code{"2020-11"} imputed with \code{impute_time_min()} and \code{not_
 December gives 1 November, as no time in November is after it.  A bound
 gives an unknown year: 1 March of an unknown year, not before 10 February
 2020, is 1 March 2020.
+
+An unknown year that no bound supplies is given a placeholder: 0000 by
+\code{impute_time_min()} and \code{impute_time_mid()}, and 9999 (9996 for 29
+February) by \code{impute_time_max()}.  These functions then raise one warning of
+class \code{parttime_impute_unknown_year} that counts the values; the option
+\code{parttime.as_error} makes it an error (see \link{parttime_options}).  A value
+that \code{up_to} leaves \code{NA}, and \code{impute_time()} with a \code{time} of its own, give
+no warning.
 }
 \examples{
 x <- as.parttime(c("2020-11", "2020-11-20"))

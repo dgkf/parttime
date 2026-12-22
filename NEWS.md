@@ -531,6 +531,12 @@
   and is now 15 February at 00:00:00; `"2019-04"` is now 16 April at
   00:00:00; a known date was imputed 12:30:30 and is now 12:00:00.  They
   take `not_before` and `not_after`, which move the middle into the bounds.
+* `impute_time_min()`, `impute_time_max()`, `impute_time_mid()` and their
+  `impute_date_*()` forms warn, with class `parttime_impute_unknown_year`,
+  when they give an unknown year its placeholder (0000 or 9999), once per
+  call with the number of values.  The new option `parttime.as_error`, a
+  character vector of condition classes, raises such warnings as errors of
+  the same class.
 
 # parttime 0.1.2
 

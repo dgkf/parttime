@@ -1,7 +1,7 @@
 #' Options that parttime reads
 #'
 #' @description
-#' parttime reads two options.  Neither is set when the package loads: an
+#' parttime reads three options.  None is set when the package loads: an
 #' option that is unset takes the default given here.
 #'
 #' @section `parttime.assume_tz_offset`:
@@ -43,6 +43,18 @@
 #' `TRUE` or `FALSE` (the default): whether a value is printed with the fields
 #' that are unknown, shown as `?`, where they are otherwise left out.
 #'
+#' @section `parttime.as_error`:
+#' A character vector of the classes of parttime's warnings to raise as errors
+#' instead, with the same class, so that a script stops where data would
+#' otherwise pass with a warning.  The default, unset or `character(0)`, raises
+#' them all as warnings.  The classes are:
+#'
+#' * `parttime_impute_unknown_year`: an imputation gave an unknown year its
+#'   placeholder, 0000 or 9999 (see [impute_time()]).
+#'
+#' Anything other than a character vector is an error of class
+#' `parttime_invalid_argument`.
+#'
 #' @examples
 #' as.parttime("2019-07-01T10:00") < as.parttime("2019-07-01T11:00+02:00")
 #'
@@ -51,9 +63,32 @@
 #' as.parttime("2019-07-01T10:00") < as.parttime("2019-07-01T11:00+02:00")
 #' options(old)
 #'
+#' # stop on an unknown year imputed to its placeholder
+#' old <- options(parttime.as_error = "parttime_impute_unknown_year")
+#' try(impute_date_min(parttime(NA, 3, 1)))
+#' options(old)
+#'
 #' @name parttime_options
-#' @aliases parttime.assume_tz_offset parttime.print_verbose
+#' @aliases parttime.assume_tz_offset parttime.print_verbose parttime.as_error
 NULL
+
+
+
+# Raise a warning of class `class`, or an error of that class where the option
+# parttime.as_error names it
+signal_parttime <- function(message, class) {
+  as_error <- getOption("parttime.as_error", character(0))
+  if (!is.character(as_error)) {
+    stop(errorCondition(
+      "The option `parttime.as_error` must be a character vector of condition classes.",
+      class = c("parttime_invalid_argument", "parttime_error")
+    ))
+  }
+  if (class %in% as_error) {
+    stop(errorCondition(message, class = c(class, "parttime_error"), call = NULL))
+  }
+  warning(warningCondition(message, class = c(class, "parttime_warning"), call = NULL))
+}
 
 
 

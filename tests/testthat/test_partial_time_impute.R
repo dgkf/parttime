@@ -388,20 +388,20 @@ test_that("min, max and mid imputation keep a recorded day", {
   ymd <- function(x) unname(vctrs::field(x, "pttm_mat")[, c("year", "month", "day")])
   leap <- parttime(NA, 2, 29)
   # the latest 29 February a four-digit year has
-  expect_identical(ymd(impute_date_max(leap)), c(9996, 2, 29))
+  expect_identical(ymd(with_placeholder_year(impute_date_max(leap))), c(9996, 2, 29))
   expect_identical(
-    unname(vctrs::field(impute_time_max(leap), "pttm_mat")[1, 1:6]),
+    unname(vctrs::field(with_placeholder_year(impute_time_max(leap)), "pttm_mat")[1, 1:6]),
     c(9996, 2, 29, 23, 59, 59)
   )
-  expect_identical(ymd(impute_date_min(leap)), c(0, 2, 29))
-  expect_identical(ymd(impute_date_mid(leap)), c(0, 2, 29))
+  expect_identical(ymd(with_placeholder_year(impute_date_min(leap))), c(0, 2, 29))
+  expect_identical(ymd(with_placeholder_year(impute_date_mid(leap))), c(0, 2, 29))
 
   # the 31st of an unknown month: mid moves from June to July, the month the
   # middle of a year (2 July) falls in
   day31 <- parttime(c(2020, 2021, NA), NA, 31)
-  expect_identical(ymd(impute_date_mid(day31)), rbind(c(2020, 7, 31), c(2021, 7, 31), c(0, 7, 31)))
-  expect_identical(ymd(impute_date_min(day31)), rbind(c(2020, 1, 31), c(2021, 1, 31), c(0, 1, 31)))
-  expect_identical(ymd(impute_date_max(day31)), rbind(c(2020, 12, 31), c(2021, 12, 31), c(9999, 12, 31)))
+  expect_identical(ymd(with_placeholder_year(impute_date_mid(day31))), rbind(c(2020, 7, 31), c(2021, 7, 31), c(0, 7, 31)))
+  expect_identical(ymd(with_placeholder_year(impute_date_min(day31))), rbind(c(2020, 1, 31), c(2021, 1, 31), c(0, 1, 31)))
+  expect_identical(ymd(with_placeholder_year(impute_date_max(day31))), rbind(c(2020, 12, 31), c(2021, 12, 31), c(9999, 12, 31)))
   # the 30ths of 2020 run from 30 January to 30 December, whose middle is
   # 16 July, nearer 30 July than 30 June
   expect_identical(ymd(impute_date_mid(parttime(2020, NA, 30))), c(2020, 7, 30))
@@ -437,16 +437,16 @@ test_that("the way a recorded day is kept cannot be chosen through `...`", {
   leap <- parttime(NA, 2, 29)
   ymd <- function(x) unname(vctrs::field(x, "pttm_mat")[, c("year", "month", "day")])
   # a `.fit_day` given in `...` is not a field to impute and changes nothing
-  expect_identical(ymd(impute_time_max(leap, .fit_day = "later")), c(9996, 2, 29))
-  expect_identical(ymd(impute_time_max(leap, .fit_day = "bogus")), c(9996, 2, 29))
-  expect_identical(ymd(impute_time_max(leap, .fit_day = c("a", "b"))), c(9996, 2, 29))
+  expect_identical(ymd(with_placeholder_year(impute_time_max(leap, .fit_day = "later"))), c(9996, 2, 29))
+  expect_identical(ymd(with_placeholder_year(impute_time_max(leap, .fit_day = "bogus"))), c(9996, 2, 29))
+  expect_identical(ymd(with_placeholder_year(impute_time_max(leap, .fit_day = c("a", "b")))), c(9996, 2, 29))
   expect_error(
     impute_time(leap, "2019-01-01", .fit_day = "later"),
     class = "parttime_impute_day_conflict"
   )
   # the matrix method keeps the day as the partial_time method does
   m <- vctrs::field(leap, "pttm_mat")
-  expect_identical(unname(impute_time_max(m)[1, c("year", "month", "day")]), c(9996, 2, 29))
+  expect_identical(unname(with_placeholder_year(impute_time_max(m))[1, c("year", "month", "day")]), c(9996, 2, 29))
   expect_error(impute_time(m, "2019-01-01"), class = "parttime_impute_day_conflict")
 })
 
