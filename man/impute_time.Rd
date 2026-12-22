@@ -18,15 +18,15 @@ impute_time(x, time, tz, ...)
 
 impute_date(x, time, ..., res = "day")
 
-impute_time_min(x, tz = "+1400", ...)
+impute_time_min(x, tz = "+1400", ..., res = NULL)
 
 impute_date_min(x, ..., res = "day")
 
-impute_time_max(x, tz = "-1200", ...)
+impute_time_max(x, tz = "-1200", ..., res = NULL)
 
 impute_date_max(x, ..., res = "day")
 
-impute_time_mid(x, tz = "GMT", ...)
+impute_time_mid(x, tz = "GMT", ..., res = NULL)
 
 impute_date_mid(x, ..., res = "day")
 
@@ -57,7 +57,10 @@ time of day, keeps an unknown offset unknown.  A recorded offset is
 always kept.}
 
 \item{...}{additional individual named fields to impute. Can be one of
-"year", "month", "day", "hour", "min", "sec", "tzhour"}
+"year", "month", "day", "hour", "min", "sec", "tzhour".  The
+\code{impute_time_min()}, \code{impute_time_max()} and \code{impute_time_mid()} families
+impute from their own time, so a \code{time} given to them is an error of class
+\code{parttime_invalid_argument}.}
 
 \item{res}{the last field to impute: one of \code{"year"}, \code{"month"}, \code{"day"},
 \code{"hour"}, \code{"min"}, \code{"sec"} and \code{"tzhour"}, or \code{NULL} to impute every

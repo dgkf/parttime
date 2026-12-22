@@ -466,3 +466,25 @@ test_that("a refused imputation names the month it would give", {
     class = "parttime_impute_day_conflict"
   )
 })
+
+test_that("the min, max and mid imputations refuse a time or a fit given in `...`", {
+  x <- parttime(2019)
+  wrappers <- list(
+    impute_time_min, impute_time_max, impute_time_mid,
+    impute_date_min, impute_date_max, impute_date_mid
+  )
+  for (f in wrappers) {
+    expect_error(f(x, time = "2019-05-05"), "^`time` cannot be given", class = "parttime_invalid_argument")
+    expect_error(f(x, fit = "earlier"), "^`fit` cannot be given", class = "parttime_invalid_argument")
+    expect_error(f(vctrs::field(x, "pttm_mat"), fit = "later"), class = "parttime_invalid_argument")
+  }
+  # `tz` and `res` are still their own arguments
+  expect_identical(
+    unname(vctrs::field(impute_time_min(x, tz = "+0100", res = "month"), "pttm_mat")[1, 1:6]),
+    c(2019, 1, NA, NA, NA, NA)
+  )
+  expect_identical(
+    unname(vctrs::field(impute_date_max(x, tz = "Z"), "pttm_mat")[1, 1:3]),
+    c(2019, 12, 31)
+  )
+})

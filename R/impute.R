@@ -17,7 +17,10 @@
 #'   time of day, keeps an unknown offset unknown.  A recorded offset is
 #'   always kept.
 #' @param ... additional individual named fields to impute. Can be one of
-#'   "year", "month", "day", "hour", "min", "sec", "tzhour"
+#'   "year", "month", "day", "hour", "min", "sec", "tzhour".  The
+#'   `impute_time_min()`, `impute_time_max()` and `impute_time_mid()` families
+#'   impute from their own time, so a `time` given to them is an error of class
+#'   `parttime_invalid_argument`.
 #'
 #' @details
 #' `impute_time_min()` and `impute_time_max()` give the earliest and the latest
@@ -58,8 +61,8 @@ impute_date <- function(x, time, ..., res = "day") {
 
 #' @rdname impute_time
 #' @export
-impute_time_min <- function(x, tz = "+1400", ...) {
-  impute_fitted(x, time_min(), tz, ..., fit = "later")
+impute_time_min <- function(x, tz = "+1400", ..., res = NULL) {
+  impute_fitted(x, time_min(), tz, list(...), res, fit = "later")
 }
 
 
@@ -74,8 +77,8 @@ impute_date_min <- function(x, ..., res = "day") {
 
 #' @rdname impute_time
 #' @export
-impute_time_max <- function(x, tz = "-1200", ...) {
-  impute_fitted(x, time_max(), tz, ..., fit = "earlier")
+impute_time_max <- function(x, tz = "-1200", ..., res = NULL) {
+  impute_fitted(x, time_max(), tz, list(...), res, fit = "earlier")
 }
 
 
@@ -90,8 +93,8 @@ impute_date_max <- function(x, ..., res = "day") {
 
 #' @rdname impute_time
 #' @export
-impute_time_mid <- function(x, tz = "GMT", ...) {
-  impute_fitted(x, time_mid(), tz, ..., fit = "nearest")
+impute_time_mid <- function(x, tz = "GMT", ..., res = NULL) {
+  impute_fitted(x, time_mid(), tz, list(...), res, fit = "nearest")
 }
 
 
@@ -138,11 +141,23 @@ impute_time.partial_time <- function(x, time, tz = "GMT", ..., res = NULL) {
 # cast to a `partial_time`, with the recorded day kept as `fit` says (see
 # fit_recorded_day()).  The `impute_time_*()` functions call it, so `fit`
 # never passes through the `...` of a method.
-impute_fitted <- function(x, time, tz, ..., res = NULL, fit) {
-  if (is.matrix(x)) {
-    return(impute_matrix(x, time, tz, list(...), res, fit))
+impute_fitted <- function(x, time, tz, dots, res = NULL, fit) {
+  reserved <- intersect(names(dots), c("time", "fit"))
+  if (length(reserved)) {
+    stop(errorCondition(
+      paste0(
+        "`", reserved[[1L]], "` cannot be given to `impute_time_min()`, ",
+        "`impute_time_max()`, `impute_time_mid()` or the `impute_date_*()` ",
+        "functions, which impute from their own time; use `impute_time()` ",
+        "to impute from another."
+      ),
+      class = c("parttime_invalid_argument", "parttime_error")
+    ))
   }
-  impute_parttime(as.parttime(x), time, tz, list(...), res, fit)
+  if (is.matrix(x)) {
+    return(impute_matrix(x, time, tz, dots, res, fit))
+  }
+  impute_parttime(as.parttime(x), time, tz, dots, res, fit)
 }
 
 # `dots` holds the fields given to impute; a missing `time` imputes those alone
