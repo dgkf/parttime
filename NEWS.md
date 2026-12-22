@@ -1,27 +1,29 @@
-# parttime 0.1.2.9001
+# parttime (development version)
 
-The `dev` branch of `billdenney/parttime`: `dgkf/parttime` main at 0.1.2 with
-the pull requests open there merged in, so that packages can depend on the
-fixes before they are released.  Each line is one pull request to
-`dgkf/parttime`.
+* The package license changed from MIT to GPL (>= 3). (@dgkf, @billdenney)
 
-* Bring the tooling up to date (pull request 59).
-* Print an unknown datetime component as `?` rather than as zero (pull request 60).
-* Do not count an assumed UTC offset as a recorded value (pull request 61).
-* Subtract the UTC offset when converting to GMT (pull request 62).
-* Cast Date and POSIXt to a partial time (pull request 65).
-* Remove unreachable internal code (pull request 66).
-* Convert a negative UTC offset to a date-time (pull request 67).
-* Write a UTC offset with one sign and its own hour and minute (pull request 68).
-* Do not parse a value that names no real date-time (pull request 69).
-* Count a day before the first from the month before (pull request 70).
-* Compare partial times as the times they can denote (pull request 71).
-* Answer NA when a comparison has a missing value (pull request 72).
-* Keep a recorded UTC offset when imputation leaves a value partial (pull request 73).
-* Impute the latest time as a whole second (pull request 74).
+* Bill Denney is now the maintainer, and the package moved to
+  <https://github.com/humanpred/parttime>. (@billdenney)
 
-Changes on `dev` that are not yet a pull request to `dgkf/parttime`:
+* A tibble with a partial time or timespan column prints again with current
+  versions of pillar, where it stopped with an error about the defunct
+  `subclass` argument of `pillar::new_pillar_shaft()`. pillar 1.4.0 or later is
+  now required. (@billdenney)
 
+* Bring the tooling up to date (#59).
+* Print an unknown datetime component as `?` rather than as zero (#60).
+* Do not count an assumed UTC offset as a recorded value (#61).
+* Subtract the UTC offset when converting to GMT (#62).
+* Cast Date and POSIXt to a partial time (#65).
+* Remove unreachable internal code (#66).
+* Convert a negative UTC offset to a date-time (#67).
+* Write a UTC offset with one sign and its own hour and minute (#68).
+* Do not parse a value that names no real date-time (#69).
+* Count a day before the first from the month before (#70).
+* Compare partial times as the times they can denote (#71).
+* Answer NA when a comparison has a missing value (#72).
+* Keep a recorded UTC offset when imputation leaves a value partial (#73).
+* Impute the latest time as a whole second (#74).
 * A value recorded without a UTC offset is assumed to be in UTC without the
   package setting an option or printing a message when it loads, so a script
   gives the same result in any time zone.  The option
