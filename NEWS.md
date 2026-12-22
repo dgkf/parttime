@@ -446,6 +446,8 @@
   object is a lubridate duration, period or interval, so its answer depended on
   which package was attached last.  Each call now warns with a warning of
   class `parttime_deprecated`.
+* `to_gmt()` of a vector in which a value of unknown year carries into
+  another day no longer stops with "row names contain missing values".
 * `to_gmt()` leaves a value that stops before the fields its offset moves at
   its own offset, as it leaves a value whose offset is unknown.
   `"2020-01-01T10+05:30"` lies between 04:30 and 05:30 in UTC and has no single

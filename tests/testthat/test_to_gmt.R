@@ -175,3 +175,12 @@ test_that("values to_gmt() leaves unconverted still sort near their instant", {
   expect_identical(as.logical(x[2] < x[1]), TRUE)
   expect_identical(as.logical(x[2] < as.parttime("2020-01-01T05:00Z")), NA)
 })
+
+test_that("to_gmt() carries the day of an unknown year beside other values", {
+  x <- c(parttime(2019, 1, 1, 0, tzhour = 1), parttime(NA, 1, 1, 0, 0, tzhour = 14))
+  out <- vctrs::field(to_gmt(x), "pttm_mat")
+  expect_identical(unname(out[1, ]), c(2018, 12, 31, 23, NA, NA, 0))
+  # 1 January 00:00+14:00 is 31 December 10:00 in UTC, in any year
+  expect_identical(unname(out[2, ]), c(NA, 12, 31, 10, 0, NA, 0))
+  expect_identical(out, vctrs::field(c(to_gmt(x[1]), to_gmt(x[2])), "pttm_mat"))
+})

@@ -174,7 +174,9 @@ reflow_date <- function(fmat) {
 # day that every year agrees on, and NA for one that depends on the year.  The
 # leap years repeat every 400 years, so one such cycle holds every case.
 carry_day_any_year <- function(month, day) {
-  given <- data.frame(month = month, day = day)
+  # unnamed: the row names of a field matrix, and so these names, are NA for
+  # an unnamed value, which a data frame refuses
+  given <- data.frame(month = unname(month), day = unname(day))
   cases <- vctrs::vec_unique(given)
   cycle <- 2000:2399
 
