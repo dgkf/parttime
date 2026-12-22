@@ -120,8 +120,8 @@ gt_lt_gte_lte_timespans <- function(generic, e1, e2) {
 #' Down to a given field, two values are equal while every field so far is
 #' known to both and the same, and unequal once a field known to both differs,
 #' whatever is unknown before it: the 13th of April of an unknown year is not
-#' the 14th of April 2015.  An unknown offset leaves a value's last known field
-#' uncertain.
+#' the 14th of April 2015.  An unknown offset leaves uncertain every known
+#' field that a shift of -12 to +14 hours can change.
 #'
 #' The final column compares the values as the times they can denote.  They are
 #' equal when each denotes one time and the two coincide.  They are unequal when
@@ -140,7 +140,7 @@ eq_parttime_matrix <- function(e1, e2) {
   e2_mat <- vctrs::field(e2, "pttm_mat")
   tz <- colnames(e1_mat) == "tzhour"
 
-  x <- uncertain_last_field(e1_mat) == uncertain_last_field(e2_mat)
+  x <- uncertain_offset_fields(e1) == uncertain_offset_fields(e2)
   differ <- !is.na(x) & !x
   equal <- !is.na(x) & x
   for (i in which(!tz)[-1]) {
@@ -166,13 +166,36 @@ eq_parttime_matrix <- function(e1, e2) {
 
 
 
-# an unknown offset leaves the last known field of a row uncertain
-uncertain_last_field <- function(x_mat) {
-  dt <- colnames(x_mat) != "tzhour"
-  last <- apply(x_mat[, dt, drop = FALSE], 1, Position, f = Negate(is.na), right = TRUE)
-  uncertain <- which(is.na(x_mat[, "tzhour"]) & !is.na(last))
-  x_mat[cbind(uncertain, last[uncertain])] <- NA
-  x_mat
+# The field matrix of `x` with every known field that an unknown offset leaves
+# uncertain set to NA.  The offset can be anything from -12:00 to +14:00, so a
+# value with no offset lies anywhere from its earliest time 14 hours back to
+# its latest 12 hours on.  A known field is uncertain where those two times
+# differ in it, or in a known field above it: "2019-06-15" can be the 14th to
+# the 16th in UTC but is in June, and "2019-01-01" can be in 2018 or 2019.
+uncertain_offset_fields <- function(x) {
+  m <- vctrs::field(x, "pttm_mat")
+  dt <- colnames(m) != "tzhour"
+  rows <- which(is.na(m[, "tzhour"]) & rowSums(!is.na(m[, dt, drop = FALSE])) > 0)
+  if (!length(rows)) return(m)
+
+  arr <- vctrs::field(complete_timespan(as.timespan(x[rows])), "tmspn_arr")
+  earliest <- to_gmt(extract(arr, , datetime_parts, "lb", drop = 3))
+  latest <- extract(arr, , datetime_parts, "ub", drop = 3)
+  # an exclusive end is the first time after the value; step back off it
+  exclusive <- arr[, "inclusive", "ub"] == 0
+  latest[exclusive, "sec"] <- latest[exclusive, "sec"] - 1e-6
+  latest <- to_gmt(latest)
+
+  fields <- colnames(m)[dt]
+  known <- !is.na(m[rows, fields, drop = FALSE])
+  differ <- known & earliest[, fields, drop = FALSE] != latest[, fields, drop = FALSE]
+  # a field below an uncertain one is uncertain too
+  uncertain <- t(apply(differ, 1, cumsum)) > 0
+  if (length(fields) == 1L) uncertain <- t(uncertain)
+  sub <- m[rows, fields, drop = FALSE]
+  sub[uncertain] <- NA
+  m[rows, fields] <- sub
+  m
 }
 
 

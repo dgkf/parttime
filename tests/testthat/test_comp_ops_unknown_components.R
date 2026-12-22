@@ -475,3 +475,23 @@ test_that("an unknown year and an open end are unbounded in a comparison", {
     TRUE
   )
 })
+
+test_that("an unknown offset leaves uncertain every field its shift can change", {
+  fields <- function(cmp) unname(attr(cmp, "pttm_lgl")[1, c("year", "month", "day", "hour", "min")])
+  on_new_year <- parttime(2019, 1, 1, tzhour = NA)
+  in_2019 <- parttime(2019, tzhour = NA)
+  mid_june <- parttime(2019, 6, 15, tzhour = NA)
+  # -12 to +14 hours can take 1 January into 2018 and 2019 into 2018 or 2020
+  expect_identical(definitely(on_new_year == on_new_year, by = "year"), FALSE)
+  expect_identical(definitely(in_2019 == in_2019, by = "year"), FALSE)
+  expect_identical(fields(on_new_year == on_new_year), rep(NA, 5))
+  # 15 June is the 14th to the 16th in UTC, but in June of 2019 either way
+  expect_identical(fields(mid_june == mid_june), c(TRUE, TRUE, NA, NA, NA))
+  expect_identical(definitely(mid_june == mid_june, by = "month"), TRUE)
+  # a time of day can move the day as well
+  at_ten <- parttime(2019, 6, 15, 10, 30, tzhour = NA)
+  expect_identical(fields(at_ten == at_ten), c(TRUE, TRUE, NA, NA, NA))
+  # a known offset leaves every field as it is
+  known <- parttime(2019, 1, 1, tzhour = 0)
+  expect_identical(fields(known == known), c(TRUE, TRUE, TRUE, NA, NA))
+})

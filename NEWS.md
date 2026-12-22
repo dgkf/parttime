@@ -466,6 +466,11 @@
   years 0000 and 9999, so `parttime(month = 3) < parttime(-1, 1, 1)` was
   `FALSE`, and `as.timespan("-0044-03-15") < timespan(NA, "2015")` was `TRUE`
   where `includes()` finds it inside; both are now `NA`.
+* `==` and `!=` at a field resolution (`definitely(x == y, by = "year")`) treat
+  as uncertain every field that an unknown UTC offset, anything from -12:00 to
+  +14:00, can change.  Only the last known field was, so 1 January 2019 with
+  an unknown offset was definitely in the same year as itself while 2019 was
+  not; both are now uncertain, and 15 June 2019 is still definitely in June.
 
 # parttime 0.1.2
 
