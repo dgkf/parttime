@@ -54,6 +54,12 @@ test_that("a value with no offset is not given one while its time is unknown", {
 
   expect_equal(pttm_fields(impute_date_min(x), "day", "tzhour"), c(1, NA))
   expect_equal(pttm_fields(impute_date_max(x), "day", "tzhour"), c(30, NA))
+
+  # the rule is completeness to the second, not the date: a known hour and
+  # minute with the second left unknown still get no offset
+  y <- as.parttime("2015-04-03T10:20")
+  expect_equal(pttm_fields(impute_time(y, "2000-01-01T00:00:00", tz = 60, res = "min"), "sec", "tzhour"), c(NA_real_, NA_real_))
+  expect_equal(pttm_fields(impute_time(y, "2000-01-01T00:00:00", tz = 60), "sec", "tzhour"), c(0, 1))
 })
 
 test_that("keeping the offset does not change what else imputation returns", {
