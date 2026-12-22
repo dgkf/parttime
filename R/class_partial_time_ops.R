@@ -90,13 +90,16 @@ latest_in_span <- function(x) {
   ub <- extract(arr, , datetime_parts, "ub", drop = 3)
   exclusive <- arr[, "inclusive", "ub"] == 0
   ub[exclusive, "sec"] <- ub[exclusive, "sec"] - 1e-6
-  last <- to_gmt(ub)
-  first <- to_gmt(extract(arr, , datetime_parts, "lb", drop = 3))
+  later_of(to_gmt(ub), to_gmt(extract(arr, , datetime_parts, "lb", drop = 3)))
+}
+
+# Row by row, the later of two complete field matrices in UTC
+later_of <- function(a, b) {
   fields <- setdiff(datetime_parts, "tzhour")
-  before <- truncated_signs(last[, fields, drop = FALSE], first[, fields, drop = FALSE])
-  before <- which(before[, length(fields)] < 0)
-  last[before, ] <- first[before, ]
-  last
+  sign <- truncated_signs(a[, fields, drop = FALSE], b[, fields, drop = FALSE])
+  before <- which(sign[, length(fields)] < 0)
+  a[before, ] <- b[before, ]
+  a
 }
 
 # The sign of `a - b`, row by row, with both truncated to each column in turn:
@@ -202,16 +205,18 @@ span_bounds <- function(x) {
   arr <- vctrs::field(x, "tmspn_arr")
   tz_na <- cbind(lb = is.na(arr[, "tzhour", "lb"]), ub = is.na(arr[, "tzhour", "ub"]))
 
-  # completed at the earliest start and the latest end an unknown offset
-  # allows, and then with the offsets of those bounds swapped
-  wide <- complete_timespan(x)
-  narrow <- wide
-  vctrs::field(narrow, "tmspn_arr")[tz_na[, "lb"], "tzhour", "lb"] <- -12
-  vctrs::field(narrow, "tmspn_arr")[tz_na[, "ub"], "tzhour", "ub"] <- 14
-  inclusive <- vctrs::field(wide, "tmspn_arr")[, "inclusive", , drop = FALSE] == 1
+  # completed with every unknown offset at its earliest (+14:00) and at its
+  # latest (-12:00).  The last time of a timespan, max(end - 1us, start), is
+  # earliest when both bounds are and latest when both are.
+  early <- complete_timespan(x)
+  vctrs::field(early, "tmspn_arr")[tz_na[, "ub"], "tzhour", "ub"] <- 14
+  late <- early
+  vctrs::field(late, "tmspn_arr")[tz_na[, "lb"], "tzhour", "lb"] <- -12
+  vctrs::field(late, "tmspn_arr")[tz_na[, "ub"], "tzhour", "ub"] <- -12
+  inclusive <- vctrs::field(early, "tmspn_arr")[, "inclusive", , drop = FALSE] == 1
 
-  lb_lo <- bound_utc(wide, "lb", fields)
-  lb_hi <- bound_utc(narrow, "lb", fields)
+  lb_lo <- bound_utc(early, "lb", fields)
+  lb_hi <- bound_utc(late, "lb", fields)
   list(
     fields = fields,
     lb = c(
@@ -223,11 +228,13 @@ span_bounds <- function(x) {
     ),
     ub = c(
       bound_kind(x, "ub"),
+      # an end before the start, of an empty timespan, is read at the start,
+      # as latest_in_span() reads it
       list(
-        lo = bound_utc(narrow, "ub", fields),
-        hi = bound_utc(wide, "ub", fields),
-        coarse_lo = latest_in_span(narrow)[, fields, drop = FALSE],
-        coarse_hi = latest_in_span(wide)[, fields, drop = FALSE],
+        lo = later_of(bound_utc(early, "ub"), bound_utc(early, "lb"))[, fields, drop = FALSE],
+        hi = later_of(bound_utc(late, "ub"), bound_utc(late, "lb"))[, fields, drop = FALSE],
+        coarse_lo = latest_in_span(early)[, fields, drop = FALSE],
+        coarse_hi = latest_in_span(late)[, fields, drop = FALSE],
         inclusive = inclusive[, 1L, 2L]
       )
     )
@@ -235,7 +242,7 @@ span_bounds <- function(x) {
 }
 
 # The bound `bound` of each completed timespan in `span`, in UTC
-bound_utc <- function(span, bound, fields) {
+bound_utc <- function(span, bound, fields = datetime_parts) {
   arr <- vctrs::field(span, "tmspn_arr")
   to_gmt(extract(arr, , datetime_parts, bound, drop = 3))[, fields, drop = FALSE]
 }

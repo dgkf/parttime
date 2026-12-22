@@ -192,3 +192,76 @@ test_that("rank() of timespans is the ordering error", {
     expect_error(rank(x, ties.method = ties), "cannot order timespans", class = "parttime_timespan_unsupported")
   }
 })
+
+# Random timespans with partial fields, unknown or odd offsets, open ends and
+# either inclusivity, built unchecked so that empty spans occur too
+random_parttime <- function(n) {
+  pick <- function(values) sample(values, n, replace = TRUE)
+  x <- parttime(
+    year = pick(c(NA, 2018, 2019, 2019)),
+    month = pick(c(NA, 1, 1, 2, 12)),
+    day = pick(c(NA, 1, 1, 28)),
+    hour = pick(c(NA, 0, 0, 23)),
+    min = pick(c(NA, 0, 30)),
+    sec = pick(c(NA, 0, 1)),
+    tzhour = pick(c(NA, NA, 0, 14, -12, 5.5))
+  )
+  x[sample(n, n %/% 10)] <- NA
+  x
+}
+
+random_timespan <- function(n) {
+  new_timespan(
+    random_parttime(n), random_parttime(n),
+    cbind(sample(c(TRUE, FALSE), n, TRUE), sample(c(TRUE, FALSE), n, TRUE))
+  )
+}
+
+# no FALSE at a field with TRUE or NA at a finer one
+monotone <- function(cmp) {
+  m <- attr(cmp, "pttm_lgl")[, c("year", "month", "day", "hour", "min", "sec"), drop = FALSE]
+  false_before <- t(apply(!is.na(m) & !m, 1, cumsum)) > 0
+  !apply(false_before & (is.na(m) | m), 1, any)
+}
+
+test_that("timespan equality is reflexive and monotone across fields", {
+  withr::local_seed(20261222)
+  withr::local_options(parttime.assume_tz_offset = NA)
+  x <- random_timespan(3000)
+  y <- random_timespan(3000)
+  self <- by_field(x == x)
+  expect_identical(sum(!is.na(self) & !self), 0L)
+  expect_identical(sum(!monotone(x == y)), 0L)
+  expect_identical(sum(!monotone(x == x)), 0L)
+  # `!=` is the negation of `==`, and `==` is symmetric
+  expect_identical(attr(x != y, "pttm_lgl")[, -1], !attr(x == y, "pttm_lgl")[, -1])
+  expect_identical(unname(attr(x == y, "pttm_lgl")), unname(attr(y == x, "pttm_lgl")))
+})
+
+test_that("an unknown offset at one bound does not make a timespan unequal to itself", {
+  withr::local_options(parttime.assume_tz_offset = NA)
+  x <- timespan(parttime(2018), parttime(2018, 1, tzhour = -12))
+  # each start can be anywhere from 10:00 on 31 December 2017 to 12:00 on
+  # 1 January 2018 in UTC, so the two can be in different years
+  expect_identical(by_field(x == x), matrix(NA, 1, 6))
+  # a second written at an unknown offset can be the same second at +12:00
+  x <- timespan(parttime(2019, 1, 1, 0, 0, 0), parttime(2019, 1, 1, 0, 0, 1))
+  y <- timespan(
+    parttime(2018, 12, 31, 12, 0, 0, tzhour = 0),
+    parttime(2018, 12, 31, 12, 0, 1, tzhour = 0)
+  )
+  expect_identical(by_field(x == y), matrix(NA, 1, 6))
+})
+
+test_that("an end before the start is read at the start at every field", {
+  withr::local_options(parttime.assume_tz_offset = NA)
+  # whatever its offset and month, the end of `b` is before its start, so `b`
+  # is empty and ends where it starts, on 31 January
+  a <- timespan(parttime(NA, 1, 1, 23, 0, 0), parttime(2019))
+  b <- new_timespan(
+    parttime(2019, 1, 31, 0, tzhour = 0),
+    parttime(2019, NA, 1, 23, 0),
+    cbind(TRUE, FALSE)
+  )
+  expect_identical(by_field(a == b), matrix(c(NA, NA, FALSE, FALSE, FALSE, FALSE), 1))
+})
