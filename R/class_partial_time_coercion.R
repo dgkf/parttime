@@ -558,6 +558,12 @@ as.matrix.partial_time <- function(x, ...) {
 #' written: `"2019-03-04T23:30-05:00"` is 04:30 UTC on 5 March, and converts to
 #' `2019-03-05`.
 #'
+#' The second is rounded to the millisecond, so a fraction below a millisecond
+#' is lost and 59.9996 seconds becomes the next minute:
+#' `"2024-03-10T23:59:59.9996Z"` converts to midnight and to the date
+#' `2024-03-11`.  [format()][format.partial_time] truncates the second to the
+#' millisecond instead, so it shows `23:59:59.999`.
+#'
 #' @param x A `partial_time` vector.
 #' @param tz The time zone whose clock the result is shown on.  It does not
 #'   change the instant.  `as.POSIXct()`, `as.POSIXlt()` and `as.double()` take

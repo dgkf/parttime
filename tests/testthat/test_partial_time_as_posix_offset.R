@@ -189,3 +189,10 @@ test_that("a year outside 0 to 9999 converts to its instant", {
     ))
   )
 })
+
+test_that("the documented rounding of a second carries into the next day", {
+  # pinned with ?partial_time_conversion, which describes this case
+  x <- as.parttime("2024-03-10T23:59:59.9996Z")
+  expect_identical(as.Date(x), as.Date("2024-03-11"))
+  expect_identical(crayon::strip_style(format(x, quote = FALSE)), "2024-03-10 23:59:59.999")
+})
