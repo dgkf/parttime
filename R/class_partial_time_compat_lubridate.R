@@ -53,11 +53,40 @@ field_value <- function(value, field, size) {
   vctrs::vec_recycle(value, size, x_arg = "value")
 }
 
-gen_get_field_fn <- function(field) {
+# The getter of `field`, as the accessor `name`.  The generics take `...` for
+# lubridate's arguments, such as `label` of `month()`, which a partial_time
+# has no use for, so one given for a partial_time is an error.
+gen_get_field_fn <- function(field, name = field) {
   f <- function(x, ...) {}
-  body(f) <- bquote(get_field(x, .(field)))
+  body(f) <- bquote({
+    assert_no_dots(.(name), ...)
+    get_field(x, .(field))
+  })
   environment(f) <- parent.env(environment())
   f
+}
+
+assert_no_dots <- function(fn, ...) {
+  if (...length() > 0L) {
+    stop(errorCondition(
+      paste0(
+        "`", fn, "()` takes no argument but `x` for a partial_time; ",
+        "arguments such as `label` are for lubridate's dates and date-times."
+      ),
+      class = c("parttime_invalid_argument", "parttime_error")
+    ))
+  }
+  invisible()
+}
+
+stop_timespan_unsupported <- function(fn) {
+  stop(errorCondition(
+    paste0(
+      "`", fn, "()` has no method for a timespan; use `start()` or `end()` ",
+      "for the partial time at either end."
+    ),
+    class = c("parttime_timespan_unsupported", "parttime_error")
+  ))
 }
 
 gen_set_field_fn <- function(field) {
@@ -115,7 +144,8 @@ gen_set_field_fn <- function(field) {
 #' Any other object, such as a `Date` or a `POSIXct`, is passed to the
 #' lubridate function of the same name, so `year(Sys.Date())` and
 #' `tz(x) <- "UTC"` work as in lubridate whichever of the two packages was
-#' attached last.
+#' attached last.  A timespan has no accessors, to read or to replace a field:
+#' they stop with an error of class `parttime_timespan_unsupported`.
 #'
 #' @note
 #' Care is taken to make these functions as compatible as possible with similar
@@ -126,7 +156,8 @@ gen_set_field_fn <- function(field) {
 #' @param value For assignment, a value to assign
 #' @param ... For an object other than a `partial_time`, passed to the
 #'   lubridate function of the same name, such as the `label` argument of
-#'   [lubridate::month()].  Ignored for a `partial_time`.
+#'   [lubridate::month()].  A `partial_time` takes none: any is an error of
+#'   class `parttime_invalid_argument`.
 #'
 #' @return The numeric vector associated with the accessor field.  A
 #'   replacement gives `x` with the field replaced.
@@ -221,15 +252,7 @@ tz <- function(x, ...) UseMethod("tz")
 # A timespan has no single year or hour to give, and lubridate would answer
 # for it with a warning and a wrong value, so it stops here.
 lubridate_call <- function(fn, x, ...) {
-  if (is_timespan(x)) {
-    stop(errorCondition(
-      paste0(
-        "`", fn, "()` has no method for a timespan; use `start()` or `end()` ",
-        "for the partial time at either end."
-      ),
-      class = c("parttime_timespan_unsupported", "parttime_error")
-    ))
-  }
+  if (is_timespan(x)) stop_timespan_unsupported(fn)
   do.call(
     getExportedValue("lubridate", fn),
     list(x, ...),
@@ -317,7 +340,7 @@ methods::setMethod(
 #' @rdname parttime_access_and_assign
 #' @rawNamespace S3method(lubridate::mday,partial_time)
 #' @export
-mday.partial_time <- gen_get_field_fn("day")
+mday.partial_time <- gen_get_field_fn("day", "mday")
 
 #' @rdname parttime_access_and_assign
 #' @usage \method{mday}{partial_time}(x) <- value
@@ -366,7 +389,7 @@ methods::setMethod(
 #' @rdname parttime_access_and_assign
 #' @rawNamespace S3method(lubridate::minute,partial_time)
 #' @export
-minute.partial_time <- gen_get_field_fn("min")
+minute.partial_time <- gen_get_field_fn("min", "minute")
 
 #' @rdname parttime_access_and_assign
 #' @usage \method{minute}{partial_time}(x) <- value
@@ -388,7 +411,7 @@ methods::setMethod(
 #' @rdname parttime_access_and_assign
 #' @rawNamespace S3method(lubridate::second,partial_time)
 #' @export
-second.partial_time <- gen_get_field_fn("sec")
+second.partial_time <- gen_get_field_fn("sec", "second")
 
 #' @rdname parttime_access_and_assign
 #' @usage \method{second}{partial_time}(x) <- value
@@ -413,6 +436,7 @@ methods::setMethod(
 #' @rawNamespace S3method(lubridate::tz,partial_time)
 #' @export
 tz.partial_time <- function(x, ...) {
+  assert_no_dots("tz", ...)
   offset_minutes(get_field(x, "tzhour"))
 }
 

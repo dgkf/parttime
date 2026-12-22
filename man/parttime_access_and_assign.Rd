@@ -120,7 +120,8 @@ tz(x) <- value
 
 \item{...}{For an object other than a \code{partial_time}, passed to the
 lubridate function of the same name, such as the \code{label} argument of
-\code{\link[lubridate:month]{lubridate::month()}}.  Ignored for a \code{partial_time}.}
+\code{\link[lubridate:month]{lubridate::month()}}.  A \code{partial_time} takes none: any is an error of
+class \code{parttime_invalid_argument}.}
 
 \item{value}{For assignment, a value to assign}
 }
@@ -172,7 +173,8 @@ they are, so the value then denotes another instant.
 Any other object, such as a \code{Date} or a \code{POSIXct}, is passed to the
 lubridate function of the same name, so \code{year(Sys.Date())} and
 \code{tz(x) <- "UTC"} work as in lubridate whichever of the two packages was
-attached last.
+attached last.  A timespan has no accessors, to read or to replace a field:
+they stop with an error of class \code{parttime_timespan_unsupported}.
 }
 \note{
 Care is taken to make these functions as compatible as possible with similar

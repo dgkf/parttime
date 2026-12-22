@@ -404,8 +404,10 @@
   `tz()`, `mday<-` and `tz<-` pass any object other than a partial time to the
   lubridate function of the same name, so `year(Sys.Date())` works when
   parttime is attached after lubridate, where it stopped with "no applicable
-  method".  Arguments such as `month(x, label = TRUE)` are passed on.  A
-  timespan still has no accessor, and now says so with an error of class
+  method".  Arguments such as `month(x, label = TRUE)` are passed on for
+  those objects; for a partial time an argument beyond `x` is an error of class
+  `parttime_invalid_argument`.  A timespan still has no accessor, to read or to
+  replace a field, and now says so with an error of class
   `parttime_timespan_unsupported`.
 * `format(x, tz = )` takes a single `TRUE` or `FALSE`, and stops with an error
   of class `parttime_invalid_argument` for anything else, where `NA` stopped
