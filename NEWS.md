@@ -517,6 +517,13 @@
   `impute_date_min(x, up_to = "day")` imputes the day only, and gives `NA`
   where the year or the month is unknown.  The default, `"year"`, imputes
   every field, as before.
+* `impute_time_min()` and `impute_date_min()` take `not_before`, and
+  `impute_time_max()` and `impute_date_max()` take `not_after`: the earliest
+  (latest) time the known fields allow that is not before (after) the bound,
+  such as an event imputed to no earlier than a first dose.  A bound never
+  changes a known field, is set aside where the value cannot meet it, and
+  gives an unknown year.  It is a `POSIXct`, a `Date` or a `partial_time`
+  known to the second.
 
 # parttime 0.1.2
 

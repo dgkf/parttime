@@ -22,6 +22,20 @@
 #'   impute from their own time, so a `time` given to them is an error of class
 #'   `parttime_invalid_argument`.
 #'
+#' @param not_before,not_after bounds on the time imputed: `impute_time_min()`
+#'   gives the earliest time that the known fields of a value allow and that is
+#'   not before `not_before`, and `impute_time_max()` the latest that is not
+#'   after `not_after`.  A bound never changes a known field: where no time the
+#'   value allows meets it, the bound is set aside and the value is imputed as
+#'   without one.  Each is a `POSIXct`, a `Date` or a `partial_time` known to
+#'   the second, recycled to the length of `x`, and `NA` (or `NULL`, the
+#'   default) is no bound; anything else is an error of class
+#'   `parttime_invalid_argument`.  A bound with a UTC offset is a moment, met
+#'   at the offset the result has: its own, or `tz` where it has none.  A bound
+#'   with no offset, such as a `Date`, is a clock time at that offset; a `Date`
+#'   is the start of its day as `not_before` and its last second as
+#'   `not_after`.
+#'
 #' @details
 #' `impute_time_min()` and `impute_time_max()` give the earliest and the latest
 #' time a value can denote.  Where the offset of a value is unknown they impute
@@ -38,8 +52,28 @@
 #' exist, which is an error of class `parttime_impute_day_conflict`.  A day that
 #' is imputed is still the last of its month where the month is shorter.
 #'
+#' With a bound, the imputation takes what the bound says where the value
+#' allows it: `"2020-11"` imputed with `impute_time_min()` and `not_before` at
+#' 10:00 on 11 November 2020 gives that time, and with `not_before` on 6
+#' December gives 1 November, as no time in November is after it.  A bound
+#' gives an unknown year: 1 March of an unknown year, not before 10 February
+#' 2020, is 1 March 2020.
+#'
 #' @return a new `partial_time` with specified fields imputed by values provided
 #'   by the imputation `time`
+#'
+#' @examples
+#' x <- as.parttime(c("2020-11", "2020-11-20"))
+#' impute_time_min(x)
+#' # a first dose given on 11 November: an event in November was not before it
+#' impute_time_min(x, not_before = as.POSIXct("2020-11-11 10:00", tz = "UTC"))
+#' impute_date_max(x, not_after = as.Date("2020-11-15"))
+#'
+#' # an unknown year takes its year from the bound
+#' impute_date_min(parttime(NA, 3, 1), not_before = as.Date("2020-02-10"))
+#'
+#' # impute the day only, leaving NA where the month is unknown
+#' impute_date_min(as.parttime(c("2020-11", "2020")), up_to = "day")
 #'
 #' @rdname impute_time
 #'
@@ -61,8 +95,12 @@ impute_date <- function(x, time, ..., res = "day") {
 
 #' @rdname impute_time
 #' @export
-impute_time_min <- function(x, tz = "+1400", ..., res = NULL, up_to = "year") {
-  impute_fitted(x, time_min(), tz, list(...), res, fit = "later", up_to = up_to)
+impute_time_min <- function(x, tz = "+1400", ..., res = NULL, up_to = "year",
+                            not_before = NULL) {
+  impute_fitted(
+    x, time_min(), tz, list(...), res, fit = "later", up_to = up_to,
+    not_before = not_before
+  )
 }
 
 
@@ -77,8 +115,12 @@ impute_date_min <- function(x, ..., res = "day") {
 
 #' @rdname impute_time
 #' @export
-impute_time_max <- function(x, tz = "-1200", ..., res = NULL, up_to = "year") {
-  impute_fitted(x, time_max(), tz, list(...), res, fit = "earlier", up_to = up_to)
+impute_time_max <- function(x, tz = "-1200", ..., res = NULL, up_to = "year",
+                            not_after = NULL) {
+  impute_fitted(
+    x, time_max(), tz, list(...), res, fit = "earlier", up_to = up_to,
+    not_after = not_after
+  )
 }
 
 
@@ -149,23 +191,43 @@ impute_time.partial_time <- function(x, time, tz = "GMT", ..., res = NULL,
 # cast to a `partial_time`, with the recorded day kept as `fit` says (see
 # fit_recorded_day()).  The `impute_time_*()` functions call it, so `fit`
 # never passes through the `...` of a method.
-impute_fitted <- function(x, time, tz, dots, res = NULL, fit, up_to = "year") {
-  reserved <- intersect(names(dots), c("time", "fit"))
+impute_fitted <- function(x, time, tz, dots, res = NULL, fit, up_to = "year",
+                          not_before = NULL, not_after = NULL) {
+  reserved <- intersect(names(dots), c("time", "fit", "not_before", "not_after"))
   if (length(reserved)) {
-    stop(errorCondition(
+    why <- switch(
+      reserved[[1L]],
+      not_before = "is a bound of `impute_time_min()` and `impute_time_mid()` only",
+      not_after = "is a bound of `impute_time_max()` and `impute_time_mid()` only",
       paste0(
-        "`", reserved[[1L]], "` cannot be given to `impute_time_min()`, ",
-        "`impute_time_max()`, `impute_time_mid()` or the `impute_date_*()` ",
-        "functions, which impute from their own time; use `impute_time()` ",
-        "to impute from another."
-      ),
+        "cannot be given to `impute_time_min()`, `impute_time_max()`, ",
+        "`impute_time_mid()` or the `impute_date_*()` functions, which impute ",
+        "from their own time; use `impute_time()` to impute from another"
+      )
+    )
+    stop(errorCondition(
+      paste0("`", reserved[[1L]], "` ", why, "."),
       class = c("parttime_invalid_argument", "parttime_error")
     ))
   }
   if (is.matrix(x)) {
-    return(impute_matrix(x, time, tz, dots, res, fit, up_to))
+    cols <- colnames(x) %in% datetime_parts
+    pttm <- new_partial_time(as_field_matrix(x[, cols, drop = FALSE]))
+    imputed <- impute_fitted(pttm, time, tz, dots, res, fit, up_to, not_before, not_after)
+    x[, datetime_parts] <- vctrs::field(imputed, "pttm_mat")
+    return(x)
   }
-  impute_parttime(as.parttime(x), time, tz, dots, res, fit, up_to)
+
+  x <- as.parttime(x)
+  not_before <- read_bound(not_before, "not_before", length(x))
+  not_after <- read_bound(not_after, "not_after", length(x), end = TRUE)
+  recorded <- vctrs::field(x, "pttm_mat")
+  result <- impute_parttime(x, time, tz, dots, res, fit, up_to)
+  tz <- as_offset_minutes(tz, "`tz`")
+  result <- apply_bound(result, recorded, not_before, "after", tz, res)
+  result <- apply_bound(result, recorded, not_after, "before", tz, res)
+  attr(result, "bounded") <- NULL
+  result
 }
 
 # `dots` holds the fields given to impute; a missing `time` imputes those alone

@@ -18,11 +18,25 @@ impute_time(x, time, tz, ...)
 
 impute_date(x, time, ..., res = "day")
 
-impute_time_min(x, tz = "+1400", ..., res = NULL, up_to = "year")
+impute_time_min(
+  x,
+  tz = "+1400",
+  ...,
+  res = NULL,
+  up_to = "year",
+  not_before = NULL
+)
 
 impute_date_min(x, ..., res = "day")
 
-impute_time_max(x, tz = "-1200", ..., res = NULL, up_to = "year")
+impute_time_max(
+  x,
+  tz = "-1200",
+  ...,
+  res = NULL,
+  up_to = "year",
+  not_after = NULL
+)
 
 impute_date_max(x, ..., res = "day")
 
@@ -74,6 +88,20 @@ which imputes every field), \code{"month"}, \code{"day"}, \code{"hour"}, \code{"
 imputed and gives \code{NA}: \code{impute_date_min(x, up_to = "day")} imputes only
 the day, and gives \code{NA} where the year or the month is unknown.
 \code{\link[=coarsest_unknown]{coarsest_unknown()}} says which field each value would be imputed from.}
+
+\item{not_before, not_after}{bounds on the time imputed: \code{impute_time_min()}
+gives the earliest time that the known fields of a value allow and that is
+not before \code{not_before}, and \code{impute_time_max()} the latest that is not
+after \code{not_after}.  A bound never changes a known field: where no time the
+value allows meets it, the bound is set aside and the value is imputed as
+without one.  Each is a \code{POSIXct}, a \code{Date} or a \code{partial_time} known to
+the second, recycled to the length of \code{x}, and \code{NA} (or \code{NULL}, the
+default) is no bound; anything else is an error of class
+\code{parttime_invalid_argument}.  A bound with a UTC offset is a moment, met
+at the offset the result has: its own, or \code{tz} where it has none.  A bound
+with no offset, such as a \code{Date}, is a clock time at that offset; a \code{Date}
+is the start of its day as \code{not_before} and its last second as
+\code{not_after}.}
 }
 \value{
 a new \code{partial_time} with specified fields imputed by values provided
@@ -97,4 +125,25 @@ month the middle of the year falls in, as June has 30 days.  With any other
 \code{time}, or fields given in \code{...}, the imputation names a date that does not
 exist, which is an error of class \code{parttime_impute_day_conflict}.  A day that
 is imputed is still the last of its month where the month is shorter.
+
+With a bound, the imputation takes what the bound says where the value
+allows it: \code{"2020-11"} imputed with \code{impute_time_min()} and \code{not_before} at
+10:00 on 11 November 2020 gives that time, and with \code{not_before} on 6
+December gives 1 November, as no time in November is after it.  A bound
+gives an unknown year: 1 March of an unknown year, not before 10 February
+2020, is 1 March 2020.
+}
+\examples{
+x <- as.parttime(c("2020-11", "2020-11-20"))
+impute_time_min(x)
+# a first dose given on 11 November: an event in November was not before it
+impute_time_min(x, not_before = as.POSIXct("2020-11-11 10:00", tz = "UTC"))
+impute_date_max(x, not_after = as.Date("2020-11-15"))
+
+# an unknown year takes its year from the bound
+impute_date_min(parttime(NA, 3, 1), not_before = as.Date("2020-02-10"))
+
+# impute the day only, leaving NA where the month is unknown
+impute_date_min(as.parttime(c("2020-11", "2020")), up_to = "day")
+
 }
