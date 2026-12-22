@@ -559,6 +559,8 @@
   experimental" for a value with an unknown field before a known one, such as
   `"2019---07"` or `"2003-12-15T13:-:17"`.  Such values are read, written,
   printed and read back as any other.
+* `format()` and `print()` of partial times that are all missing no longer
+  fail with `verbose = TRUE` (or the option `parttime.print_verbose`).
 
 # parttime 0.1.2
 
