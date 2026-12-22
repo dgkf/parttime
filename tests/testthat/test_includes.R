@@ -276,3 +276,15 @@ test_that("an unknown year is unbounded in includes(), as in a comparison", {
   # and agrees with `<`
   expect_identical(as.logical(as.timespan("-0044-03-15") < from_march), NA)
 })
+
+test_that("a timespan that is not missing does not include a missing value", {
+  open_from_march <- timespan(parttime(NA, 3, 1), NA)
+  expect_identical(includes(open_from_march, parttime(NA)), FALSE)
+  expect_identical(includes(open_from_march, as.timespan(NA)), FALSE)
+  # timespan(NA, NA) is itself missing
+  expect_identical(includes(timespan(NA, NA), as.timespan(NA)), TRUE)
+  expect_identical(includes(as.timespan(NA), open_from_march), TRUE)
+  # 1 March of an unknown year is not missing: each of its times, 1 March of
+  # any year, is after some 1 March and before an open end
+  expect_identical(includes(open_from_march, as.timespan(parttime(NA, 3, 1))), TRUE)
+})

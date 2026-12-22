@@ -156,9 +156,12 @@ includes.timespan.timespan <- function(e1, e2) {
     as.logical(end.timespan(e2) <= end.timespan(e1))
   )
 
+  # a missing value is included only in another missing value, though its
+  # bounds are open as an open timespan's are
   unname(
     (open1$below | (!open2$below & starts_inside)) &
-      (open1$above | (!open2$above & ends_inside))
+      (open1$above | (!open2$above & ends_inside)) &
+      (is.na(es$e1) | !is.na(es$e2))
   )
 }
 
