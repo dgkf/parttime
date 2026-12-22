@@ -44,6 +44,7 @@ Suggests:
     dplyr,
     withr,
     testthat,
+    tibble,
     knitr,
     rmarkdown
 Roxygen: list(markdown = TRUE)
