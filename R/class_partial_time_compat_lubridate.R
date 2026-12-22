@@ -464,7 +464,9 @@ add_period <- function(x, per, sign = 1) {
 
   fmat <- vctrs::field(x, "pttm_mat")
   fmat[, colnames(added)] <- fmat[, colnames(added)] + sign * added
-  vctrs::field(x, "pttm_mat") <- reflow_fields(fmat)
+  # A missing period, or a day carried out of an unknown month, can leave a
+  # row with no date or time field, which then carries no offset either.
+  vctrs::field(x, "pttm_mat") <- clear_empty_tz(reflow_fields(fmat))
   x
 }
 

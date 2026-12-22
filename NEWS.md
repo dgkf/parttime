@@ -416,6 +416,9 @@
   passed to `strptime()`, which takes no further arguments.
 * `impute_time()` keeps 29 February of an unknown year, where it changed the
   day to the 28th, as in `impute_time(parttime(NA, 2, 29), hour = 10)`.
+* Adding or subtracting a missing lubridate period gives a value that is wholly
+  missing, its UTC offset included, so `vctrs::vec_detect_missing()` and
+  `dplyr::coalesce()` treat it as missing.  It kept the offset.
 
 # parttime 0.1.2
 

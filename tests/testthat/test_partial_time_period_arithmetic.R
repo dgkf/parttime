@@ -186,6 +186,9 @@ test_that("a missing period or a missing value gives a missing value", {
   for (sum in list(x + days, days + x, x - days)) {
     expect_identical(is.na(sum), c(FALSE, TRUE, TRUE))
     expect_identical(period_test_fields(sum)[2:3, ], matrix(NA_real_, 2, 6))
+    # wholly missing, offset included, as any other missing value is
+    expect_identical(unname(vctrs::field(sum, "pttm_mat")[2:3, "tzhour"]), c(NA_real_, NA_real_))
+    expect_identical(vctrs::vec_detect_missing(sum), c(FALSE, TRUE, TRUE))
   }
   expect_identical(period_test_fields(x + days)[1, ], c(2019, 1, 31, 10, 0, 0))
 
