@@ -27,7 +27,7 @@ pillar_shaft.partial_time <- function(x, ...) {
   pillar::new_pillar_shaft(
     x_fmt,
     width = max(crayon::col_nchar(x_fmt)),
-    subclass = "pillar_shaft_partial_time")
+    class = "pillar_shaft_partial_time")
 }
 
 
