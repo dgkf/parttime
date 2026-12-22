@@ -372,7 +372,7 @@ Ops.timespan <- function(e1, e2) {
   )
 
   if (missing(e2)) stop_undefined_op(.Generic, e1)
-  if (is.null(f) || !is.timespan(e1) || !is.timespan(e2)) {
+  if (is.null(f) || !is_timespan(e1) || !is_timespan(e2)) {
     stop_undefined_op(.Generic, e1, e2)
   }
 

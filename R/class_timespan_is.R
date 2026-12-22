@@ -30,6 +30,28 @@ is_timespan <- function(x) {
 
 
 
-#' @inherit is_timespan
+#' Deprecated: check for a parttime timespan
+#'
+#' `is.timespan()` is deprecated and will be removed in a future release: use
+#' [is_timespan()].  It masks [lubridate::is.timespan()], which asks whether an
+#' object is a lubridate duration, period or interval, so the answer for the
+#' same object depended on which package was attached last.
+#'
+#' @inheritParams is_timespan
+#' @return As [is_timespan()], with a warning of class
+#'   `"parttime_deprecated"` (and `"deprecatedWarning"`, as
+#'   [.Deprecated()] gives) on each call.
+#'
 #' @export
-is.timespan <- is_timespan
+is.timespan <- function(x) {
+  warning(warningCondition(
+    paste0(
+      "`is.timespan()` is deprecated and will be removed in a future release; ",
+      "use `is_timespan()`.  It masks `lubridate::is.timespan()`, which asks ",
+      "whether an object is a lubridate duration, period or interval."
+    ),
+    class = c("parttime_deprecated", "deprecatedWarning"),
+    call = sys.call()
+  ))
+  is_timespan(x)
+}

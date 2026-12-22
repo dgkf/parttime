@@ -441,6 +441,11 @@
 * An open end of a timespan prints as `..`, as ISO 8601-2 writes it:
   `timespan("2019", NA)` prints `[2019 — ..)`, where it printed
   `[2019 — ????-??-?? ??:??:??)` even with `verbose = FALSE`.
+* `is.timespan()` is deprecated and will be removed in a future release: use
+  `is_timespan()`.  It masks `lubridate::is.timespan()`, which asks whether an
+  object is a lubridate duration, period or interval, so its answer depended on
+  which package was attached last.  Each call now warns with a warning of
+  class `parttime_deprecated`.
 
 # parttime 0.1.2
 

@@ -2,7 +2,7 @@
 % Please edit documentation in R/class_timespan_is.R
 \name{is.timespan}
 \alias{is.timespan}
-\title{Shorthand for checking timespan inheritance}
+\title{Deprecated: check for a parttime timespan}
 \usage{
 is.timespan(x)
 }
@@ -10,9 +10,13 @@ is.timespan(x)
 \item{x}{object to test}
 }
 \value{
-A logical scalar indicating whether an object is a \code{timespan}
-object.
+As \code{\link[=is_timespan]{is_timespan()}}, with a warning of class
+\code{"parttime_deprecated"} (and \code{"deprecatedWarning"}, as
+\code{\link[=.Deprecated]{.Deprecated()}} gives) on each call.
 }
 \description{
-Shorthand for checking timespan inheritance
+\code{is.timespan()} is deprecated and will be removed in a future release: use
+\code{\link[=is_timespan]{is_timespan()}}.  It masks \code{\link[lubridate:is.timespan]{lubridate::is.timespan()}}, which asks whether an
+object is a lubridate duration, period or interval, so the answer for the
+same object depended on which package was attached last.
 }

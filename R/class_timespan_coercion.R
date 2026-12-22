@@ -68,7 +68,7 @@ as.timespan.default <- function(x, ...) {
 #' @exportS3Method vec_cast timespan
 #'
 vec_cast.timespan <- function(x, to, ...) {
-  if (is.timespan(x)) {
+  if (is_timespan(x)) {
     return(x)
   }
   UseMethod("vec_cast.timespan")

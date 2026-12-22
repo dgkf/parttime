@@ -198,3 +198,14 @@ test_that("a partial_time is cast to a timespan without the order check", {
     )
   )
 })
+
+test_that("is.timespan() is deprecated in favour of is_timespan()", {
+  span <- timespan("2019", "2020")
+  expect_warning(out <- is.timespan(span), class = "parttime_deprecated")
+  expect_identical(out, TRUE)
+  expect_warning(out <- is.timespan(1), class = "deprecatedWarning")
+  expect_identical(out, FALSE)
+  # one warning a call
+  expect_length(testthat::capture_warnings(is.timespan(span)), 1L)
+  expect_silent(expect_identical(is_timespan(span), TRUE))
+})
