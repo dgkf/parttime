@@ -31,3 +31,9 @@ test_that("each way of making a missing value gives the same value", {
     expect_equal(field_matrix(dplyr::bind_rows(with_x, without_x)$x), expected)
   })
 })
+
+test_that("a list is not a missing value, even one holding NA", {
+  for (x in list(list(NA), list(), list(NA, NA), list(NULL))) {
+    expect_error(as.parttime(x), class = "vctrs_error_incompatible_type")
+  }
+})

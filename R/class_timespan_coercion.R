@@ -85,7 +85,9 @@ vec_cast.timespan <- function(x, to, ...) {
 #' @exportS3Method vec_cast.timespan default
 #'
 vec_cast.timespan.default <- function(x, to, ...) {
-  if (!all(is.na(x) | is.null(x))) {
+  # Only missing values convert: `is.na()` of a list is TRUE for an element
+  # that is NA, which says nothing of what the list holds.
+  if (!is.null(x) && !(is.atomic(x) && all(is.na(x)))) {
     vctrs::stop_incompatible_cast(x, to, x_arg = "x", to_arg = "to")
   }
   vctrs::vec_recycle(timespan(NA, NA), size = length(x))

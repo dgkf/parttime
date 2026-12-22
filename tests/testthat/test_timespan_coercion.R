@@ -129,6 +129,8 @@ test_that("as.timespan() refuses a value that is not a time", {
     2019L,
     factor("2019"),
     list("2019"),
+    list(NA),
+    list(),
     matrix(1, nrow = 1, ncol = 8),
     array(1, dim = c(1, 8, 2))
   )

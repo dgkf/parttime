@@ -423,6 +423,9 @@
   resolution, a field name or a whole column number, and stop with an error of
   class `parttime_invalid_argument` for anything else.  Two names or none
   stopped with an unrelated error, and `by = 1.5` was read as column 1.
+* `as.parttime()` and `as.timespan()` refuse a list, as they refused
+  `list("2019")`, where `list(NA)` and `list()` became a missing or an empty
+  value.
 
 # parttime 0.1.2
 
