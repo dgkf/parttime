@@ -61,8 +61,8 @@ impute_date <- function(x, time, ..., res = "day") {
 
 #' @rdname impute_time
 #' @export
-impute_time_min <- function(x, tz = "+1400", ..., res = NULL) {
-  impute_fitted(x, time_min(), tz, list(...), res, fit = "later")
+impute_time_min <- function(x, tz = "+1400", ..., res = NULL, up_to = "year") {
+  impute_fitted(x, time_min(), tz, list(...), res, fit = "later", up_to = up_to)
 }
 
 
@@ -77,8 +77,8 @@ impute_date_min <- function(x, ..., res = "day") {
 
 #' @rdname impute_time
 #' @export
-impute_time_max <- function(x, tz = "-1200", ..., res = NULL) {
-  impute_fitted(x, time_max(), tz, list(...), res, fit = "earlier")
+impute_time_max <- function(x, tz = "-1200", ..., res = NULL, up_to = "year") {
+  impute_fitted(x, time_max(), tz, list(...), res, fit = "earlier", up_to = up_to)
 }
 
 
@@ -93,8 +93,8 @@ impute_date_max <- function(x, ..., res = "day") {
 
 #' @rdname impute_time
 #' @export
-impute_time_mid <- function(x, tz = "GMT", ..., res = NULL) {
-  impute_fitted(x, time_mid(), tz, list(...), res, fit = "nearest")
+impute_time_mid <- function(x, tz = "GMT", ..., res = NULL, up_to = "year") {
+  impute_fitted(x, time_mid(), tz, list(...), res, fit = "nearest", up_to = up_to)
 }
 
 
@@ -129,10 +129,18 @@ impute_time.POSIXt <- function(x, time, tz = "GMT", ...) {
 #'   `impute_date` family of functions, defaults to `"day"`, or `NULL`
 #'   otherwise.
 #'
+#' @param up_to the coarsest field to impute: one of `"year"` (the default,
+#'   which imputes every field), `"month"`, `"day"`, `"hour"`, `"minute"` and
+#'   `"second"`.  A value with an unknown field coarser than `up_to` is not
+#'   imputed and gives `NA`: `impute_date_min(x, up_to = "day")` imputes only
+#'   the day, and gives `NA` where the year or the month is unknown.
+#'   [coarsest_unknown()] says which field each value would be imputed from.
+#'
 #' @rdname impute_time
 #' @export
-impute_time.partial_time <- function(x, time, tz = "GMT", ..., res = NULL) {
-  impute_parttime(x, time, tz, list(...), res)
+impute_time.partial_time <- function(x, time, tz = "GMT", ..., res = NULL,
+                                     up_to = "year") {
+  impute_parttime(x, time, tz, list(...), res, up_to = up_to)
 }
 
 
@@ -141,7 +149,7 @@ impute_time.partial_time <- function(x, time, tz = "GMT", ..., res = NULL) {
 # cast to a `partial_time`, with the recorded day kept as `fit` says (see
 # fit_recorded_day()).  The `impute_time_*()` functions call it, so `fit`
 # never passes through the `...` of a method.
-impute_fitted <- function(x, time, tz, dots, res = NULL, fit) {
+impute_fitted <- function(x, time, tz, dots, res = NULL, fit, up_to = "year") {
   reserved <- intersect(names(dots), c("time", "fit"))
   if (length(reserved)) {
     stop(errorCondition(
@@ -155,14 +163,16 @@ impute_fitted <- function(x, time, tz, dots, res = NULL, fit) {
     ))
   }
   if (is.matrix(x)) {
-    return(impute_matrix(x, time, tz, dots, res, fit))
+    return(impute_matrix(x, time, tz, dots, res, fit, up_to))
   }
-  impute_parttime(as.parttime(x), time, tz, dots, res, fit)
+  impute_parttime(as.parttime(x), time, tz, dots, res, fit, up_to)
 }
 
 # `dots` holds the fields given to impute; a missing `time` imputes those alone
-impute_parttime <- function(x, time, tz, dots, res = NULL, fit = NULL) {
+impute_parttime <- function(x, time, tz, dots, res = NULL, fit = NULL,
+                            up_to = "year") {
   tz <- as_offset_minutes(tz, "`tz`")
+  too_coarse <- unknown_before(x, up_to)
 
   if (missing(time)) {
     impute_dots <- dots[names(dots) %in% datetime_parts]
@@ -222,7 +232,24 @@ impute_parttime <- function(x, time, tz, dots, res = NULL, fit = NULL) {
   mat[lost] <- normalized[lost]
   vctrs::field(x, "pttm_mat") <- clear_empty_tz(mat)
 
+  x[too_coarse] <- NA
   x
+}
+
+# Whether each value has an unknown field coarser than `up_to`, a name among
+# field_long_names; anything else is an error
+unknown_before <- function(x, up_to) {
+  if (!is.character(up_to) || length(up_to) != 1L || !up_to %in% field_long_names) {
+    stop(errorCondition(
+      paste0(
+        "`up_to` must be one of ", spoken_list(field_long_names, quote = TRUE), "."
+      ),
+      class = c("parttime_invalid_argument", "parttime_error")
+    ))
+  }
+  coarser <- seq_len(match(up_to, field_long_names) - 1L)
+  m <- vctrs::field(x, "pttm_mat")[, coarser, drop = FALSE]
+  !is.na(x) & rowSums(is.na(m)) > 0L
 }
 
 
@@ -263,14 +290,16 @@ resolution_field <- function(res) {
 
 
 #' @export
-impute_time.matrix <- function(x, time, tz = "GMT", ..., res = NULL) {
-  impute_matrix(x, time, tz, list(...), res)
+impute_time.matrix <- function(x, time, tz = "GMT", ..., res = NULL,
+                               up_to = "year") {
+  impute_matrix(x, time, tz, list(...), res, up_to = up_to)
 }
 
-impute_matrix <- function(x, time, tz, dots, res = NULL, fit = NULL) {
+impute_matrix <- function(x, time, tz, dots, res = NULL, fit = NULL,
+                          up_to = "year") {
   cols <- colnames(x) %in% datetime_parts
   pttm <- new_partial_time(as_field_matrix(x[, cols, drop = FALSE]))
-  imputed <- impute_parttime(pttm, time, tz, dots, res, fit)
+  imputed <- impute_parttime(pttm, time, tz, dots, res, fit, up_to)
   x[, datetime_parts] <- vctrs::field(imputed, "pttm_mat")
   x
 }

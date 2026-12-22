@@ -513,6 +513,10 @@
 * `coarsest_unknown()` gives the coarsest date or time field of each value
   that is not known, the field an imputation starts from.  Its help shows how
   to derive the CDISC date and time imputation flags (--DTF, --TMF) from it.
+* Every `impute_*()` function takes `up_to`, the coarsest field it imputes:
+  `impute_date_min(x, up_to = "day")` imputes the day only, and gives `NA`
+  where the year or the month is unknown.  The default, `"year"`, imputes
+  every field, as before.
 
 # parttime 0.1.2
 

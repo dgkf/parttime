@@ -18,15 +18,15 @@ impute_time(x, time, tz, ...)
 
 impute_date(x, time, ..., res = "day")
 
-impute_time_min(x, tz = "+1400", ..., res = NULL)
+impute_time_min(x, tz = "+1400", ..., res = NULL, up_to = "year")
 
 impute_date_min(x, ..., res = "day")
 
-impute_time_max(x, tz = "-1200", ..., res = NULL)
+impute_time_max(x, tz = "-1200", ..., res = NULL, up_to = "year")
 
 impute_date_max(x, ..., res = "day")
 
-impute_time_mid(x, tz = "GMT", ..., res = NULL)
+impute_time_mid(x, tz = "GMT", ..., res = NULL, up_to = "year")
 
 impute_date_mid(x, ..., res = "day")
 
@@ -34,7 +34,7 @@ impute_date_mid(x, ..., res = "day")
 
 \method{impute_time}{POSIXt}(x, time, tz = "GMT", ...)
 
-\method{impute_time}{partial_time}(x, time, tz = "GMT", ..., res = NULL)
+\method{impute_time}{partial_time}(x, time, tz = "GMT", ..., res = NULL, up_to = "year")
 }
 \arguments{
 \item{x}{a datetime-like object to impute}
@@ -67,6 +67,13 @@ impute from their own time, so a \code{time} given to them is an error of class
 field, which \code{"tzhour"} does too.  Anything else is an error.  For the
 \code{impute_date} family of functions, defaults to \code{"day"}, or \code{NULL}
 otherwise.}
+
+\item{up_to}{the coarsest field to impute: one of \code{"year"} (the default,
+which imputes every field), \code{"month"}, \code{"day"}, \code{"hour"}, \code{"minute"} and
+\code{"second"}.  A value with an unknown field coarser than \code{up_to} is not
+imputed and gives \code{NA}: \code{impute_date_min(x, up_to = "day")} imputes only
+the day, and gives \code{NA} where the year or the month is unknown.
+\code{\link[=coarsest_unknown]{coarsest_unknown()}} says which field each value would be imputed from.}
 }
 \value{
 a new \code{partial_time} with specified fields imputed by values provided
