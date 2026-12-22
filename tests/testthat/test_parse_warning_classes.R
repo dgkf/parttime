@@ -28,6 +28,19 @@ test_that("values read and judged impossible are impossible dates", {
   expect_warning(parttime(2021, 2, 29), class = "parttime_impossible_date")
 })
 
+# A format that parses ISO 8601 and marks the values as `mark` says
+mark_with <- function(x, mark, ...) {
+  m <- parse_iso8601_datetime(x)
+  attr(m, "impossible") <- mark
+  m
+}
+
+mark_span_with <- function(x, mark, ...) {
+  m <- parse_iso8601_datetime_as_timespan(x)
+  attr(m, "impossible") <- mark
+  m
+}
+
 # the first class of each warning `expr` raises, in order
 warning_classes <- function(expr) {
   seen <- new.env(parent = emptyenv())
@@ -74,4 +87,16 @@ test_that("a format function of its own may mark the values it judged impossible
     m
   }
   expect_warning(as.parttime("2020-01-01", format = marked), class = "parttime_impossible_date")
+})
+
+test_that("an `impossible` attribute of the wrong shape is an error", {
+  for (mark in list(c(TRUE, FALSE, TRUE), TRUE, c(NA, FALSE), c("a", "b"))) {
+    expect_error(
+      as.parttime(c("2020", "2021"), format = mark_with, mark = mark),
+      "The attribute `impossible` that `format` gave must be TRUE or FALSE for each of the 2 values",
+      class = "parttime_invalid_argument"
+    )
+  }
+  expect_silent(as.parttime(c("2020", "2021"), format = mark_with, mark = c(FALSE, FALSE)))
+  expect_error(as.timespan(c("2020", "2021"), format = mark_span_with, mark = TRUE), class = "parttime_invalid_argument")
 })

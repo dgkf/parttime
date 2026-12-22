@@ -132,6 +132,18 @@ mark_impossible <- function(parsed, impossible) {
 # which it marked (mark_impossible()) or returned with a known field that the
 # cast then refused, and as `parttime_parse_failure` the rest
 report_unparsed <- function(on.na, x, res, parsed_known, impossible = NULL) {
+  if (!is.null(impossible) &&
+      (!is.logical(impossible) || length(impossible) != length(x) || anyNA(impossible))) {
+    stop(errorCondition(
+      paste0(
+        "The attribute `impossible` that `format` gave must be TRUE or FALSE ",
+        "for each of the ", length(x), " values; it is ",
+        if (is.logical(impossible)) paste0("of length ", length(impossible), if (anyNA(impossible)) " with NA") else class(impossible)[[1L]],
+        "."
+      ),
+      class = c("parttime_invalid_argument", "parttime_error")
+    ))
+  }
   failed <- is.na(res) & !is.na(x)
   if (!any(failed)) return(invisible())
   if (is.null(impossible)) impossible <- FALSE
