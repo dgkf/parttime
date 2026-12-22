@@ -195,3 +195,16 @@ extract <- function(x, ..., drop = TRUE, envir = parent.frame()) {
 .i <- function(x, dim, ...) {
   which(dimnames(x)[[dim]] %in% c(...))
 }
+
+
+
+# Stop with a classed error unless `x` is a single TRUE or FALSE.
+assert_flag <- function(x, arg) {
+  if (!is.logical(x) || length(x) != 1L || is.na(x)) {
+    stop(errorCondition(
+      paste0("`", arg, "` must be TRUE or FALSE."),
+      class = c("parttime_invalid_argument", "parttime_error")
+    ))
+  }
+  invisible(x)
+}

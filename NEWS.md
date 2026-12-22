@@ -406,6 +406,10 @@
   method".  Arguments such as `month(x, label = TRUE)` are passed on.  A
   timespan still has no accessor, and now says so with an error of class
   `parttime_timespan_unsupported`.
+* `format(x, tz = )` takes a single `TRUE` or `FALSE`, and stops with an error
+  of class `parttime_invalid_argument` for anything else, where `NA` stopped
+  with an unrelated error, text wrote `"NA"` in place of every offset, and a
+  vector was matched to the elements out of step where `x` had a missing value.
 
 # parttime 0.1.2
 

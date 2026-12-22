@@ -269,3 +269,15 @@ test_that("format() leaves out the assumed offset for every whole minute", {
     )
   })
 })
+
+test_that("format() takes tz only as a single TRUE or FALSE", {
+  x <- as.parttime(c("2020-01-01T10:20:30+05:30", NA, "2020-01-01T10:20:30Z"))
+  for (bad in list(NA, "yes", logical(0), c(TRUE, FALSE), 1)) {
+    expect_error(format(x, tz = bad), class = "parttime_invalid_argument")
+  }
+  expect_error(format(as.timespan(x[1]), tz = NA), class = "parttime_invalid_argument")
+  expect_identical(
+    format(x, tz = TRUE, quote = FALSE),
+    c("2020-01-01 10:20:30+05:30", "NA", "2020-01-01 10:20:30+00:00")
+  )
+})

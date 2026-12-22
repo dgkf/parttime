@@ -17,8 +17,8 @@ format_field_matrix(
 \item{verbose}{a \code{logical} value indicating whether to include full
 timestamps, even if partially missing.}
 
-\item{tz}{a \code{logical} value indicating whether to include the UTC
-offset of each element. By default, an offset is displayed where it is
+\item{tz}{\code{TRUE} to write the UTC offset of every element that has one,
+\code{FALSE} to write none; anything else is an error. By default, an offset is displayed where it is
 known and differs from the assumed offset (see \link{parttime_options}), so the
 text of an element does not depend on the other elements.  The two are
 compared in whole minutes, so an offset within half a minute of the
