@@ -429,6 +429,10 @@
 * `as.parttime()` and `as.timespan()` refuse a list, as they refused
   `list("2019")`, where `list(NA)` and `list()` became a missing or an empty
   value.
+* `as.POSIXct()`, `as.POSIXlt()`, `as.Date()` and `as.double()` keep the
+  whole fraction of a second, where they rounded it to the millisecond.
+  `"2024-03-10T23:59:59.9996Z"` converts to the last millisecond of 10 March
+  and `as.Date()` gives `2024-03-10`, where both were in 11 March.
 
 # parttime 0.1.2
 

@@ -344,16 +344,13 @@ coerce_partial_time_to_POSIXlt <- function(x, tz = "GMT", ..., warn = TRUE) {
 
   # The instant is counted in seconds from 1970-01-01 00:00 UTC by arithmetic
   # on the fields, not by reading them as text, which `strptime()` reads only
-  # for years 0 to 9999.  The second is rounded to the millisecond as a whole,
-  # so 59.9996 seconds carries into the next minute.  `sprintf()` rounds the
-  # binary value, so 0.0005 (held as 0.000500000000000000010...) gives 0.001,
-  # where `round(x, 3)` gives 0.
+  # for years 0 to 9999.  The second is kept whole, fraction and all.
   days <- civil_to_days(m[, "year"] %|NA|% 0, m[, "month"] %|NA|% 1) +
     (m[, "day"] %|NA|% 1) - 1
   seconds <- days * 86400 +
     (m[, "hour"] %|NA|% 0) * 3600 +
     (m[, "min"] %|NA|% 0) * 60 +
-    as.numeric(sprintf("%.3f", m[, "sec"] %|NA|% 0)) -
+    (m[, "sec"] %|NA|% 0) -
     offset_minutes(m[, "tzhour"] %|NA|% 0) * 60
   out <- as.POSIXlt(.POSIXct(unname(seconds), tz = "UTC"), tz = tz)
 
@@ -560,11 +557,11 @@ as.matrix.partial_time <- function(x, ...) {
 #' written: `"2019-03-04T23:30-05:00"` is 04:30 UTC on 5 March, and converts to
 #' `2019-03-05`.
 #'
-#' The second is rounded to the millisecond, so a fraction below a millisecond
-#' is lost and 59.9996 seconds becomes the next minute:
-#' `"2024-03-10T23:59:59.9996Z"` converts to midnight and to the date
-#' `2024-03-11`.  [format()][format.partial_time] truncates the second to the
-#' millisecond instead, so it shows `23:59:59.999`.
+#' The second is converted with its whole fraction, as far as a double holds
+#' it (about a microsecond for a date in this century), and is not rounded:
+#' `"2024-03-10T23:59:59.9996Z"` converts to a time in the last millisecond of
+#' 10 March and to the date `2024-03-10`.  [format()][format.partial_time] shows
+#' it truncated to the millisecond, as `23:59:59.999`.
 #'
 #' @param x A `partial_time` vector.
 #' @param tz The time zone whose clock the result is shown on.  It does not

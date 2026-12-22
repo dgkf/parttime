@@ -62,11 +62,11 @@ the instant on the clock of \code{tz}, which is not always the date that was
 written: \code{"2019-03-04T23:30-05:00"} is 04:30 UTC on 5 March, and converts to
 \code{2019-03-05}.
 
-The second is rounded to the millisecond, so a fraction below a millisecond
-is lost and 59.9996 seconds becomes the next minute:
-\code{"2024-03-10T23:59:59.9996Z"} converts to midnight and to the date
-\code{2024-03-11}.  \link[=format.partial_time]{format()} truncates the second to the
-millisecond instead, so it shows \code{23:59:59.999}.
+The second is converted with its whole fraction, as far as a double holds
+it (about a microsecond for a date in this century), and is not rounded:
+\code{"2024-03-10T23:59:59.9996Z"} converts to a time in the last millisecond of
+10 March and to the date \code{2024-03-10}.  \link[=format.partial_time]{format()} shows
+it truncated to the millisecond, as \code{23:59:59.999}.
 }
 \examples{
 x <- as.parttime(c("2019-03-04T10:30:00", "2019-03-04T10:30:00+05:30"))
