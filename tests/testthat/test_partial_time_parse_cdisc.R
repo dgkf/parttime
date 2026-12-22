@@ -302,7 +302,8 @@ test_that("an offset with no time to place is reported once, through `on.na`", {
       out <- as.parttime(x, format = parse_cdisc_datetime)
     )
     expect_identical(length(reported), 1L)
-    expect_match(reported, "could not be parsed")
+    expect_match(reported, "name no real date-time")
+    expect_warning(as.parttime(x, format = parse_cdisc_datetime), class = "parttime_impossible_date")
     expect_true(is.na(out))
 
     expect_silent(m <- parse_cdisc_datetime(x))
@@ -310,7 +311,8 @@ test_that("an offset with no time to place is reported once, through `on.na`", {
     expect_silent(as.parttime(x, format = parse_cdisc_datetime, on.na = "suppress"))
     expect_error(
       as.parttime(x, format = parse_cdisc_datetime, on.na = "error"),
-      "could not be parsed"
+      "^Values name no real date-time",
+      class = "parttime_impossible_date"
     )
   }
 })

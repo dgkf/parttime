@@ -63,7 +63,18 @@ them all as warnings.  The classes are:
 \itemize{
 \item \code{parttime_impute_unknown_year}: an imputation gave an unknown year its
 placeholder, 0000 or 9999 (see \code{\link[=impute_time]{impute_time()}}).
+\item \code{parttime_impossible_date}: a value was read, as text or as fields, and
+names no real date-time, so it was made \code{NA}: a day past the end of its
+month (\code{"2021-02-29"}, \code{"2020-02-31"}), a week its year does not have, day
+366 of a year that is not a leap year, or a UTC offset with no time.
+\item \code{parttime_parse_failure}: text that no parser read, so it was made \code{NA}.
+This includes a component out of its range, such as month 13
+(\code{"2020-13"}) or hour 25 (\code{"T25:00"}), which the formats do not accept.
 }
+
+The last two come from \code{as.parttime()} and \code{as.timespan()} with
+\code{on.na = "warning"}, the default, where \code{on.na = "error"} raises them as
+errors of the same classes.
 
 Anything other than a character vector is an error of class
 \code{parttime_invalid_argument}.

@@ -51,6 +51,17 @@
 #'
 #' * `parttime_impute_unknown_year`: an imputation gave an unknown year its
 #'   placeholder, 0000 or 9999 (see [impute_time()]).
+#' * `parttime_impossible_date`: a value was read, as text or as fields, and
+#'   names no real date-time, so it was made `NA`: a day past the end of its
+#'   month (`"2021-02-29"`, `"2020-02-31"`), a week its year does not have, day
+#'   366 of a year that is not a leap year, or a UTC offset with no time.
+#' * `parttime_parse_failure`: text that no parser read, so it was made `NA`.
+#'   This includes a component out of its range, such as month 13
+#'   (`"2020-13"`) or hour 25 (`"T25:00"`), which the formats do not accept.
+#'
+#' The last two come from `as.parttime()` and `as.timespan()` with
+#' `on.na = "warning"`, the default, where `on.na = "error"` raises them as
+#' errors of the same classes.
 #'
 #' Anything other than a character vector is an error of class
 #' `parttime_invalid_argument`.

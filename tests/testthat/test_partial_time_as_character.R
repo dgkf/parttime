@@ -264,7 +264,8 @@ test_that("a value no parser has a form for is written in full and read back as 
       expect_identical(is.na(back), TRUE, info = info)
       expect_true(all(is.na(fields_of(back))), info = info)
     }
-    expect_warning(as.parttime(written), "could not be parsed", info = info)
+    # read with an offset that is out of range, and so judged impossible
+    expect_warning(as.parttime(written), class = "parttime_impossible_date")
   }
 })
 

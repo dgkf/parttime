@@ -4,7 +4,12 @@
 \alias{parse_failure_message}
 \title{Format a message communicating parse failure information}
 \usage{
-parse_failure_message(input, output)
+parse_failure_message(
+  input,
+  output,
+  mask_fail = is.na(output) & !is.na(input),
+  header = "Values could not be parsed "
+)
 }
 \arguments{
 \item{input}{The input provided to the parser}

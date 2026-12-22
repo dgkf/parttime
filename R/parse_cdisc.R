@@ -96,7 +96,8 @@ parse_cdisc_datetime <- function(x, warn = TRUE, ...) {
 
   # judged before the assumed offset is filled in, so that the check reads the
   # text and not `parttime.assume_tz_offset`
-  m[no_time | is_impossible_datetime(m), ] <- NA
+  impossible <- no_time | is_impossible_datetime(m)
+  m[impossible, ] <- NA
   m <- clean_parsed_parttime_matrix(m)
 
   # An unknown component with a known one somewhere after it has a known one
@@ -114,5 +115,5 @@ parse_cdisc_datetime <- function(x, warn = TRUE, ...) {
     )
   }
 
-  m
+  mark_impossible(m, impossible)
 }
