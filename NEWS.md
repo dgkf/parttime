@@ -471,6 +471,11 @@
   +14:00, can change.  Only the last known field was, so 1 January 2019 with
   an unknown offset was definitely in the same year as itself while 2019 was
   not; both are now uncertain, and 15 June 2019 is still definitely in June.
+* `<`, `<=`, `>` and `>=` answer at a field resolution
+  (`definitely(x < y, by = "year")`) by comparing the two values truncated to
+  that field.  `"2019" < "2020"` was `NA` by year and is now `TRUE`, and
+  `"2019-05" < "2019-06"` was `NA` by month and is now `TRUE` (and `FALSE` by
+  year).  The help of `definitely()` says what `by` means for each operator.
 
 # parttime 0.1.2
 

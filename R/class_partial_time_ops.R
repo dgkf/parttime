@@ -59,11 +59,53 @@ compare_timespans <- function(x1, x2) {
 
 compare_gmt_timespans <- function(e1, e2) {
   drop_cols <- .i(vctrs::field(e1, "tmspn_arr"), 2, "tzhour", "tzmin")
+  last1 <- latest_in_span(e1)
+  last2 <- latest_in_span(e2)
 
   e1 <- extract(vctrs::field(to_gmt(e1), "tmspn_arr"), , -drop_cols, , drop = FALSE)
   e2 <- extract(vctrs::field(to_gmt(e2), "tmspn_arr"), , -drop_cols, , drop = FALSE)
+  signs <- compare_timespans(e1, e2)
 
-  compare_timespans(e1, e2)
+  # Before the last column, the values are compared truncated to the field of
+  # the column: each is the set of whole years (months, ...) its times fall in,
+  # from the first time of the timespan to its last, so "2019" is before
+  # "2020" by year and "2019-05" equals "2019-06" there.  The last column
+  # compares the times themselves.
+  fields <- colnames(e1)[colnames(e1) != "inclusive"]
+  lb1 <- extract(e1, , fields, "lb", drop = 3)
+  lb2 <- extract(e2, , fields, "lb", drop = 3)
+  last1 <- last1[, fields, drop = FALSE]
+  last2 <- last2[, fields, drop = FALSE]
+  before_last <- seq_len(length(fields) - 1L)
+  signs$least[, before_last] <- truncated_signs(lb1, last2)[, before_last]
+  signs$greatest[, before_last] <- truncated_signs(last1, lb2)[, before_last]
+  signs
+}
+
+# The last time in each completed timespan, in UTC: its end where the end is
+# inclusive, and a microsecond before it where it is not.
+latest_in_span <- function(x) {
+  arr <- vctrs::field(x, "tmspn_arr")
+  ub <- extract(arr, , datetime_parts, "ub", drop = 3)
+  exclusive <- arr[, "inclusive", "ub"] == 0
+  ub[exclusive, "sec"] <- ub[exclusive, "sec"] - 1e-6
+  to_gmt(ub)
+}
+
+# The sign of `a - b`, row by row, with both truncated to each column in turn:
+# the sign at the first column where they differ, from that column on, and 0
+# before it.
+truncated_signs <- function(a, b) {
+  d <- sign(a - b)
+  out <- d
+  out[] <- 0
+  settled <- rep(FALSE, nrow(d))
+  for (j in seq_len(ncol(d))) {
+    now <- !settled & d[, j] != 0
+    out[, j] <- ifelse(settled, out[, max(j - 1L, 1L)], ifelse(now, d[, j], 0))
+    settled <- settled | now
+  }
+  out
 }
 
 
@@ -326,7 +368,10 @@ chooseOpsMethod.timespan <- chooseOpsMethod.partial_time
 #' unknown field can be anything in its range, an unknown year any year at all,
 #' and an unknown offset anything from -12:00 to +14:00. The answer is `TRUE`
 #' when the relation holds for every such pair of times, `FALSE` when it holds
-#' for none, and `NA` otherwise.  An open end of a timespan likewise reaches
+#' for none, and `NA` otherwise.  The result also answers at each field, for
+#' [definitely()] and [possibly()] with `by`: there the two values are
+#' compared truncated to that field, so `"2019-05" < "2019-06"` is `FALSE` by
+#' year and `TRUE` by month.  An open end of a timespan likewise reaches
 #' before or after any time, so March of an unknown year is neither before
 #' year -1 nor after 10001, and `timespan(NA, "2015")` is neither before nor
 #' after -0044.

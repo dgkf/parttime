@@ -30,7 +30,10 @@ of its operands, and so does \code{\link[=diff]{diff()}}, which subtracts. Addin
 unknown field can be anything in its range, an unknown year any year at all,
 and an unknown offset anything from -12:00 to +14:00. The answer is \code{TRUE}
 when the relation holds for every such pair of times, \code{FALSE} when it holds
-for none, and \code{NA} otherwise.  An open end of a timespan likewise reaches
+for none, and \code{NA} otherwise.  The result also answers at each field, for
+\code{\link[=definitely]{definitely()}} and \code{\link[=possibly]{possibly()}} with \code{by}: there the two values are
+compared truncated to that field, so \code{"2019-05" < "2019-06"} is \code{FALSE} by
+year and \code{TRUE} by month.  An open end of a timespan likewise reaches
 before or after any time, so March of an unknown year is neither before
 year -1 nor after 10001, and \code{timespan(NA, "2015")} is neither before nor
 after -0044.

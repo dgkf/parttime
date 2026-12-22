@@ -244,8 +244,9 @@ test_that("comparisons to a resolution use the fields down to it", {
   expect_identical(as.logical(unknown_year, res = "month"), NA)
   expect_identical(as.logical(unknown_year, res = "day"), FALSE)
 
+  # truncated to the year both are 2015, and 2015 is not before 2015
   before <- as.parttime("2015-04") < as.parttime("2015-06")
-  expect_identical(as.logical(before, res = "year"), NA)
+  expect_identical(as.logical(before, res = "year"), FALSE)
   expect_identical(as.logical(before, res = "month"), TRUE)
 
   # an unknown offset can move a value into the year before or after
@@ -494,4 +495,29 @@ test_that("an unknown offset leaves uncertain every field its shift can change",
   # a known offset leaves every field as it is
   known <- parttime(2019, 1, 1, tzhour = 0)
   expect_identical(fields(known == known), c(TRUE, TRUE, TRUE, NA, NA))
+})
+
+test_that("an ordering by a field compares the values truncated to it", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  by_field <- function(cmp) unname(attr(cmp, "pttm_lgl")[1, c("year", "month", "day", "sec")])
+  pt_ <- as.parttime
+
+  expect_identical(by_field(pt_("2019") < pt_("2020")), c(TRUE, TRUE, TRUE, TRUE))
+  expect_identical(definitely(pt_("2019") < pt_("2020"), by = "year"), TRUE)
+  expect_identical(by_field(pt_("2019-05") < pt_("2019-06")), c(FALSE, TRUE, TRUE, TRUE))
+  expect_identical(definitely(pt_("2019-05") < pt_("2019-06"), by = "month"), TRUE)
+  expect_identical(by_field(pt_("2019-05") <= pt_("2019-06")), c(TRUE, TRUE, TRUE, TRUE))
+  expect_identical(by_field(pt_("2019-06") > pt_("2019-05")), c(FALSE, TRUE, TRUE, TRUE))
+  expect_identical(by_field(pt_("2019-06") >= pt_("2019-05")), c(TRUE, TRUE, TRUE, TRUE))
+  # a field unknown in one value is uncertain from that field on
+  expect_identical(by_field(pt_("2019") < pt_("2019-06")), c(FALSE, NA, NA, NA))
+  expect_identical(by_field(pt_("2019") <= pt_("2019-06")), c(TRUE, NA, NA, NA))
+  # the last column is the times themselves: the first second of 2015 can be
+  # any of the times of 2015 or not
+  expect_identical(by_field(pt_("2015-01-01T00:00:00") < pt_("2015")), c(FALSE, NA, NA, NA))
+  # a value with an offset is truncated in UTC: 23:00-05:00 is the next day
+  expect_identical(
+    by_field(pt_("2019-12-31T23:00-05:00") > pt_("2019-12-31T23:00Z")),
+    c(TRUE, TRUE, TRUE, TRUE)
+  )
 })
