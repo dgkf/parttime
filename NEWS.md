@@ -419,6 +419,10 @@
 * Adding or subtracting a missing lubridate period gives a value that is wholly
   missing, its UTC offset included, so `vctrs::vec_detect_missing()` and
   `dplyr::coalesce()` treat it as missing.  It kept the offset.
+* `definitely()`, `possibly()` and `as.logical()` of a comparison take one
+  resolution, a field name or a whole column number, and stop with an error of
+  class `parttime_invalid_argument` for anything else.  Two names or none
+  stopped with an unrelated error, and `by = 1.5` was read as column 1.
 
 # parttime 0.1.2
 
