@@ -265,3 +265,44 @@ test_that("an end before the start is read at the start at every field", {
   )
   expect_identical(by_field(a == b), matrix(c(NA, NA, FALSE, FALSE, FALSE, FALSE), 1))
 })
+
+test_that("the record proxies of an empty timespan vector are empty", {
+  z <- as.timespan("2019")[0]
+  expect_identical(vctrs::vec_order(z), integer(0))
+  expect_identical(vctrs::vec_sort(z), z)
+  expect_identical(nrow(vctrs::vec_proxy_order(z)), 0L)
+  expect_identical(ncol(vctrs::vec_proxy_order(z)), 17L)
+  expect_identical(vctrs::vec_proxy_equal(z), character(0))
+  expect_identical(mtfrm(z), character(0))
+  expect_identical(unique(z), z)
+  skip_if_not_installed("dplyr")
+  df <- data.frame(id = integer(0))
+  df$span <- z
+  expect_identical(nrow(dplyr::arrange(df, span)), 0L)
+  expect_identical(nrow(dplyr::count(df, span)), 0L)
+})
+
+test_that("every missing timespan is the same record, whatever its inclusivity", {
+  nn <- c(
+    as.timespan(NA), timespan(NA, NA, c(FALSE, FALSE)),
+    c(as.timespan("2019"), NA)[2]
+  )
+  expect_identical(duplicated(nn), c(FALSE, TRUE, TRUE))
+  expect_true(all(is.na(as.matrix(vctrs::vec_proxy_order(nn)))))
+  skip_if_not_installed("dplyr")
+  left <- data.frame(id = 1:3)
+  left$span <- nn
+  right <- data.frame(label = "missing")
+  right$span <- nn[1]
+  expect_identical(dplyr::left_join(left, right, by = "span")$label, rep("missing", 3))
+})
+
+test_that("an offset written -00:00 is the same record as Z", {
+  z <- timespan("2019-01-01T00:00:00Z", "2020-01-01T00:00:00Z")
+  minus <- timespan("2019-01-01T00:00:00-00:00", "2020-01-01T00:00:00-00:00")
+  expect_identical(1 / vctrs::field(minus, "tmspn_arr")[1, "tzhour", "lb"], -Inf)
+  expect_identical(as.logical(z == minus), TRUE)
+  expect_identical(duplicated(c(z, minus)), c(FALSE, TRUE))
+  expect_identical(match(minus, z), 1L)
+  expect_identical(vctrs::vec_order(c(minus, z, minus)), 1:3)
+})

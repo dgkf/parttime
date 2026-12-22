@@ -79,12 +79,25 @@ mtfrm.timespan <- function(x) {
 # number written in full binary precision ("%a"), and `NA` for a missing
 # timespan.
 timespan_key <- function(x) {
-  arr <- vctrs::field(x, "tmspn_arr")
-  values <- matrix(arr, nrow = dim(arr)[[1L]])
+  values <- timespan_values(x)
   text <- ifelse(is.na(values), "NA", sprintf("%a", values))
   dim(text) <- dim(values)
   key <- apply(cbind(text, vctrs::field(x, "tmspn_open_end")), 1, paste, collapse = "|")
   key <- as.character(key)
   key[is.na(x)] <- NA_character_
   key
+}
+
+# The array of each timespan as one row of numbers, the fields of the start
+# and then of the end (`year_lb`, ..., `inclusive_ub`), with -0 read as 0, as
+# a UTC offset written "-00:00" is
+timespan_values <- function(x) {
+  arr <- vctrs::field(x, "tmspn_arr")
+  values <- matrix(arr, nrow = dim(arr)[[1L]], ncol = prod(dim(arr)[2:3])) + 0
+  colnames(values) <- paste(
+    rep(dimnames(arr)[[2L]], times = dim(arr)[[3L]]),
+    rep(dimnames(arr)[[3L]], each = dim(arr)[[2L]]),
+    sep = "_"
+  )
+  values
 }

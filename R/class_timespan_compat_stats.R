@@ -92,17 +92,10 @@ vec_proxy_compare.timespan <- function(x, ...) {
 #' @importFrom vctrs vec_proxy_order
 #' @export
 vec_proxy_order.timespan <- function(x, ...) {
-  arr <- vctrs::field(x, "tmspn_arr")
-  values <- matrix(arr, nrow = dim(arr)[[1L]])
-  colnames(values) <- paste(
-    rep(dimnames(arr)[[2L]], times = 2L),
-    rep(dimnames(arr)[[3L]], each = dim(arr)[[2L]]),
-    sep = "_"
-  )
-  out <- as.data.frame(values)
+  out <- as.data.frame(timespan_values(x))
   out$open_end <- vctrs::field(x, "tmspn_open_end")
-  # a missing timespan is missing in every column, as vctrs reads missingness
-  out$open_end[is.na(x)] <- NA
+  # a missing timespan is missing in every column, which is how vctrs knows it
+  out[is.na(x), ] <- NA
   out
 }
 
