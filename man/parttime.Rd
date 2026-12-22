@@ -11,7 +11,7 @@ parttime(
   hour = NA,
   min = NA,
   sec = NA,
-  tzhour = interpret_tz(getOption("parttime.assume_tz_offset", NA))/60
+  tzhour = assumed_tz_offset()/60
 )
 }
 \arguments{
@@ -27,7 +27,10 @@ parttime(
 
 \item{sec}{numeric vector to use for partial time sec component}
 
-\item{tzhour}{numeric vector to use for partial time tzhour component}
+\item{tzhour}{numeric vector to use for partial time tzhour component, the
+UTC offset in hours.  The default is the assumed offset, which is UTC
+unless the option \code{parttime.assume_tz_offset} says otherwise; see
+\link{parttime_options}.}
 }
 \value{
 A \code{partial_time} object. See Details section for further information.

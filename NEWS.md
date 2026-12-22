@@ -10,6 +10,69 @@
   `subclass` argument of `pillar::new_pillar_shaft()`. pillar 1.4.0 or later is
   now required. (@billdenney)
 
+* Bring the tooling up to date (#59).
+* Print an unknown datetime component as `?` rather than as zero (#60).
+* Do not count an assumed UTC offset as a recorded value (#61).
+* Subtract the UTC offset when converting to GMT (#62).
+* Cast Date and POSIXt to a partial time (#65).
+* Remove unreachable internal code (#66).
+* Convert a negative UTC offset to a date-time (#67).
+* Write a UTC offset with one sign and its own hour and minute (#68).
+* Do not parse a value that names no real date-time (#69).
+* Count a day before the first from the month before (#70).
+* Compare partial times as the times they can denote (#71).
+* Answer NA when a comparison has a missing value (#72).
+* Keep a recorded UTC offset when imputation leaves a value partial (#73).
+* Impute the latest time as a whole second (#74).
+* A value recorded without a UTC offset is assumed to be in UTC without the
+  package setting an option or printing a message when it loads, so a script
+  gives the same result in any time zone.  The option
+  `parttime.assume_tz_offset` still sets another fixed offset, or `NA` to assume
+  nothing, and is documented in `?parttime_options`.  Unset (`NULL`) now means
+  UTC where it meant that nothing was assumed, and it is what
+  `getOption("parttime.assume_tz_offset")` gives after loading, where that gave
+  0.  A time zone name in the option
+  is an error, where it was read as the offset that zone had on 1970-01-01;
+  handling of time zones is planned.
+* `parse_to_parttime_matrix()`, `parse_iso8601_datetime()` and
+  `parse_cdisc_datetime()` give a matrix with no rows for an empty vector,
+  where they stopped with an error.
+* An ISO 8601 week date is converted by the ISO 8601 rule: week 1 is the week
+  that holds 4 January and weekday 1 is Monday, so `"2006-W02-5"` is 2006-01-13
+  (it was read as 2006-01-12) and `"2009-W01-1"` is 2008-12-29, in the year
+  before.  A week that its year does not have is not parsed: week 00, or week
+  53 of a year that has 52.  `as.timespan("2005-W13")` is the seven days from
+  Monday 2005-03-28, where it started on Sunday 2005-03-27.
+* Day 360 of a year is parsed: `"2019-360"` is 2019-12-26, where it was `NA`.
+* An ordinal date or a week date in a year before 0000 is converted:
+  `"-0044-060"` is 29 February of that year, where it kept only the year.
+* A decimal comma is read: `"2011-06-13T08:35:32,123"` has 32.123 seconds,
+  where the seconds were lost with a base R warning.
+* A fraction of an hour is read as one: `"2011-06-13T08.5"` is 08:30:00, where
+  it was read as hour 8 with an unknown minute and 30 seconds.  A fraction of
+  an hour or of a minute is resolved to the nanosecond, so `"T08:30.03"` has
+  1.8 seconds and not 1.7999999999999998.
+* A lowercase `z` after a time is read as UTC, as RFC 3339 allows:
+  `"2011-06-13T08:35:32z"` took the assumed offset, or none.
+* `parse_cdisc_datetime()` reads a UTC offset or `Z` after a time, in the form
+  the SDTMIG gives (`"2003-12-15T13:14:17+05:00"`, `"2003-12-15T13:14:17Z"`),
+  where every value with one was `NA`.
+* `parse_cdisc_datetime()` gives its missing-in-the-middle warning for every
+  value with an unknown component before a known one, such as `"2003---15"`
+  and `"2003-12-15T-:15"`, where it warned only when the year was the unknown
+  one (`"--12-15"`, which still warns).
+* `parse_cdisc_datetime(warn = FALSE)` silences its missing-in-the-middle
+  warning, as `warn = FALSE` silences the warning of `parse_iso8601_datetime()`;
+  the argument was accepted and ignored.
+* An offset with minutes is read after a time that has only an hour:
+  `"2015-04-13T10+05:30"` and `"2015-04-13T10.5+05:30"` were `NA`, while
+  `"2015-04-13T10+05"` and `"2015-04-13T10:30+05:30"` were parsed.
+* `parse_cdisc_datetime()` does not parse an offset written after a time that
+  is unknown throughout, such as `"2003-12-15T-Z"`.
+* Seconds written with more digits than a number holds no longer round up to
+  60: `"2015-04-13T10:30:59.99999999999999999"` is a nanosecond below 60
+  seconds, in both parsers.
+
 # parttime 0.1.2
 
 * Minor updates to documentation to handle new `R CMD check` `NOTE`s. 

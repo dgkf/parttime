@@ -17,7 +17,11 @@ a vector of \code{partial_time} objects with normalized days of the month
 Normalize days in month back to day limit for a given month
 }
 \examples{
-x <- as.parttime(c("2019", "2019-02-31", "2019-01-05", "2016-02-31", "2016-01-05"))
+x <- parttime(
+  year = c(2019, 2019, 2019, 2016, 2016),
+  month = c(NA, 2, 1, 2, 1),
+  day = c(NA, 31, 5, 31, 5)
+)
 parttime:::normalize_month_day(x)
 
 }

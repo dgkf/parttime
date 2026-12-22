@@ -22,6 +22,18 @@ Handler for Ops generics for partial_time objects
 \code{partial_time} objects only implement binary operators \code{==} and \code{!=}. For
 other operators, \code{partial_time}s are first converted to \code{partial_timespan}s
 for operator evaluation.
+
+\code{<}, \code{<=}, \code{>} and \code{>=} answer for every time the two values can denote: an
+unknown field can be anything in its range, and an unknown offset anything
+from -12:00 to +14:00. The answer is \code{TRUE} when the relation holds for every
+such pair of times, \code{FALSE} when it holds for none, and \code{NA} otherwise.
+
+\code{==} is \code{TRUE} only for two values that each denote one time, and the same
+one. It is \code{FALSE} when one value ends before the other begins, or when both
+are recorded at the same offset and a field known to both differs. In every
+other case it is \code{NA}; that includes two values at different or unknown
+offsets whose times interleave without ever coinciding. \code{!=} is the negation
+of \code{==}.
 }
 \examples{
 #                 when assume_tz "GMT"         when assume_tz NA
