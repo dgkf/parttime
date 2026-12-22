@@ -445,3 +445,33 @@ test_that("comparisons agree with the enumerated times of every partial form", {
   # the last second of a year against the first of the next
   expect_enumerated_comparisons(c(2015, 12, 31, 23, 59, 59), c(2016, 1, 1, 0, 0, 0), years)
 })
+
+test_that("an unknown year and an open end are unbounded in a comparison", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  # March of an unknown year can be before year -1 or after 10001
+  expect_identical(as.logical(parttime(month = 3) < parttime(-1, 1, 1, tzhour = 0)), NA)
+  expect_identical(as.logical(parttime(month = 3) > parttime(10001, 1, 1, tzhour = 0)), NA)
+  expect_identical(as.logical(parttime(NA, 2, 29) < parttime(9999, 3, 1, tzhour = 0)), NA)
+  expect_identical(as.logical(parttime(month = 3) == parttime(-1, 3, 4, tzhour = 0)), NA)
+
+  # an open start reaches before -0044, as includes() finds
+  early <- as.timespan("-0044-03-15")
+  to_2015 <- timespan(NA, "2015")
+  expect_identical(includes(to_2015, early), TRUE)
+  expect_identical(as.logical(early < to_2015), NA)
+  expect_identical(as.logical(early > to_2015), NA)
+  # an open end reaches past the last second of 9999
+  expect_identical(
+    as.logical(timespan("2015", NA) < as.timespan("9999-12-31T23:59:59-12:00")),
+    NA
+  )
+  # a bounded side still decides
+  expect_identical(as.logical(as.timespan("2015") < timespan(NA, "2010")), FALSE)
+  expect_identical(as.logical(as.timespan("2015") > timespan(NA, "2010")), TRUE)
+  expect_identical(as.logical(timespan("2015", NA) > as.timespan("2010")), TRUE)
+  # an unknown year with a known end is bounded above by it
+  expect_identical(
+    as.logical(timespan(parttime(month = 3), as.parttime("2020")) < as.timespan("2021")),
+    TRUE
+  )
+})

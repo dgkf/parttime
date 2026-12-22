@@ -461,6 +461,11 @@
   class `parttime_impute_day_conflict`, where the day was clamped to the end of
   the month.  The end of the timespan of 29 February of an unknown year is in
   9996, where it was 9999-03-02.
+* In `<`, `<=`, `>`, `>=` and `==`, an unknown year can be any year and an
+  open end of a timespan reaches before or after any time.  They stood for the
+  years 0000 and 9999, so `parttime(month = 3) < parttime(-1, 1, 1)` was
+  `FALSE`, and `as.timespan("-0044-03-15") < timespan(NA, "2015")` was `TRUE`
+  where `includes()` finds it inside; both are now `NA`.
 
 # parttime 0.1.2
 

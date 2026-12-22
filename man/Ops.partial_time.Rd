@@ -27,9 +27,13 @@ of its operands, and so does \code{\link[=diff]{diff()}}, which subtracts. Addin
 \code{Period} has a method of its own.
 
 \code{<}, \code{<=}, \code{>} and \code{>=} answer for every time the two values can denote: an
-unknown field can be anything in its range, and an unknown offset anything
-from -12:00 to +14:00. The answer is \code{TRUE} when the relation holds for every
-such pair of times, \code{FALSE} when it holds for none, and \code{NA} otherwise.
+unknown field can be anything in its range, an unknown year any year at all,
+and an unknown offset anything from -12:00 to +14:00. The answer is \code{TRUE}
+when the relation holds for every such pair of times, \code{FALSE} when it holds
+for none, and \code{NA} otherwise.  An open end of a timespan likewise reaches
+before or after any time, so March of an unknown year is neither before
+year -1 nor after 10001, and \code{timespan(NA, "2015")} is neither before nor
+after -0044.
 
 \code{==} is \code{TRUE} only for two values that each denote one time, and the same
 one. It is \code{FALSE} when one value ends before the other begins, or when both

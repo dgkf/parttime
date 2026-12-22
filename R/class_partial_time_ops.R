@@ -68,11 +68,44 @@ compare_gmt_timespans <- function(e1, e2) {
 
 
 
+# Which ends of each timespan are unbounded: a bound with no date or time
+# field, or one whose year is unknown, which can be any year at all.
+# `as.timespan()` writes the end of a value with an unknown year in the last
+# four-digit year that has its date (9999, 10000 after a carry, or 9996 for 29
+# February), so with the year of the start unknown such an end is unbounded
+# too.
+open_ends <- function(x) {
+  arr <- vctrs::field(x, "tmspn_arr")
+  dt <- !dimnames(arr)[[2]] %in% c("tzhour", "inclusive")
+  empty <- function(bound) rowSums(!is.na(arr[, dt, bound, drop = FALSE])) == 0
+  lb_year <- arr[, "year", "lb"]
+  ub_year <- arr[, "year", "ub"]
+  list(
+    below = empty("lb") | is.na(lb_year),
+    above = empty("ub") | is.na(ub_year) | (is.na(lb_year) & ub_year >= 9996)
+  )
+}
+
+# The signs of `e1 - e2` at each resolution, as the least and the greatest
+# they can be (see compare_timespans()), for timespans not yet completed.  The
+# bounds are completed to compare them, and an unbounded end then decides the
+# side it is on: a start that can be as early as any time can make `e1 - e2`
+# negative at every resolution, and an end that can be as late as any time
+# positive, whatever the completed bounds say.
+compare_spans <- function(e1, e2) {
+  open1 <- open_ends(e1)
+  open2 <- open_ends(e2)
+  signs <- compare_gmt_timespans(complete_timespan(e1), complete_timespan(e2))
+  signs$least[open1$below | open2$above, ] <- -1
+  signs$greatest[open1$above | open2$below, ] <- 1
+  signs
+}
+
 gt_lt_gte_lte_timespans <- function(generic, e1, e2) {
   na <- ifelse(is.na(e1) | is.na(e2), NA_integer_, 0)
 
   # build comparison matrices
-  x <- compare_gmt_timespans(e1, e2)
+  x <- compare_spans(e1, e2)
 
   # apply comparison, which is settled where both extremes answer alike
   least <- do.call(generic, list(cbind(na, x$least), 0))
@@ -120,10 +153,7 @@ eq_parttime_matrix <- function(e1, e2) {
   x[differ] <- FALSE
 
   # at full resolution: one time each and the same one, or none in common
-  signs <- compare_gmt_timespans(
-    complete_timespan(as.timespan(e1)),
-    complete_timespan(as.timespan(e2))
-  )
+  signs <- compare_spans(as.timespan(e1), as.timespan(e2))
   least <- signs$least[, ncol(signs$least)]
   greatest <- signs$greatest[, ncol(signs$greatest)]
   same_tz <- e1_mat[, tz] == e2_mat[, tz]
@@ -270,9 +300,13 @@ chooseOpsMethod.timespan <- chooseOpsMethod.partial_time
 #' `Period` has a method of its own.
 #'
 #' `<`, `<=`, `>` and `>=` answer for every time the two values can denote: an
-#' unknown field can be anything in its range, and an unknown offset anything
-#' from -12:00 to +14:00. The answer is `TRUE` when the relation holds for every
-#' such pair of times, `FALSE` when it holds for none, and `NA` otherwise.
+#' unknown field can be anything in its range, an unknown year any year at all,
+#' and an unknown offset anything from -12:00 to +14:00. The answer is `TRUE`
+#' when the relation holds for every such pair of times, `FALSE` when it holds
+#' for none, and `NA` otherwise.  An open end of a timespan likewise reaches
+#' before or after any time, so March of an unknown year is neither before
+#' year -1 nor after 10001, and `timespan(NA, "2015")` is neither before nor
+#' after -0044.
 #'
 #' `==` is `TRUE` only for two values that each denote one time, and the same
 #' one. It is `FALSE` when one value ends before the other begins, or when both
@@ -380,11 +414,8 @@ Ops.timespan <- function(e1, e2) {
   e1 <- operands$e1
   e2 <- operands$e2
 
-  # Missingness is read before the bounds are completed, which fills every
-  # component and leaves nothing to tell a missing value by.
+  # Missingness and open ends are read before the bounds are completed, which
+  # fills every component and leaves nothing to tell either by.
   na <- is.na(e1) | is.na(e2)
-  missing_parttime_logical(
-    f(.Generic, complete_timespan(e1), complete_timespan(e2)),
-    na
-  )
+  missing_parttime_logical(f(.Generic, e1, e2), na)
 }
