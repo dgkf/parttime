@@ -438,6 +438,9 @@
   warning.  It gave the date of midnight at that offset, which was the day
   before for an offset ahead of `tz` (`"2019-03-04"` at +05:30 gave
   `2019-03-03`), and `NA` with a warning for a value with no offset.
+* An open end of a timespan prints as `..`, as ISO 8601-2 writes it:
+  `timespan("2019", NA)` prints `[2019 — ..)`, where it printed
+  `[2019 — ????-??-?? ??:??:??)` even with `verbose = FALSE`.
 
 # parttime 0.1.2
 
