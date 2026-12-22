@@ -433,6 +433,11 @@
   whole fraction of a second, where they rounded it to the millisecond.
   `"2024-03-10T23:59:59.9996Z"` converts to the last millisecond of 10 March
   and `as.Date()` gives `2024-03-10`, where both were in 11 March.
+* `as.Date()` of a value with a date and no time of day gives the date
+  written, whatever its UTC offset and whether or not it has one, without a
+  warning.  It gave the date of midnight at that offset, which was the day
+  before for an offset ahead of `tz` (`"2019-03-04"` at +05:30 gave
+  `2019-03-03`), and `NA` with a warning for a value with no offset.
 
 # parttime 0.1.2
 

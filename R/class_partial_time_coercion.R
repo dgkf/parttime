@@ -547,15 +547,18 @@ as.matrix.partial_time <- function(x, ...) {
 #'
 #' A conversion that meets one of these gives one warning.  `as.Date()` reads
 #' the time of day only to place the instant, so it warns for a missing year,
-#' month, day or offset and not for a missing time.  To choose the missing
+#' month, day or offset and not for a missing time.  A value with a date and
+#' no time of day names a date, not an instant: `as.Date()` gives the date
+#' written, whatever its offset and whether or not it has one, with no
+#' warning.  To choose the missing
 #' values, fill them in with [impute_time()] before converting.  A value that
 #' is wholly missing converts to `NA` without a warning.
 #'
 #' The UTC offset is taken out, so two values that name the same instant with
-#' different offsets convert to the same result.  `as.Date()` gives the date of
-#' the instant on the clock of `tz`, which is not always the date that was
-#' written: `"2019-03-04T23:30-05:00"` is 04:30 UTC on 5 March, and converts to
-#' `2019-03-05`.
+#' different offsets convert to the same result.  For a value with a time of
+#' day, `as.Date()` gives the date of the instant on the clock of `tz`, which
+#' is not always the date that was written: `"2019-03-04T23:30-05:00"` is
+#' 04:30 UTC on 5 March, and converts to `2019-03-05`.
 #'
 #' The second is converted with its whole fraction, as far as a double holds
 #' it (about a microsecond for a date in this century), and is not rounded:
@@ -594,8 +597,17 @@ as.POSIXlt.partial_time <- function(x, ..., warn = TRUE) {
 #' @rdname partial_time_conversion
 #' @export
 as.Date.partial_time <- function(x, tz = "GMT", ..., warn = TRUE) {
-  if (warn) warn_partial(x, "year", "month", "day", "tzhour")
-  as.Date(as.POSIXlt(x, tz = tz, ..., warn = FALSE))
+  m <- vctrs::field(x, "pttm_mat")
+  # A date with no time of day names a date, not an instant: it converts to
+  # the date written, whatever its offset, known or not.
+  written <- is.na(m[, "hour"]) &
+    rowSums(is.na(m[, c("year", "month", "day"), drop = FALSE])) == 0
+  if (warn) warn_partial(x, "year", "month", "day", "tzhour", skip = written)
+  out <- as.Date(as.POSIXlt(x, tz = tz, ..., warn = FALSE))
+  out[written] <- as.Date(
+    civil_to_days(m[written, "year"], m[written, "month"]) + m[written, "day"] - 1
+  )
+  out
 }
 
 

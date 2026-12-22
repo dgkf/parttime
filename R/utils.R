@@ -82,15 +82,16 @@ warn_repr_data_loss <- function(x, includes, excludes) {
 
 
 # Warn when a conversion needs a field that a value does not record.  `...`
-# names the fields the conversion reads, and every field when empty.  A value
+# names the fields the conversion reads, and every field when empty; `skip`
+# marks values that the conversion reads without them.  A value
 # that records nothing converts to `NA` as any missing value does, and is not
 # reported.  The warning carries the call of the conversion, not this one.
-warn_partial <- function(x, ...) {
+warn_partial <- function(x, ..., skip = FALSE) {
   fields <- c(...)
   if (!length(fields)) fields <- datetime_parts
 
   unknown <- is.na(vctrs::field(x, "pttm_mat")[, fields, drop = FALSE])
-  partial <- !is.na(x) & rowSums(unknown) > 0
+  partial <- !is.na(x) & !skip & rowSums(unknown) > 0
   if (!any(partial)) return(invisible(NULL))
 
   lacking <- fields[colSums(unknown[partial, , drop = FALSE]) > 0]
