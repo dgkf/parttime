@@ -1,4 +1,4 @@
-url: ~
+url: https://humanpred.github.io/parttime/
 
 template:
   bootstrap: 5
@@ -61,7 +61,6 @@ reference:
   - propagate_na
   - reflow_fields
   - to_gmt
-  - trim
 - title: Indexing and indexed assignment
   desc: >
     Base-R-style vector indexing and assignment as a vector, or accessors to the
