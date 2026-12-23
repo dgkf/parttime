@@ -167,6 +167,69 @@
   writes midnight as a date alone, so only the date was imputed, and the
   offset was lost.  A value of a type that `as.parttime()` does not convert,
   such as a number, is now an error, where it was read as text.
+* `rep()` of a partial time repeats as base R does: `rep(x, 2)` repeats the
+  whole vector, where it repeated each element, and `times` takes one count per
+  element.
+* `head()` and `tail()` of a partial time work.  They stopped because `dim()`
+  gave the length, which made a partial time look like an array to base R.
+  `dim()` now gives `NULL`, as for any other vector, so `nrow()` does too; use
+  `length()`.
+* `x[] <- value` assigns every element of a partial time, where it stopped.
+  `x[i] <- value` reads `i` as `x[i]` does, so an index that is missing, is a
+  negative position past the end, or is a logical vector of another length is
+  an error.  A positive position past the end lengthens the vector, as it does
+  for a base R vector, with missing values in between, so `rbind()` of data
+  frames that hold a partial time column works.  Reading or assigning a field
+  of an empty vector, `x[, "month"]`, works.
+* `max()` and `min()` of one partial time with `na.rm = TRUE` return it, where
+  they stopped.  Of no values, or of only missing values with `na.rm = TRUE`,
+  they return a missing value with a warning, where they stopped; base R gives
+  an infinite `Date` in that case, which a partial time cannot hold.  Values
+  that agree in every field they share no longer stop `na.rm = TRUE`.
+* `sort()`, `order()`, `min()`, `max()` and `range()` place a partial time by
+  the time it denotes, in UTC, where they compared the fields as written:
+  `10:00+05:00` now sorts before `08:00Z`, and for values with every field
+  known they agree with `<`.  A partial value with an offset other than zero
+  can still be placed otherwise than `<` finds, because only its known fields
+  are converted: one with no time of day, and one with its hour known and its
+  minute unknown at an offset that has minutes.
+  `vctrs::vec_order()`, `vctrs::vec_sort()` and `dplyr::arrange()` use the same
+  key.  A value with an unknown offset is placed as written.  Values at the
+  same time share a rank, so `order(x, y)` goes on to `y` for them.  `range()`
+  has a method and returns `min()` then `max()`.  See `?xtfrm.partial_time`.
+* `parttime::pmax()` and `parttime::pmin()` no longer exist, so attaching the
+  package no longer masks base R's for every class.  `base::pmax()` and
+  `base::pmin()` work on a partial time and are what `pmax(x, y)` now calls:
+  they recycle, treat a missing value as for any vector, and follow the UTC
+  offset as `<` does.  Two things differ from the removed functions.  Where
+  `<` cannot say which value is the earlier (`"2017"` and `"2017-01"`), the
+  value of the first argument is kept, where the less complete one was
+  returned; and `na.rm = TRUE` concerns wholly missing values only, where it
+  also made the more complete value win.  Give them partial times: convert
+  other arguments with `as.parttime()` first.  The first argument must be a
+  partial time, since `pmax("2020", x)` returns a list without a warning, as it
+  did before.  See "Elementwise extremes" in `?max.partial_time`.
+* The help for `max()` and `min()` says what they return for partial values
+  (an unknown field is a missing value, so without `na.rm` the value that says
+  least wins among those level so far), and its example runs.
+* A partial time combines with a `Date` or a `POSIXct` into a partial time,
+  where `c(x, as.Date("2020-01-01"))` stopped.  The other values are converted
+  as `as.parttime()` converts them.  This holds for `c()` when its first
+  argument is a partial time, and in any order for `vctrs::vec_c()`,
+  `dplyr::bind_rows()`, `dplyr::if_else()`, `dplyr::coalesce()` and joins.  See
+  `?vec_ptype2.partial_time`.
+* `c(x, "2020")` works when `x` is a partial time, where it stopped: `c()`
+  converts text with `as.parttime()`, which warns of text it cannot parse and
+  gives a missing value for it.  Text has no common type with a partial time,
+  so `vctrs::vec_c()`, `dplyr::bind_rows()`, `dplyr::if_else()`,
+  `dplyr::coalesce()` and joins still refuse the combination, as before:
+  otherwise a text column would be read as dates, and a join would match text
+  that does not parse to a missing key.  Convert text with `as.parttime()`
+  first.
+* parttime requires vctrs 0.4.0 or later, where it asked for 0.2.0.  Assignment
+  with `x[i] <- value` needs `vctrs::vec_as_location(missing = "error")` to
+  refuse every form of `NA` index, and ordering needs `vctrs::vec_order()` to
+  use the comparison proxy of the class.
 
 # parttime 0.1.2
 

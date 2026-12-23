@@ -136,15 +136,20 @@ test_that("extrema are NA with a missing value unless na.rm drops it", {
     expect_equal(plain(min(x, na.rm = TRUE, na.warn = FALSE)), "2014")
     expect_equal(plain(max(x, na.rm = TRUE, na.warn = FALSE)), "2015-04-13")
 
+    # With no offset assumed, the end of "2014" and the start of "2015-01" can
+    # each be up to a day either way, so `<` is NA for them, and base pmax()
+    # keeps the value of its first argument where `<` cannot tell.
+    later_of_fourth <- if (is.na(opt)) "2014" else "2015-01"
+
     expect_equal(plain(pmin(x, y)), c("NA", "2015-01", "NA", "2014", "NA"))
-    expect_equal(plain(pmax(x, y)), c("NA", "2015-04-13", "NA", "2015-01", "NA"))
+    expect_equal(plain(pmax(x, y)), c("NA", "2015-04-13", "NA", later_of_fourth, "NA"))
     expect_equal(
       plain(pmin(x, y, na.rm = TRUE)),
       c("2015-01", "2015-01", "2015-01", "2014", "2015-01")
     )
     expect_equal(
       plain(pmax(x, y, na.rm = TRUE)),
-      c("2015-01", "2015-04-13", "2015-01", "2015-01", "2015-01")
+      c("2015-01", "2015-04-13", "2015-01", later_of_fourth, "2015-01")
     )
   }
 })
