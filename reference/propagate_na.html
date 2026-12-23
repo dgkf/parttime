@@ -64,17 +64,13 @@ resolution time fields</p>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="as.parttime.html">as.parttime</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2019"</span>, <span class="st">"2019-02-31"</span>, <span class="st">"2019-01-05"</span>, <span class="st">"2016-02-31"</span>,</span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="as.parttime.html">as.parttime</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2019"</span>, <span class="st">"2019-02-28"</span>, <span class="st">"2019-01-05"</span>, <span class="st">"2016-02-29"</span>,</span></span>
 <span class="r-in"><span>  <span class="st">"2016-01-05"</span>, <span class="st">"2020-01-01 03:04:05.1234"</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Values could not be parsed (2 of 6 (33.3%)). Examples of unique failing</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> formats:</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span>     '2019-02-31'  </span>
 <span class="r-in"><span><span class="fu">vctrs</span><span class="fu">::</span><span class="fu"><a href="https://vctrs.r-lib.org/reference/fields.html" class="external-link">field</a></span><span class="op">(</span><span class="va">x</span>, <span class="st">"pttm_mat"</span><span class="op">)</span><span class="op">[</span>,<span class="st">"min"</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">23</span></span></span>
 <span class="r-in"><span><span class="fu">parttime</span><span class="fu">:::</span><span class="fu">propagate_na</span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;partial_time&lt;<span style="color: #949494;">YMDhms+tz</span>&gt;[6]&gt; </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "2019"                    <span style="color: #BB0000;">NA</span>                       </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [3] "2019<span style="color: #949494;">-0</span>1<span style="color: #949494;">-0</span>5"              <span style="color: #BB0000;">NA</span>                       </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;partial_time&lt;Y<span style="color: #949494;">MDhms+tz</span>&gt;[6]&gt; </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "2019"                    "2019<span style="color: #949494;">-0</span>2<span style="color: #949494;">-</span>28"             </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [3] "2019<span style="color: #949494;">-0</span>1<span style="color: #949494;">-0</span>5"              "2016<span style="color: #949494;">-0</span>2<span style="color: #949494;">-</span>29"             </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [5] "2016<span style="color: #949494;">-0</span>1<span style="color: #949494;">-0</span>5"              "2020<span style="color: #949494;">-0</span>1<span style="color: #949494;">-0</span>1 <span style="color: #949494;">0</span>3<span style="color: #949494;">:</span>23<span style="color: #949494;">:</span>05.123" </span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

@@ -18,13 +18,15 @@ is_iso8601_weekday(x)
 
 is_iso8601_yearday(x)
 
-is_iso8601_minfrac(x)
+is_iso8601_frac(x)
 
-recalc_md_from_weekday(x)
+is_missing_iso8601_week(x)
+
+recalc_ymd_from_weekday(x)
 
 recalc_md_from_yearday(x)
 
-recalc_sec_from_minfrac(x)
+recalc_ms_from_frac(x)
 ```
 
 ## Arguments
@@ -42,6 +44,21 @@ recalc_sec_from_minfrac(x)
 Test whether rows of the matrix represent a specific form, as evident by
 non-missing values in specific fields.
 
+## is_missing_iso8601_week
+
+Test whether rows of the matrix give a week that their year does not
+have. A year has 52 or 53 ISO 8601 weeks, numbered from 1.
+
 ## recalc\_\* functions
 
 Calculate canonical datetime fields from alternative representations
+
+`recalc_ymd_from_weekday()` follows ISO 8601: week 1 is the week that
+holds 4 January, and a week runs from Monday (weekday 1) to Sunday
+(weekday 7). The first days of week 1 can therefore be in the calendar
+year before, and the last days of the last week in the calendar year
+after, so the year is recalculated with the month and day.
+
+`recalc_ms_from_frac()` reads `frac` as a fraction of the last time
+field written: of the hour when there is no minute, and of the minute
+otherwise.

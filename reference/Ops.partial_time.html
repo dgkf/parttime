@@ -65,6 +65,16 @@ Details for more information on operator behaviors.</p>
     <p><code>partial_time</code> objects only implement binary operators <code>==</code> and <code>!=</code>. For
 other operators, <code>partial_time</code>s are first converted to <code>partial_timespan</code>s
 for operator evaluation.</p>
+<p><code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code> and <code>&gt;=</code> answer for every time the two values can denote: an
+unknown field can be anything in its range, and an unknown offset anything
+from -12:00 to +14:00. The answer is <code>TRUE</code> when the relation holds for every
+such pair of times, <code>FALSE</code> when it holds for none, and <code>NA</code> otherwise.</p>
+<p><code>==</code> is <code>TRUE</code> only for two values that each denote one time, and the same
+one. It is <code>FALSE</code> when one value ends before the other begins, or when both
+are recorded at the same offset and a field known to both differs. In every
+other case it is <code>NA</code>; that includes two values at different or unknown
+offsets whose times interleave without ever coinciding. <code>!=</code> is the negation
+of <code>==</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

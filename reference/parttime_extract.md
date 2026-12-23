@@ -44,7 +44,10 @@ x[[i, ...]] <- value
 
 - value:
 
-  typically an array-like R object of a similar class as `x`.
+  the replacement. Without `j`, a `partial_time`, or something
+  [`as.parttime()`](https://humanpred.github.io/parttime/reference/as.parttime.md)
+  converts to one, of length one or of the number of elements replaced.
+  With `j`, numbers for the field(s).
 
 - reflow:
 

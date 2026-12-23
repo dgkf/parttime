@@ -11,6 +11,13 @@
 - [`as.timespan()`](https://humanpred.github.io/parttime/reference/as.timespan.md)
   : Cast an object to a timespan
 
+## Options
+
+- [`parttime_options`](https://humanpred.github.io/parttime/reference/parttime_options.md)
+  [`parttime.assume_tz_offset`](https://humanpred.github.io/parttime/reference/parttime_options.md)
+  [`parttime.print_verbose`](https://humanpred.github.io/parttime/reference/parttime_options.md)
+  : Options that parttime reads
+
 ## Class Helpers
 
 - [`has_partial()`](https://humanpred.github.io/parttime/reference/has_partial.md)

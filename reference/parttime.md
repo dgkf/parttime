@@ -12,7 +12,7 @@ parttime(
   hour = NA,
   min = NA,
   sec = NA,
-  tzhour = interpret_tz(getOption("parttime.assume_tz_offset", NA))/60
+  tzhour = assumed_tz_offset()/60
 )
 ```
 
@@ -44,7 +44,10 @@ parttime(
 
 - tzhour:
 
-  numeric vector to use for partial time tzhour component
+  numeric vector to use for partial time tzhour component, the UTC
+  offset in hours. The default is the assumed offset, which is UTC
+  unless the option `parttime.assume_tz_offset` says otherwise; see
+  [parttime_options](https://humanpred.github.io/parttime/reference/parttime_options.md).
 
 ## Value
 

@@ -46,7 +46,7 @@
 <span>  hour <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  min <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  sec <span class="op">=</span> <span class="cn">NA</span>,</span>
-<span>  tzhour <span class="op">=</span> <span class="fu">interpret_tz</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"parttime.assume_tz_offset"</span>, <span class="cn">NA</span><span class="op">)</span><span class="op">)</span><span class="op">/</span><span class="fl">60</span></span>
+<span>  tzhour <span class="op">=</span> <span class="fu">assumed_tz_offset</span><span class="op">(</span><span class="op">)</span><span class="op">/</span><span class="fl">60</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -79,7 +79,10 @@
 
 
 <dt id="arg-tzhour">tzhour<a class="anchor" aria-label="anchor" href="#arg-tzhour"></a></dt>
-<dd><p>numeric vector to use for partial time tzhour component</p></dd>
+<dd><p>numeric vector to use for partial time tzhour component, the
+UTC offset in hours.  The default is the assumed offset, which is UTC
+unless the option <code>parttime.assume_tz_offset</code> says otherwise; see
+<a href="parttime_options.html">parttime_options</a>.</p></dd>
 
 </dl></div>
     <div class="section level2">

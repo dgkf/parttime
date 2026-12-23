@@ -22,12 +22,12 @@ a vector of `partial_time` objects with normalized days of the month
 ## Examples
 
 ``` r
-x <- as.parttime(c("2019", "2019-02-31", "2019-01-05", "2016-02-31", "2016-01-05"))
-#> Warning: Values could not be parsed (2 of 5 (40.0%)). Examples of unique failing
-#> formats:
-#> 
-#>     '2019-02-31'  
+x <- parttime(
+  year = c(2019, 2019, 2019, 2016, 2016),
+  month = c(NA, 2, 1, 2, 1),
+  day = c(NA, 31, 5, 31, 5)
+)
 parttime:::normalize_month_day(x)
 #> <partial_time<YMDhms+tz>[5]> 
-#> [1] "2019"       NA           "2019-01-05" NA           "2016-01-05" 
+#> [1] "2019"       "2019-02-28" "2019-01-05" "2016-02-29" "2016-01-05" 
 ```
