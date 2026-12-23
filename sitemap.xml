@@ -13,7 +13,6 @@
 <url><loc>https://humanpred.github.io/parttime/reference/c.partial_time.html</loc></url>
 <url><loc>https://humanpred.github.io/parttime/reference/definitely.html</loc></url>
 <url><loc>https://humanpred.github.io/parttime/reference/definitely.partial_time_logical.html</loc></url>
-<url><loc>https://humanpred.github.io/parttime/reference/dim.partial_time.html</loc></url>
 <url><loc>https://humanpred.github.io/parttime/reference/dot-i.html</loc></url>
 <url><loc>https://humanpred.github.io/parttime/reference/end.html</loc></url>
 <url><loc>https://humanpred.github.io/parttime/reference/eq_parttimes.html</loc></url>
@@ -56,10 +55,6 @@
 <url><loc>https://humanpred.github.io/parttime/reference/parttime_options.html</loc></url>
 <url><loc>https://humanpred.github.io/parttime/reference/pillar_shaft.partial_time.html</loc></url>
 <url><loc>https://humanpred.github.io/parttime/reference/plus-partial_time-Period-method.html</loc></url>
-<url><loc>https://humanpred.github.io/parttime/reference/pmax.html</loc></url>
-<url><loc>https://humanpred.github.io/parttime/reference/pmax.partial_time.html</loc></url>
-<url><loc>https://humanpred.github.io/parttime/reference/pmin.html</loc></url>
-<url><loc>https://humanpred.github.io/parttime/reference/pmin.partial_time.html</loc></url>
 <url><loc>https://humanpred.github.io/parttime/reference/possibly.html</loc></url>
 <url><loc>https://humanpred.github.io/parttime/reference/possibly.partial_time_logical.html</loc></url>
 <url><loc>https://humanpred.github.io/parttime/reference/propagate_na.html</loc></url>
@@ -87,6 +82,7 @@
 <url><loc>https://humanpred.github.io/parttime/reference/vec_cast.timespan.html</loc></url>
 <url><loc>https://humanpred.github.io/parttime/reference/vec_cast.timespan.numeric.html</loc></url>
 <url><loc>https://humanpred.github.io/parttime/reference/vec_cast.timespan.partial_time.html</loc></url>
+<url><loc>https://humanpred.github.io/parttime/reference/vec_ptype2.partial_time.html</loc></url>
 <url><loc>https://humanpred.github.io/parttime/reference/vec_ptype_abbr.partial_time.html</loc></url>
 <url><loc>https://humanpred.github.io/parttime/reference/vec_ptype_full.partial_time.html</loc></url>
 <url><loc>https://humanpred.github.io/parttime/reference/xtfrm.partial_time.html</loc></url>

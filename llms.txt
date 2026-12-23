@@ -384,25 +384,17 @@ The `partial_time` class is pretty complete. The `timespan` and
 - [`is.na(`*`<timespan>`*`)`](https://humanpred.github.io/parttime/reference/is.na.timespan.md)
   : Check if elements of a partial time vector is NA
 - [`max(`*`<partial_time>`*`)`](https://humanpred.github.io/parttime/reference/max.partial_time.md)
+  [`range(`*`<partial_time>`*`)`](https://humanpred.github.io/parttime/reference/max.partial_time.md)
   : Get the maximum of a parttime vector
 - [`min(`*`<partial_time>`*`)`](https://humanpred.github.io/parttime/reference/min.partial_time.md)
-  : Get the minimum of aparttime vector
-- [`pmax()`](https://humanpred.github.io/parttime/reference/pmax.md) :
-  Maxima and Minima
-- [`pmax(`*`<partial_time>`*`)`](https://humanpred.github.io/parttime/reference/pmax.partial_time.md)
-  : Get the elementwise maximum of parttime vectors
-- [`pmin()`](https://humanpred.github.io/parttime/reference/pmin.md) :
-  Maxima and Minima
-- [`pmin(`*`<partial_time>`*`)`](https://humanpred.github.io/parttime/reference/pmin.partial_time.md)
-  : Get the elementwise minimum of parttime vectors
-- [`dim(`*`<partial_time>`*`)`](https://humanpred.github.io/parttime/reference/dim.partial_time.md)
-  : parttime vector dimensions
+  : Get the minimum of a parttime vector
 - [`format(`*`<partial_time>`*`)`](https://humanpred.github.io/parttime/reference/format.partial_time.md)
   : Format a parttime object
 - [`format(`*`<pillar_shaft_partial_time>`*`)`](https://humanpred.github.io/parttime/reference/format.pillar_shaft_partial_time.md)
   : parttime pillar formatting
 - [`xtfrm(`*`<partial_time>`*`)`](https://humanpred.github.io/parttime/reference/xtfrm.partial_time.md)
-  : Rank a partial_time for base sorting and ordering
+  [`vec_proxy_compare(`*`<partial_time>`*`)`](https://humanpred.github.io/parttime/reference/xtfrm.partial_time.md)
+  : Put partial_times in order
 
 ### stats-style timeseries accessors
 
@@ -557,8 +549,16 @@ the underlying matrix.
   : Cast an array to a timespan
 - [`vec_cast(`*`<timespan.partial_time>`*`)`](https://humanpred.github.io/parttime/reference/vec_cast.timespan.partial_time.md)
   : Cast partial time to timespan, representing uncertainty as a range
+- [`vec_ptype2(`*`<partial_time.Date>`*`)`](https://humanpred.github.io/parttime/reference/vec_ptype2.partial_time.md)
+  [`vec_ptype2(`*`<Date.partial_time>`*`)`](https://humanpred.github.io/parttime/reference/vec_ptype2.partial_time.md)
+  [`vec_ptype2(`*`<partial_time.POSIXct>`*`)`](https://humanpred.github.io/parttime/reference/vec_ptype2.partial_time.md)
+  [`vec_ptype2(`*`<POSIXct.partial_time>`*`)`](https://humanpred.github.io/parttime/reference/vec_ptype2.partial_time.md)
+  : Common type of a partial_time and a date or date-time
 - [`vec_ptype_abbr(`*`<partial_time>`*`)`](https://humanpred.github.io/parttime/reference/vec_ptype_abbr.partial_time.md)
   : Abbreviated partial time class name
 - [`vec_ptype_full(`*`<partial_time>`*`)`](https://humanpred.github.io/parttime/reference/vec_ptype_full.partial_time.md)
   : Full parttime class name
+- [`xtfrm(`*`<partial_time>`*`)`](https://humanpred.github.io/parttime/reference/xtfrm.partial_time.md)
+  [`vec_proxy_compare(`*`<partial_time>`*`)`](https://humanpred.github.io/parttime/reference/xtfrm.partial_time.md)
+  : Put partial_times in order
 

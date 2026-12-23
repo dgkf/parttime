@@ -281,6 +281,118 @@
   does not convert, such as a number, is now an error, where it was read
   as text.
 
+- [`rep()`](https://rdrr.io/r/base/rep.html) of a partial time repeats
+  as base R does: `rep(x, 2)` repeats the whole vector, where it
+  repeated each element, and `times` takes one count per element.
+
+- [`head()`](https://rdrr.io/r/utils/head.html) and
+  [`tail()`](https://rdrr.io/r/utils/head.html) of a partial time work.
+  They stopped because [`dim()`](https://rdrr.io/r/base/dim.html) gave
+  the length, which made a partial time look like an array to base R.
+  [`dim()`](https://rdrr.io/r/base/dim.html) now gives `NULL`, as for
+  any other vector, so [`nrow()`](https://rdrr.io/r/base/nrow.html) does
+  too; use [`length()`](https://rdrr.io/r/base/length.html).
+
+- `x[] <- value` assigns every element of a partial time, where it
+  stopped. `x[i] <- value` reads `i` as `x[i]` does, so an index that is
+  missing, is a negative position past the end, or is a logical vector
+  of another length is an error. A positive position past the end
+  lengthens the vector, as it does for a base R vector, with missing
+  values in between, so [`rbind()`](https://rdrr.io/r/base/cbind.html)
+  of data frames that hold a partial time column works. Reading or
+  assigning a field of an empty vector, `x[, "month"]`, works.
+
+- [`max()`](https://rdrr.io/r/base/Extremes.html) and
+  [`min()`](https://rdrr.io/r/base/Extremes.html) of one partial time
+  with `na.rm = TRUE` return it, where they stopped. Of no values, or of
+  only missing values with `na.rm = TRUE`, they return a missing value
+  with a warning, where they stopped; base R gives an infinite `Date` in
+  that case, which a partial time cannot hold. Values that agree in
+  every field they share no longer stop `na.rm = TRUE`.
+
+- [`sort()`](https://rdrr.io/r/base/sort.html),
+  [`order()`](https://rdrr.io/r/base/order.html),
+  [`min()`](https://rdrr.io/r/base/Extremes.html),
+  [`max()`](https://rdrr.io/r/base/Extremes.html) and
+  [`range()`](https://rdrr.io/r/base/range.html) place a partial time by
+  the time it denotes, in UTC, where they compared the fields as
+  written: `10:00+05:00` now sorts before `08:00Z`, and for values with
+  every field known they agree with `<`. A partial value with an offset
+  other than zero can still be placed otherwise than `<` finds, because
+  only its known fields are converted: one with no time of day, and one
+  with its hour known and its minute unknown at an offset that has
+  minutes.
+  [`vctrs::vec_order()`](https://vctrs.r-lib.org/reference/vec_order.html),
+  [`vctrs::vec_sort()`](https://vctrs.r-lib.org/reference/vec_order.html)
+  and
+  [`dplyr::arrange()`](https://dplyr.tidyverse.org/reference/arrange.html)
+  use the same key. A value with an unknown offset is placed as written.
+  Values at the same time share a rank, so `order(x, y)` goes on to `y`
+  for them. [`range()`](https://rdrr.io/r/base/range.html) has a method
+  and returns [`min()`](https://rdrr.io/r/base/Extremes.html) then
+  [`max()`](https://rdrr.io/r/base/Extremes.html). See
+  [`?xtfrm.partial_time`](https://humanpred.github.io/parttime/reference/xtfrm.partial_time.md).
+
+- [`parttime::pmax()`](https://rdrr.io/r/base/Extremes.html) and
+  [`parttime::pmin()`](https://rdrr.io/r/base/Extremes.html) no longer
+  exist, so attaching the package no longer masks base R’s for every
+  class. [`base::pmax()`](https://rdrr.io/r/base/Extremes.html) and
+  [`base::pmin()`](https://rdrr.io/r/base/Extremes.html) work on a
+  partial time and are what `pmax(x, y)` now calls: they recycle, treat
+  a missing value as for any vector, and follow the UTC offset as `<`
+  does. Two things differ from the removed functions. Where `<` cannot
+  say which value is the earlier (`"2017"` and `"2017-01"`), the value
+  of the first argument is kept, where the less complete one was
+  returned; and `na.rm = TRUE` concerns wholly missing values only,
+  where it also made the more complete value win. Give them partial
+  times: convert other arguments with
+  [`as.parttime()`](https://humanpred.github.io/parttime/reference/as.parttime.md)
+  first. The first argument must be a partial time, since
+  `pmax("2020", x)` returns a list without a warning, as it did before.
+  See “Elementwise extremes” in
+  [`?max.partial_time`](https://humanpred.github.io/parttime/reference/max.partial_time.md).
+
+- The help for [`max()`](https://rdrr.io/r/base/Extremes.html) and
+  [`min()`](https://rdrr.io/r/base/Extremes.html) says what they return
+  for partial values (an unknown field is a missing value, so without
+  `na.rm` the value that says least wins among those level so far), and
+  its example runs.
+
+- A partial time combines with a `Date` or a `POSIXct` into a partial
+  time, where `c(x, as.Date("2020-01-01"))` stopped. The other values
+  are converted as
+  [`as.parttime()`](https://humanpred.github.io/parttime/reference/as.parttime.md)
+  converts them. This holds for [`c()`](https://rdrr.io/r/base/c.html)
+  when its first argument is a partial time, and in any order for
+  [`vctrs::vec_c()`](https://vctrs.r-lib.org/reference/vec_c.html),
+  [`dplyr::bind_rows()`](https://dplyr.tidyverse.org/reference/bind_rows.html),
+  [`dplyr::if_else()`](https://dplyr.tidyverse.org/reference/if_else.html),
+  [`dplyr::coalesce()`](https://dplyr.tidyverse.org/reference/coalesce.html)
+  and joins. See
+  [`?vec_ptype2.partial_time`](https://humanpred.github.io/parttime/reference/vec_ptype2.partial_time.md).
+
+- `c(x, "2020")` works when `x` is a partial time, where it stopped:
+  [`c()`](https://rdrr.io/r/base/c.html) converts text with
+  [`as.parttime()`](https://humanpred.github.io/parttime/reference/as.parttime.md),
+  which warns of text it cannot parse and gives a missing value for it.
+  Text has no common type with a partial time, so
+  [`vctrs::vec_c()`](https://vctrs.r-lib.org/reference/vec_c.html),
+  [`dplyr::bind_rows()`](https://dplyr.tidyverse.org/reference/bind_rows.html),
+  [`dplyr::if_else()`](https://dplyr.tidyverse.org/reference/if_else.html),
+  [`dplyr::coalesce()`](https://dplyr.tidyverse.org/reference/coalesce.html)
+  and joins still refuse the combination, as before: otherwise a text
+  column would be read as dates, and a join would match text that does
+  not parse to a missing key. Convert text with
+  [`as.parttime()`](https://humanpred.github.io/parttime/reference/as.parttime.md)
+  first.
+
+- parttime requires vctrs 0.4.0 or later, where it asked for 0.2.0.
+  Assignment with `x[i] <- value` needs
+  `vctrs::vec_as_location(missing = "error")` to refuse every form of
+  `NA` index, and ordering needs
+  [`vctrs::vec_order()`](https://vctrs.r-lib.org/reference/vec_order.html)
+  to use the comparison proxy of the class.
+
 ## parttime 0.1.2
 
 CRAN release: 2024-01-24

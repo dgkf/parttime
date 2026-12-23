@@ -52,7 +52,7 @@ internal matrix.</p>
 <span><span class="va">x</span><span class="op">[</span><span class="va">i</span>, <span class="va">j</span>, <span class="va">...</span><span class="op">]</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'partial_time'</span></span>
-<span><span class="va">x</span><span class="op">[[</span><span class="va">i</span>, <span class="va">j</span>, <span class="va">...</span>, <span class="va">value</span><span class="op">]</span><span class="op">]</span></span>
+<span><span class="va">x</span><span class="op">[[</span><span class="va">i</span>, <span class="va">j</span>, <span class="va">...</span><span class="op">]</span><span class="op">]</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'partial_time'</span></span>
 <span><span class="va">x</span><span class="op">[</span><span class="va">i</span>, <span class="va">j</span>, <span class="va">...</span>, reflow <span class="op">=</span> <span class="cn">TRUE</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">value</span></span>
@@ -71,23 +71,23 @@ element(s).</p></dd>
 
 
 <dt id="arg-i">i<a class="anchor" aria-label="anchor" href="#arg-i"></a></dt>
-<dd><p>indicies specifying elements to extract or replace. For further
-details, see <a href="https://rdrr.io/r/base/Extract.html" class="external-link">Extract</a>.</p></dd>
+<dd><p>indices specifying the elements to extract or replace. For further
+details, see <a href="https://rdrr.io/r/base/Extract.html" class="external-link">Extract</a>. Left out, as in <code>x[]</code> or <code>x[, j]</code>, it
+means every element. In <code>x[i] &lt;- value</code>, a positive position past the end
+lengthens the vector, as it does for a base R vector, and the elements in
+between are missing; <code><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind()</a></code> of data frames relies on that. Any other
+index that <code>x[i]</code> refuses is refused: one that is <code>NA</code>, a negative
+position past the end, a logical vector of another length, a name.</p></dd>
 
 
 <dt id="arg-j">j<a class="anchor" aria-label="anchor" href="#arg-j"></a></dt>
-<dd><p>column indicies specifying element(s) to extract or replace. For
+<dd><p>column indices specifying the field(s) to extract or replace. For
 further details, see <a href="https://rdrr.io/r/base/Extract.html" class="external-link">Extract</a>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>arguments unused</p></dd>
-
-
-<dt id="arg-value">value<a class="anchor" aria-label="anchor" href="#arg-value"></a></dt>
-<dd><p>the replacement. Without <code>j</code>, a <code>partial_time</code>, or something
-<code><a href="as.parttime.html">as.parttime()</a></code> converts to one, of length one or of the number of
-elements replaced. With <code>j</code>, numbers for the field(s).</p></dd>
+<dd><p>further arguments for indexing the internal matrix, such as
+<code>drop</code>. They are used only when <code>j</code> is given.</p></dd>
 
 
 <dt id="arg-reflow">reflow<a class="anchor" aria-label="anchor" href="#arg-reflow"></a></dt>
@@ -96,6 +96,12 @@ be reflowed, cascading range overflow. Setting to <code>FALSE</code> permits
 invalid dates, but saves on compute. Generally, it should only be disabled
 when multiple calculations are performed back-to-back and the dates only
 need to be reflowed once at the end of the calculation.</p></dd>
+
+
+<dt id="arg-value">value<a class="anchor" aria-label="anchor" href="#arg-value"></a></dt>
+<dd><p>the replacement. Without <code>j</code>, a <code>partial_time</code>, or something
+<code><a href="as.parttime.html">as.parttime()</a></code> converts to one, of length one or of the number of
+elements replaced. With <code>j</code>, numbers for the field(s).</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -152,6 +158,11 @@ modification.</p>
 <span class="r-in"><span><span class="va">x</span><span class="op">[</span>,<span class="st">"month"</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">3</span></span></span>
 <span class="r-in"><span><span class="co"># &lt;partial_time&lt;YMDhms+tz&gt;[3]&gt;</span></span></span>
 <span class="r-in"><span><span class="co"># [1] "2000-03" "2019-03" "1999-03"</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># a position past the end lengthens the vector</span></span></span>
+<span class="r-in"><span><span class="va">x</span><span class="op">[</span><span class="fl">5</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="as.parttime.html">as.parttime</a></span><span class="op">(</span><span class="st">"2021"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># &lt;partial_time&lt;YMDhms+tz&gt;[5]&gt;</span></span></span>
+<span class="r-in"><span><span class="co"># [1] "2000-03" "2019-03" "1999-03" NA        "2021"</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

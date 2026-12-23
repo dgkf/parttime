@@ -40,7 +40,10 @@
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="co"># S3 method for class 'partial_time'</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">...</span>, na.rm <span class="op">=</span> <span class="cn">FALSE</span>, na.warn <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">...</span>, na.rm <span class="op">=</span> <span class="cn">FALSE</span>, na.warn <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'partial_time'</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">...</span>, na.rm <span class="op">=</span> <span class="cn">FALSE</span>, na.warn <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -48,28 +51,105 @@
 
 
 <dl><dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>partial_time objects</p></dd>
+<dd><p><code>partial_time</code> vectors, or values <code><a href="as.parttime.html">as.parttime()</a></code> converts.  They
+are combined into one vector.</p></dd>
 
 
 <dt id="arg-na-rm">na.rm<a class="anchor" aria-label="anchor" href="#arg-na-rm"></a></dt>
-<dd><p>whether <code>NA</code> should be removed when calculating max</p></dd>
+<dd><p>whether missing values and unknown fields are set aside.  See
+"Partial values".</p></dd>
 
 
 <dt id="arg-na-warn">na.warn<a class="anchor" aria-label="anchor" href="#arg-na-warn"></a></dt>
-<dd><p>whether to raise a warning for <code>NA</code></p></dd>
+<dd><p>whether to warn, when <code>na.rm</code> is <code>TRUE</code>, of the fields that
+are unknown in every value.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A <code>partial_time</code> scalar</p>
+    <p>For <code><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max()</a></code>, a <code>partial_time</code> of length one.  For <code><a href="https://rdrr.io/r/base/range.html" class="external-link">range()</a></code>, a
+<code>partial_time</code> of length two: the minimum, then the maximum.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>Values are compared as they read in UTC, so a value recorded with a UTC
+offset is placed by the time it denotes and not by the time as written:
+<code>23:00-05:00</code> is later than <code>03:00Z</code> on the next day.  The value returned
+keeps the offset it was written with.  A value whose offset is unknown is
+compared as written.  <code><a href="xtfrm.partial_time.html">xtfrm.partial_time()</a></code> describes the key, which
+<code><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort()</a></code> and <code><a href="https://rdrr.io/r/base/order.html" class="external-link">order()</a></code> use too, and the two cases in which a partial value
+with an offset is placed otherwise than <code>&lt;</code> finds.</p>
+<p>The result is always one of the values given, never a mixture of fields
+from several.  Of no values, or of only missing values with <code>na.rm = TRUE</code>,
+it is a missing value, with a warning.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="partial-values">Partial values<a class="anchor" aria-label="anchor" href="#partial-values"></a></h2>
+
+
+<p>An unknown field is treated as <code>NA</code> is in <code>max(c(1, NA))</code>.  The fields are
+compared in turn from the year down, each among the values that are still
+level on the fields before it.</p><ul><li><p>With <code>na.rm = FALSE</code>, when any of the values still level has the field
+unknown, those values stay and the others are set aside: what is unknown
+could be anything, so a value that says more cannot be preferred to it.
+Both <code><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max()</a></code> and <code><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min()</a></code> of <code>"2019"</code> and <code>"2019-02"</code> are therefore
+<code>"2019"</code>.  The result is the value that says least among those that share
+the greatest (for <code><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min()</a></code>, the least) leading fields.  A wholly missing
+value has every field unknown, so the result is missing when there is one.</p></li>
+<li><p>With <code>na.rm = TRUE</code>, an unknown field is set aside instead: the values
+that have the field are compared and the others are dropped, so <code><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max()</a></code>
+of <code>"2019"</code> and <code>"2019-02"</code> is <code>"2019-02"</code>.  Wholly missing values are
+dropped first.  Unless <code>na.warn = FALSE</code>, a warning names the fields that
+are unknown in every value, which stay unknown in the result.</p></li>
+</ul><p>A field unknown in every value still level decides nothing, and the next
+field is compared.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="elementwise-extremes">Elementwise extremes<a class="anchor" aria-label="anchor" href="#elementwise-extremes"></a></h2>
+
+
+<p>parttime has no <code><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmax()</a></code> or <code><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmin()</a></code> of its own.  <code><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">base::pmax()</a></code> and
+<code><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">base::pmin()</a></code> work on a <code>partial_time</code> through <code>&lt;</code>, <code><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na()</a></code> and
+assignment: they recycle and treat a missing value as they do for any
+vector, and they follow the UTC offset as <code>&lt;</code> does.</p>
+<p>Give them <code>partial_time</code> arguments: convert anything else with
+<code><a href="as.parttime.html">as.parttime()</a></code> first.</p><ul><li><p>The first argument must be a <code>partial_time</code>.  With text first, as in
+<code>pmax("2020", x)</code>, base R returns a list and gives no warning.</p></li>
+</ul><p>Where <code>&lt;</code> cannot say which of two values is the earlier, the value of the
+argument that comes first is kept, so the result can depend on the order of
+the arguments.  That is so for <code>"2017"</code> and <code>"2017-01"</code>, and for two values
+with unknown offsets that are about a day apart or less.  Their <code>na.rm</code>
+concerns wholly missing values only, not unknown fields.</p>
     </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="parttime.html">parttime</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2019"</span>, <span class="st">"2018"</span>, <span class="st">"2019-02"</span>, <span class="st">"2018-03"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>NAs introduced by coercion</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;partial_time&lt;<span style="color: #BB0000;">YMDhms</span>+tz&gt;[1]&gt; </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] <span style="color: #BB0000;">NA</span> </span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="as.parttime.html">as.parttime</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2019"</span>, <span class="st">"2018"</span>, <span class="st">"2019-02"</span>, <span class="st">"2018-03"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># the month of "2019" is unknown, so it may be later than February 2019</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;partial_time&lt;Y<span style="color: #BB0000;">MDhms</span>+tz&gt;[1]&gt; </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "2019" </span>
+<span class="r-in"><span><span class="co"># and that of "2018" may be earlier than March 2018</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;partial_time&lt;Y<span style="color: #BB0000;">MDhms</span>+tz&gt;[1]&gt; </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "2018" </span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;partial_time&lt;Y<span style="color: #BB0000;">MDhms</span>+tz&gt;[2]&gt; </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "2018" "2019" </span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># setting unknown fields aside</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">x</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span>, na.warn <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;partial_time&lt;YM<span style="color: #BB0000;">Dhms</span>+tz&gt;[1]&gt; </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "2019<span style="color: #949494;">-0</span>2" </span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">x</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span>, na.warn <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;partial_time&lt;YM<span style="color: #BB0000;">Dhms</span>+tz&gt;[1]&gt; </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "2018<span style="color: #949494;">-0</span>3" </span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 23:00-05:00 is 04:00 in UTC on the next day</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="as.parttime.html">as.parttime</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2020-01-01T03:00Z"</span>, <span class="st">"2019-12-31T23:00-05:00"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;partial_time&lt;YMDhm<span style="color: #BB0000;">s</span>+tz&gt;[1]&gt; </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "2019<span style="color: #949494;">-</span>12<span style="color: #949494;">-</span>31 23<span style="color: #949494;">:</span>00-05<span style="color: #949494;">:</span>00" </span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>
