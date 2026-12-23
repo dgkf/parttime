@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">parttime</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.2.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.2.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -43,11 +43,11 @@
 <span></span>
 <span><span class="fu">impute_date</span><span class="op">(</span><span class="va">x</span>, <span class="va">time</span>, <span class="va">...</span>, res <span class="op">=</span> <span class="st">"day"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">impute_time_min</span><span class="op">(</span><span class="va">x</span>, tz <span class="op">=</span> <span class="st">"-1200"</span>, <span class="va">...</span><span class="op">)</span></span>
+<span><span class="fu">impute_time_min</span><span class="op">(</span><span class="va">x</span>, tz <span class="op">=</span> <span class="st">"+1400"</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">impute_date_min</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span>, res <span class="op">=</span> <span class="st">"day"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">impute_time_max</span><span class="op">(</span><span class="va">x</span>, tz <span class="op">=</span> <span class="st">"+1400"</span>, <span class="va">...</span><span class="op">)</span></span>
+<span><span class="fu">impute_time_max</span><span class="op">(</span><span class="va">x</span>, tz <span class="op">=</span> <span class="st">"-1200"</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">impute_date_max</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span>, res <span class="op">=</span> <span class="st">"day"</span><span class="op">)</span></span>
 <span></span>
@@ -74,12 +74,20 @@
 
 
 <dt id="arg-time">time<a class="anchor" aria-label="anchor" href="#arg-time"></a></dt>
-<dd><p>a datetime-like object to use for imputation</p></dd>
+<dd><p>the time to impute from: a <code>partial_time</code>, or a value that
+<code><a href="as.parttime.html">as.parttime()</a></code> converts to one, such as text, a <code>Date</code> or a <code>POSIXct</code>.
+A <code>POSIXct</code> gives its time of day and its own UTC offset, and a <code>Date</code>
+gives a date only.  Text with no offset takes the assumed one, as any
+value read from text does (see <a href="parttime_options.html">parttime_options</a>).</p></dd>
 
 
 <dt id="arg-tz">tz<a class="anchor" aria-label="anchor" href="#arg-tz"></a></dt>
-<dd><p>a character timezone name for imputation, a character value to use
-as the timezone part of the datetime or an numeric minute offset.</p></dd>
+<dd><p>the UTC offset to impute where neither <code>x</code> nor <code>time</code> has one: a
+number of minutes, text among <code>"UTC"</code>, <code>"GMT"</code>, <code>"Z"</code>, <code>"+HHMM"</code>,
+<code>"+HH:MM"</code> and <code>"+HH"</code>, or <code>NA</code> to leave the offset unknown.  It is read
+as the option <code>parttime.assume_tz_offset</code> is (see <a href="parttime_options.html">parttime_options</a>), so
+a time zone name is an error.  When <code>res</code> stops before the offset, the
+offset of <code>time</code> is set aside and <code>tz</code> is imputed in its place.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -88,16 +96,24 @@ as the timezone part of the datetime or an numeric minute offset.</p></dd>
 
 
 <dt id="arg-res">res<a class="anchor" aria-label="anchor" href="#arg-res"></a></dt>
-<dd><p>the highest resolution datetime field used for imputation. Either
-a character value represented the highest resolution field or <code>NULL</code>
-to impute all fields. For the <code>impute_date</code> family of functions,
-defaults to <code>"day"</code>, or <code>NULL</code> otherwise.</p></dd>
+<dd><p>the last field to impute: one of <code>"year"</code>, <code>"month"</code>, <code>"day"</code>,
+<code>"hour"</code>, <code>"min"</code>, <code>"sec"</code> and <code>"tzhour"</code>, or <code>NULL</code> to impute every
+field, which <code>"tzhour"</code> does too.  Anything else is an error.  For the
+<code>impute_date</code> family of functions, defaults to <code>"day"</code>, or <code>NULL</code>
+otherwise.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>a new <code>partial_time</code> with specified fields imputed by values provided
 by the imputation <code>time</code></p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p><code>impute_time_min()</code> and <code>impute_time_max()</code> give the earliest and the latest
+time a value can denote.  Where the offset of a value is unknown they impute
+the offset at which a clock time comes first, +14:00, and last, -12:00.
+<code>impute_time_mid()</code> imputes UTC there.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

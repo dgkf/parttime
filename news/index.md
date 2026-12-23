@@ -239,6 +239,48 @@
   lost every field below the unknown one, for example its time of day in
   [`to_gmt()`](https://humanpred.github.io/parttime/reference/to_gmt.md).
 
+- The `tz` argument of
+  [`impute_time()`](https://humanpred.github.io/parttime/reference/impute_time.md)
+  and the functions beside it is read as the option
+  `parttime.assume_tz_offset` is. It keeps the minutes of an offset,
+  where `"+0530"` imputed +05:00 and `"-0530"` imputed -06:00. A time
+  zone name is an error, where it was read as the offset that zone had
+  on 1970-01-01, and so is a bare number as text such as `"5"`, where it
+  was read as five minutes. Both the argument and the option now also
+  take `"Z"`, `"+HH:MM"` and `"+HH"`.
+
+- [`impute_time_min()`](https://humanpred.github.io/parttime/reference/impute_time.md)
+  and
+  [`impute_time_max()`](https://humanpred.github.io/parttime/reference/impute_time.md)
+  give the earliest and the latest time of a value whose UTC offset is
+  unknown: the minimum imputes +14:00 and the maximum -12:00, where they
+  imputed the reverse and the maximum could come before the minimum.
+  They, and
+  [`impute_time_mid()`](https://humanpred.github.io/parttime/reference/impute_time.md),
+  impute their `tz` for an unknown offset whatever offset
+  `parttime.assume_tz_offset` assumes.
+
+- [`to_gmt()`](https://humanpred.github.io/parttime/reference/to_gmt.md)
+  returns a value whose UTC offset is unknown as it is, where it removed
+  the hour, minute and second and labelled the value +00:00. A missing
+  value is returned as it is too, with no offset, where it came back
+  labelled +00:00.
+
+- `impute_time(res = )` and the functions beside it stop with an error
+  for a resolution that is not a field, such as `"week"`, where they
+  imputed every field.
+
+- A `POSIXct` given to
+  [`impute_time()`](https://humanpred.github.io/parttime/reference/impute_time.md)
+  as the time to impute from keeps its time of day and its UTC offset.
+  It was read through
+  [`as.character()`](https://rdrr.io/r/base/character.html), which
+  writes midnight as a date alone, so only the date was imputed, and the
+  offset was lost. A value of a type that
+  [`as.parttime()`](https://humanpred.github.io/parttime/reference/as.parttime.md)
+  does not convert, such as a number, is now an error, where it was read
+  as text.
+
 ## parttime 0.1.2
 
 CRAN release: 2024-01-24

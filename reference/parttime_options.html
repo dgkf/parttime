@@ -9,7 +9,7 @@ option that is unset takes the default given here."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">parttime</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.2.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.2.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -51,16 +51,21 @@ result on every computer, whatever time zone it is run in.</p>
 <p>The offset is assumed when a value is made (by <code><a href="as.parttime.html">as.parttime()</a></code> or
 <code><a href="parttime.html">parttime()</a></code>), so changing the option does not change values that already
 exist.  A value that was recorded with an offset keeps it.</p>
-<p>The option takes one of:</p><ul><li><p>unset (<code>NULL</code>), <code>0</code>, <code>"UTC"</code> or <code>"GMT"</code>: assume UTC.</p></li>
+<p>The option takes one of:</p><ul><li><p>unset (<code>NULL</code>), <code>0</code>, <code>"UTC"</code>, <code>"GMT"</code> or <code>"Z"</code>: assume UTC.</p></li>
 <li><p>a number: a fixed offset in minutes, such as <code>-240</code> for four hours behind
 UTC.</p></li>
-<li><p>text of the form <code>"+HHMM"</code> or <code>"-HHMM"</code>: a fixed offset, such as
-<code>"+0530"</code>.  The sign and a leading zero may be left out.</p></li>
-<li><p><code>NA</code>: assume nothing.  The offset stays unknown, so two such values a few
-hours apart cannot be put in order, and the value does not convert to a
-<code>POSIXct</code>.</p></li>
-</ul><p>The size of the offset is not checked, only that the minutes of the text
-form are below 60.</p>
+<li><p>text: a fixed offset written as <code>"+HHMM"</code> (<code>"+0530"</code>, <code>"-0400"</code>),
+<code>"+HH:MM"</code> (<code>"+05:30"</code>) or <code>"+HH"</code> (<code>"-04"</code>).  In the <code>"+HHMM"</code> form the
+sign and a leading zero may be left out (<code>"530"</code>); the other two forms
+need the sign and both digits of the hour.</p></li>
+<li><p><code>NA</code> (or <code>NaN</code>): assume nothing.  The offset stays unknown, so two such
+values a few hours apart cannot be put in order, and the value does not
+convert to a <code>POSIXct</code>.</p></li>
+</ul><p>The size of the offset is not checked, only that the minutes of a text form
+are below 60.  Any other text is an error, among it a bare number such as
+<code>"5"</code>, which does not say whether it counts hours or minutes.</p>
+<p>The <code>tz</code> argument of <code><a href="impute_time.html">impute_time()</a></code> and the functions beside it is read in
+the same way.</p>
 <p>A time zone name such as <code>"America/New_York"</code> is an error.  One offset per
 value cannot follow a zone through its clock changes, and a partial value
 may span one.  Handling of time zones, including local time and the

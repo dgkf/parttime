@@ -18,20 +18,27 @@ value that was recorded with an offset keeps it.
 
 The option takes one of:
 
-- unset (`NULL`), `0`, `"UTC"` or `"GMT"`: assume UTC.
+- unset (`NULL`), `0`, `"UTC"`, `"GMT"` or `"Z"`: assume UTC.
 
 - a number: a fixed offset in minutes, such as `-240` for four hours
   behind UTC.
 
-- text of the form `"+HHMM"` or `"-HHMM"`: a fixed offset, such as
-  `"+0530"`. The sign and a leading zero may be left out.
+- text: a fixed offset written as `"+HHMM"` (`"+0530"`, `"-0400"`),
+  `"+HH:MM"` (`"+05:30"`) or `"+HH"` (`"-04"`). In the `"+HHMM"` form
+  the sign and a leading zero may be left out (`"530"`); the other two
+  forms need the sign and both digits of the hour.
 
-- `NA`: assume nothing. The offset stays unknown, so two such values a
-  few hours apart cannot be put in order, and the value does not convert
-  to a `POSIXct`.
+- `NA` (or `NaN`): assume nothing. The offset stays unknown, so two such
+  values a few hours apart cannot be put in order, and the value does
+  not convert to a `POSIXct`.
 
-The size of the offset is not checked, only that the minutes of the text
-form are below 60.
+The size of the offset is not checked, only that the minutes of a text
+form are below 60. Any other text is an error, among it a bare number
+such as `"5"`, which does not say whether it counts hours or minutes.
+
+The `tz` argument of
+[`impute_time()`](https://humanpred.github.io/parttime/reference/impute_time.md)
+and the functions beside it is read in the same way.
 
 A time zone name such as `"America/New_York"` is an error. One offset
 per value cannot follow a zone through its clock changes, and a partial
