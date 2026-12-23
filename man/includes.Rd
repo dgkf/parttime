@@ -7,13 +7,32 @@
 includes(e1, e2)
 }
 \arguments{
-\item{e1}{object to test whether includes \code{e2}}
+\item{e1}{object to test whether includes \code{e2}, a \code{partial_time} or a
+\code{timespan}}
 
-\item{e2}{object to test whether included in \code{e1}}
+\item{e2}{object to test whether included in \code{e1}. A \code{Date}, a
+\code{POSIXct} or \code{POSIXlt} and a character vector are read with
+\code{\link[=as.parttime]{as.parttime()}} first.}
 }
 \value{
 A logical vector indicating whether \code{e1} includes \code{e2}
 }
 \description{
-Determine whether one object includes another
+\code{e1} includes \code{e2} when every time that \code{e2} can denote is a time that \code{e1}
+can denote. A missing value can denote any time, so it includes everything
+and is included only in another missing value.
+}
+\details{
+The two arguments are recycled to a common length by the rules of
+\code{\link[vctrs:vec_recycle_common]{vctrs::vec_recycle_common()}}.
+}
+\examples{
+x <- as.parttime(c("2019", "2019-03-01"))
+
+includes(x, as.parttime("2019-03"))
+includes(x, "2019-03")
+includes(x, as.Date("2019-03-01"))
+
+includes(timespan("2019-03", "2019-06"), c("2019-04-15", "2019-06-01"))
+
 }

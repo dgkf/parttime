@@ -53,6 +53,7 @@ reference:
   - starts_with("\\+,")
   - starts_with("definitely")
   - starts_with("possibly")
+  - "[.partial_time_logical"
 - title: Imputation
   contents:
   - starts_with("impute")

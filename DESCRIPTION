@@ -32,7 +32,7 @@ Encoding: UTF-8
 BugReports: https://github.com/humanpred/parttime/issues
 URL: https://humanpred.github.io/parttime/, https://github.com/humanpred/parttime
 Depends:
-    R (>= 3.6)
+    R (>= 4.3.0)
 Imports:
     crayon,
     lubridate,
