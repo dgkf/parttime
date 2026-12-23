@@ -40,16 +40,19 @@ minimally_increment.matrix <- function(x_mat) {
 }
 
 
+# The times that imputation fills from.  None has an offset: the offset a value
+# is imputed with is the `tz` of the imputation, whatever offset is assumed for
+# a value that is read without one.
 time_min <- function() {
-  as.parttime("0000-01-01T00:00:00.000")
+  parttime(0, 1, 1, 0, 0, 0, tzhour = NA)
 }
 
 time_mid <- function() {
-  as.parttime("0000-06-15T12:30:30.000")
+  parttime(0, 6, 15, 12, 30, 30, tzhour = NA)
 }
 
 # The last whole second.  A fraction here would be written into every value
 # imputed to its maximum, as precision that nothing recorded.
 time_max <- function() {
-  as.parttime("9999-12-31T23:59:59")
+  parttime(9999, 12, 31, 23, 59, 59, tzhour = NA)
 }

@@ -107,22 +107,6 @@ spoken_list <- function(x, quote = FALSE, oxford = FALSE) {
 
 
 
-gmtoff <- function(tzone) {
-  if (is.numeric(tzone)) return(tzone)
-
-  if (!tzone %in% OlsonNames())
-    stop("Invalid timezone. Use `OlsonNames()` to see a list of valid time zones.")
-
-  date_stub <- lubridate::as_datetime("1970-01-01 00:00:00 GMT")
-
-  as.numeric(difftime(
-    date_stub,
-    lubridate::force_tz(date_stub, tzone = tzone),
-    units = "secs")) / 60
-}
-
-
-
 #' @importFrom utils head tail
 #' @importFrom crayon col_nchar col_align
 format_vector <- function(x) {

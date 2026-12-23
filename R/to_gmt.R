@@ -1,8 +1,18 @@
 #' Generic for coercing timestamps to GMT timezone
 #'
+#' Each value is rewritten as the same instant at a UTC offset of zero.
+#'
+#' A value whose UTC offset is unknown cannot be converted: which time it is in
+#' GMT depends on the offset.  It is returned as it is, its offset still
+#' unknown.
+#'
 #' @param x object to coerce to GMT time
 #'
-#' @return A time object adjusted to GMT time
+#' @return A time object adjusted to GMT time, in which the values that have
+#'   an offset have the offset zero
+#'
+#' @examples
+#' to_gmt(as.parttime(c("2015-04-13T23:30:00+02:00", "2015-04-13T02:30:00-05:00")))
 #'
 #' @export
 to_gmt <- function(x) {
@@ -17,10 +27,16 @@ to_gmt.matrix <- function(x) {
   # subtracts it: 23:30+02:00 is 21:30Z.  `%/%` and `%%` decompose a negative
   # offset consistently -- -5.75 gives -6 hours and 0.25 of an hour, and
   # subtracting both adds the 5:45 that a -05:45 offset requires.
-  x[, "hour"] <- x[, "hour"] - x[, "tzhour"] %/% 1
-  x[, "min"]  <- x[, "min"]  - x[, "tzhour"] %% 1 * 60
-  x[, "tzhour"] <- 0
-  reflow_fields(x)
+  #
+  # A row with no offset is not moved, and is kept out of the reflow so that
+  # every field of it comes back as it was.
+  known <- !is.na(x[, "tzhour"])
+  gmt <- x[known, , drop = FALSE]
+  gmt[, "hour"] <- gmt[, "hour"] - gmt[, "tzhour"] %/% 1
+  gmt[, "min"]  <- gmt[, "min"]  - gmt[, "tzhour"] %% 1 * 60
+  gmt[, "tzhour"] <- 0
+  x[known, ] <- reflow_fields(gmt)
+  x
 }
 
 

@@ -1,11 +1,25 @@
 #' Impute a partial time object with a timestamp or specific fields
 #'
 #' @param x a datetime-like object to impute
-#' @param time a datetime-like object to use for imputation
-#' @param tz a character timezone name for imputation, a character value to use
-#'   as the timezone part of the datetime or an numeric minute offset.
+#' @param time the time to impute from: a `partial_time`, or a value that
+#'   [as.parttime()] converts to one, such as text, a `Date` or a `POSIXct`.
+#'   A `POSIXct` gives its time of day and its own UTC offset, and a `Date`
+#'   gives a date only.  Text with no offset takes the assumed one, as any
+#'   value read from text does (see [parttime_options]).
+#' @param tz the UTC offset to impute where neither `x` nor `time` has one: a
+#'   number of minutes, text among `"UTC"`, `"GMT"`, `"Z"`, `"+HHMM"`,
+#'   `"+HH:MM"` and `"+HH"`, or `NA` to leave the offset unknown.  It is read
+#'   as the option `parttime.assume_tz_offset` is (see [parttime_options]), so
+#'   a time zone name is an error.  When `res` stops before the offset, the
+#'   offset of `time` is set aside and `tz` is imputed in its place.
 #' @param ... additional individual named fields to impute. Can be one of
 #'   "year", "month", "day", "hour", "min", "sec", "tzhour"
+#'
+#' @details
+#' `impute_time_min()` and `impute_time_max()` give the earliest and the latest
+#' time a value can denote.  Where the offset of a value is unknown they impute
+#' the offset at which a clock time comes first, +14:00, and last, -12:00.
+#' `impute_time_mid()` imputes UTC there.
 #'
 #' @return a new `partial_time` with specified fields imputed by values provided
 #'   by the imputation `time`
@@ -30,7 +44,7 @@ impute_date <- function(x, time, ..., res = "day") {
 
 #' @rdname impute_time
 #' @export
-impute_time_min <- function(x, tz = "-1200", ...) {
+impute_time_min <- function(x, tz = "+1400", ...) {
   impute_time(x, time = time_min(), tz = tz, ...)
 }
 
@@ -46,7 +60,7 @@ impute_date_min <- function(x, ..., res = "day") {
 
 #' @rdname impute_time
 #' @export
-impute_time_max <- function(x, tz = "+1400", ...) {
+impute_time_max <- function(x, tz = "-1200", ...) {
   impute_time(x, time = time_max(), tz = tz, ...)
 }
 
@@ -92,16 +106,17 @@ impute_time.POSIXt <- function(x, time, tz = "GMT", ...) {
 
 
 
-#' @param res the highest resolution datetime field used for imputation. Either
-#'   a character value represented the highest resolution field or \code{NULL}
-#'   to impute all fields. For the \code{impute_date} family of functions,
-#'   defaults to \code{"day"}, or \code{NULL} otherwise.
+#' @param res the last field to impute: one of `"year"`, `"month"`, `"day"`,
+#'   `"hour"`, `"min"`, `"sec"` and `"tzhour"`, or `NULL` to impute every
+#'   field, which `"tzhour"` does too.  Anything else is an error.  For the
+#'   `impute_date` family of functions, defaults to `"day"`, or `NULL`
+#'   otherwise.
 #'
 #' @rdname impute_time
 #' @export
 impute_time.partial_time <- function(x, time, tz = "GMT", ..., res = NULL) {
   dots <- list(...)
-  tz <- interpret_tz(tz)
+  tz <- as_offset_minutes(tz, "`tz`")
 
   if (missing(time)) {
     impute_pttm <- parttime(NA)
@@ -117,19 +132,17 @@ impute_time.partial_time <- function(x, time, tz = "GMT", ..., res = NULL) {
       vctrs::field(impute_pttm, "pttm_mat")[, i] <- impute_dots[[i]]
     }
 
-  } else if ("partial_time" %in% class(time)) {
-    impute_pttm <- time
   } else {
-    impute_pttm <- as.parttime(as.character(time))
+    impute_pttm <- as.parttime(time)
   }
 
   if (!is.null(res)) {
-    fields <- seq_len(match(res, datetime_parts, nomatch = length(datetime_parts)))
+    fields <- seq_len(resolution_field(res))
     vctrs::field(impute_pttm, "pttm_mat")[, -fields] <- NA_integer_
   }
 
   tzhour_na <- is.na(vctrs::field(impute_pttm, "pttm_mat")[, "tzhour"])
-  vctrs::field(impute_pttm, "pttm_mat")[tzhour_na, "tzhour"] <- tz %/% 60
+  vctrs::field(impute_pttm, "pttm_mat")[tzhour_na, "tzhour"] <- tz / 60
 
 
   # recycle imputed partial_time to length of x
@@ -161,12 +174,26 @@ impute_time.partial_time <- function(x, time, tz = "GMT", ..., res = NULL) {
 
 
 
+# The position among `datetime_parts` of the field that a resolution names.
+resolution_field <- function(res) {
+  if (!is.character(res) || length(res) != 1 || !res %in% datetime_parts) {
+    stop(
+      "`res` must be one of ", spoken_list(datetime_parts, quote = TRUE),
+      ", or NULL to impute every field",
+      if (is.character(res) && length(res) == 1) paste0("; it is \"", res, "\""),
+      ".",
+      call. = FALSE
+    )
+  }
+  match(res, datetime_parts)
+}
+
+
+
 #' @export
 impute_time.matrix <- function(x, time, tz = "GMT", ...) {
-  tz <- interpret_tz(tz)
-  if (is.character(time)) time <- as.parttime(time)
-
-  time <- as.matrix(time)
+  tz <- as_offset_minutes(tz, "`tz`")
+  if (!is.matrix(time)) time <- as.matrix(as.parttime(time))
   time <- time[, datetime_parts, drop = FALSE]
 
   time[is.na(time[, "tzhour"]), "tzhour"] <- tz / 60
@@ -175,29 +202,4 @@ impute_time.matrix <- function(x, time, tz = "GMT", ...) {
   x[, datetime_parts][xna] <- matrix(rep(time, nrow(x)), ncol = ncol(time), byrow = TRUE)[xna]
 
   x
-}
-
-
-
-#' Interpret a timezone as an offset in minutes
-#'
-#' A numeric value is already an offset and passes through.  A character value is
-#' either the `"+HHMM"` form, which is read directly, or a timezone name, which
-#' `gmtoff()` resolves.  The two forms may be mixed in one vector.
-#'
-#' @param tz a numeric offset in minutes, or a character vector of `"+HHMM"`
-#'   offsets and timezone names
-#' @return A numeric vector of offsets in minutes, `NA` where `tz` is.  An
-#'   unrecognised timezone name is an error rather than `NA`, so a mistyped one
-#'   is not silently read as an unknown offset.
-#' @noRd
-interpret_tz <- function(tz) {
-  if (!is.character(tz)) return(tz)
-  offset <- suppressWarnings(as.numeric(tz))
-  named <- !is.na(tz) & is.na(offset)
-  offset <- ((abs(offset) %/% 100) * 60 + abs(offset) %% 100) * sign(offset)
-  if (any(named)) {
-    offset[named] <- vapply(tz[named], gmtoff, numeric(1), USE.NAMES = FALSE)
-  }
-  offset
 }
