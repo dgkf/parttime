@@ -101,7 +101,7 @@ impute_time.POSIXt <- function(x, time, tz = "GMT", ...) {
 #' @export
 impute_time.partial_time <- function(x, time, tz = "GMT", ..., res = NULL) {
   dots <- list(...)
-  tz <- interpret_tz(tz)
+  validate_tz(tz)
 
   if (missing(time)) {
     impute_pttm <- parttime(NA)
@@ -128,10 +128,6 @@ impute_time.partial_time <- function(x, time, tz = "GMT", ..., res = NULL) {
     vctrs::field(impute_pttm, "pttm_mat")[, -fields] <- NA_integer_
   }
 
-  tzhour_na <- is.na(vctrs::field(impute_pttm, "pttm_mat")[, "tzhour"])
-  vctrs::field(impute_pttm, "pttm_mat")[tzhour_na, "tzhour"] <- tz %/% 60
-
-
   # recycle imputed partial_time to length of x
   impute_pttm <- vctrs::vec_recycle(impute_pttm, length(x))
 
@@ -144,6 +140,11 @@ impute_time.partial_time <- function(x, time, tz = "GMT", ..., res = NULL) {
 
   # normalize improper days back to month max
   x <- normalize_month_day(x)
+
+  # resolve tz against the imputed local date-time where tzhour is still missing
+  mat <- vctrs::field(x, "pttm_mat")
+  tz_na <- is.na(mat[, "tzhour"]) & !x_na
+  vctrs::field(x, "pttm_mat")[tz_na, "tzhour"] <- resolve_tz_for_matrix(mat, tz, tz_na)
 
   # propagate uncertainty back into imputed fields where necessary
   x <- propagate_na(x)
@@ -163,18 +164,59 @@ impute_time.partial_time <- function(x, time, tz = "GMT", ..., res = NULL) {
 
 #' @export
 impute_time.matrix <- function(x, time, tz = "GMT", ...) {
-  tz <- interpret_tz(tz)
+  validate_tz(tz)
   if (is.character(time)) time <- as.parttime(time)
 
   time <- as.matrix(time)
   time <- time[, datetime_parts, drop = FALSE]
 
-  time[is.na(time[, "tzhour"]), "tzhour"] <- tz / 60
-
-  xna <- is.na(x[,datetime_parts])
+  xna <- is.na(x[, datetime_parts, drop = FALSE])
   x[, datetime_parts][xna] <- matrix(rep(time, nrow(x)), ncol = ncol(time), byrow = TRUE)[xna]
 
+  mat <- x[, datetime_parts, drop = FALSE]
+  tz_na <- is.na(mat[, "tzhour"])
+  x[tz_na, "tzhour"] <- resolve_tz_for_matrix(mat, tz, tz_na)
+
   x
+}
+
+
+
+validate_tz <- function(tz) {
+  if (!is.character(tz)) return(invisible(tz))
+  offset <- suppressWarnings(as.numeric(tz))
+  named <- !is.na(tz) & is.na(offset)
+  if (any(named) && !all(tz[named] %in% OlsonNames())) {
+    stop("Invalid timezone. Use `OlsonNames()` to see a list of valid time zones.")
+  }
+  invisible(tz)
+}
+
+
+
+pttm_mat_to_posixct <- function(mat) {
+  lubridate::make_datetime(
+    year = mat[, "year"],
+    month = mat[, "month"],
+    day = mat[, "day"],
+    hour = mat[, "hour"],
+    min = mat[, "min"],
+    sec = mat[, "sec"],
+    tz = "UTC"
+  )
+}
+
+
+
+resolve_tz_for_matrix <- function(mat, tz, rows = is.na(mat[, "tzhour"])) {
+  validate_tz(tz)
+  if (!any(rows)) return(numeric(0))
+  tz <- vctrs::vec_recycle(tz, nrow(mat))[rows]
+  if (!is.character(tz) || !any(!is.na(tz) & is.na(suppressWarnings(as.numeric(tz))))) {
+    return(interpret_tz(tz) / 60)
+  }
+  at <- pttm_mat_to_posixct(mat[rows, , drop = FALSE])
+  interpret_tz(tz, at = at) / 60
 }
 
 
@@ -183,21 +225,37 @@ impute_time.matrix <- function(x, time, tz = "GMT", ...) {
 #'
 #' A numeric value is already an offset and passes through.  A character value is
 #' either the `"+HHMM"` form, which is read directly, or a timezone name, which
-#' `gmtoff()` resolves.  The two forms may be mixed in one vector.
+#' `gmtoff()` resolves at `at`.  The two forms may be mixed in one vector.
 #'
 #' @param tz a numeric offset in minutes, or a character vector of `"+HHMM"`
 #'   offsets and timezone names
+#' @param at a `POSIXt` or `Date` vector giving the instant at which timezone
+#'   names are resolved, recycled with `tz`
 #' @return A numeric vector of offsets in minutes, `NA` where `tz` is.  An
 #'   unrecognised timezone name is an error rather than `NA`, so a mistyped one
 #'   is not silently read as an unknown offset.
 #' @noRd
-interpret_tz <- function(tz) {
+interpret_tz <- function(tz, at = lubridate::as_datetime("1970-01-01 00:00:00 GMT")) {
   if (!is.character(tz)) return(tz)
+  if (!length(tz)) return(numeric(0))
+
   offset <- suppressWarnings(as.numeric(tz))
   named <- !is.na(tz) & is.na(offset)
-  offset <- ((abs(offset) %/% 100) * 60 + abs(offset) %% 100) * sign(offset)
+
   if (any(named)) {
-    offset[named] <- vapply(tz[named], gmtoff, numeric(1), USE.NAMES = FALSE)
+    validate_tz(tz)
+    if (!length(at)) return(numeric(0))
+    recycled <- vctrs::vec_recycle_common(tz, at)
+    tz <- recycled[[1]]
+    at <- recycled[[2]]
+    offset <- suppressWarnings(as.numeric(tz))
+    named <- !is.na(tz) & is.na(offset)
+  }
+
+  offset <- ((abs(offset) %/% 100) * 60 + abs(offset) %% 100) * sign(offset)
+  for (z in unique(tz[named])) {
+    idx <- named & tz == z
+    offset[idx] <- gmtoff(z, at = at[idx])
   }
   offset
 }

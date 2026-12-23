@@ -41,3 +41,26 @@ test_that("degenerate input", {
   expect_equal(interpret_tz(numeric(0)), numeric(0))
   expect_equal(interpret_tz(NULL), NULL)
 })
+
+test_that("a timezone name is resolved at the given instant", {
+  at_jan <- as.POSIXct("2001-01-15 12:30:30", tz = "UTC")
+  at_jun <- as.POSIXct("2001-06-15 12:30:30", tz = "UTC")
+  at_2026 <- as.POSIXct("2026-06-15 12:30:30", tz = "UTC")
+  at_1970 <- as.POSIXct("1970-06-15 12:30:30", tz = "UTC")
+
+  expect_equal(interpret_tz("America/New_York", at = c(at_jan, at_jun)), c(-300, -240))
+  expect_equal(interpret_tz("Asia/Kathmandu", at = c(at_1970, at_jun, at_2026)), c(330, 345, 345))
+  expect_equal(interpret_tz("Europe/Moscow", at = c(at_jan, at_jun, at_2026)), c(180, 240, 180))
+  expect_equal(interpret_tz("Pacific/Apia", at = c(at_jun, at_2026)), c(-660, 780))
+  expect_equal(interpret_tz(c("UTC", "GMT"), at = at_jun), c(0, 0))
+  expect_equal(interpret_tz(c("America/New_York", "+0530"), at = at_jun), c(-240, 330))
+})
+
+test_that("missing or empty instants are handled safely", {
+  at_na <- as.POSIXct(c("2001-06-15 12:30:30", NA), tz = "UTC")
+  expect_equal(interpret_tz("America/New_York", at = at_na), c(-240, NA))
+
+  at_empty <- as.POSIXct(character(0), tz = "UTC")
+  expect_equal(interpret_tz("America/New_York", at = at_empty), numeric(0))
+  expect_error(interpret_tz("bogus", at = at_empty), "Invalid timezone")
+})

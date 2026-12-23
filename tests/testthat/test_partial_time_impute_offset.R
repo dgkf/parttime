@@ -110,3 +110,56 @@ test_that("a value left with no date and no time carries no offset", {
     expect_equal(pttm_fields(out, "tzhour")[2], 2)
   }
 })
+
+test_that("imputing with a timezone name resolves offsets at each value's instant", {
+  withr::local_options(parttime.assume_tz_offset = NA)
+
+  # DST and historical offset changes across a mixed vector
+  x <- as.parttime(c("2001-01-15", "2001-06-15", NA, "2001-06-15T10:00:00+02:00"))
+  expect_equal(
+    pttm_fields(impute_time_mid(x, tz = "America/New_York"), "tzhour"),
+    c(-5, -4, NA, 2)
+  )
+
+  # Zones whose standard offset or date line placement changed since 1970
+  expect_equal(
+    pttm_fields(impute_time_mid(as.parttime(c("1970-06-15", "2001-06-15")), tz = "Asia/Kathmandu"), "tzhour"),
+    c(5.5, 5.75)
+  )
+  expect_equal(
+    pttm_fields(impute_time_mid(as.parttime(c("2001-01-15", "2001-06-15", "2026-06-15")), tz = "Europe/Moscow"), "tzhour"),
+    c(3, 4, 3)
+  )
+  expect_equal(
+    pttm_fields(impute_time_mid(as.parttime(c("2001-06-15", "2026-06-15")), tz = "Pacific/Apia"), "tzhour"),
+    c(-11, 13)
+  )
+
+  # Min and max on a DST transition day see standard and daylight time
+  expect_equal(pttm_fields(impute_time_min(as.parttime("2020-03-08"), tz = "America/New_York"), "tzhour"), -5)
+  expect_equal(pttm_fields(impute_time_max(as.parttime("2020-03-08"), tz = "America/New_York"), "tzhour"), -4)
+
+  # Month-end normalization runs before resolving the zone offset
+  expect_equal(pttm_fields(impute_time_max(as.parttime("2020-02"), tz = "America/New_York"), "tzhour"), -5)
+
+  # Empty input still validates the timezone name
+  expect_equal(length(impute_time_mid(as.parttime(character(0)), tz = "America/New_York")), 0L)
+  expect_error(impute_time_mid(as.parttime(character(0)), tz = "bogus"), "Invalid timezone")
+})
+
+test_that("imputing preserves fractional minutes for explicit offsets", {
+  withr::local_options(parttime.assume_tz_offset = NA)
+
+  x <- as.parttime("2001-06-15")
+  expect_equal(pttm_fields(impute_time_mid(x, tz = "+0530"), "tzhour"), 5.5)
+  expect_equal(pttm_fields(impute_time_mid(x, tz = "-0430"), "tzhour"), -4.5)
+  expect_equal(pttm_fields(impute_time_mid(x, tz = "+0545"), "tzhour"), 5.75)
+})
+
+test_that("impute_time.matrix resolves timezone names per row", {
+  withr::local_options(parttime.assume_tz_offset = NA)
+
+  mat <- vctrs::field(as.parttime(c("2001-01-15", "2001-06-15")), "pttm_mat")
+  out <- impute_time(mat, time = time_mid(), tz = "America/New_York")
+  expect_equal(unname(out[, "tzhour"]), c(-5, -4))
+})

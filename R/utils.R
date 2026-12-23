@@ -107,18 +107,16 @@ spoken_list <- function(x, quote = FALSE, oxford = FALSE) {
 
 
 
-gmtoff <- function(tzone) {
+gmtoff <- function(tzone, at = lubridate::as_datetime("1970-01-01 00:00:00 GMT")) {
   if (is.numeric(tzone)) return(tzone)
 
-  if (!tzone %in% OlsonNames())
+  if (length(tzone) != 1L || !tzone %in% OlsonNames())
     stop("Invalid timezone. Use `OlsonNames()` to see a list of valid time zones.")
 
-  date_stub <- lubridate::as_datetime("1970-01-01 00:00:00 GMT")
+  if (!length(at)) return(numeric(0))
 
-  as.numeric(difftime(
-    date_stub,
-    lubridate::force_tz(date_stub, tzone = tzone),
-    units = "secs")) / 60
+  z <- format(lubridate::force_tz(at, tzone = tzone), "%z")
+  interpret_tz(z)
 }
 
 
