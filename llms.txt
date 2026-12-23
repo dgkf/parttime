@@ -462,7 +462,9 @@ The `partial_time` class is pretty complete. The `timespan` and
 - [`Ops(`*`<timespan>`*`)`](https://humanpred.github.io/parttime/reference/Ops.timespan.md)
   : Handler for Ops generics for timespan objects
 - [`` `+`( ``*`<partial_time>`*`,`*`<Period>`*`)`](https://humanpred.github.io/parttime/reference/plus-partial_time-Period-method.md)
-  : Addition of a lubridate Period to a parttime partial_time
+  [`` `+`( ``*`<Period>`*`,`*`<partial_time>`*`)`](https://humanpred.github.io/parttime/reference/plus-partial_time-Period-method.md)
+  [`` `-`( ``*`<partial_time>`*`,`*`<Period>`*`)`](https://humanpred.github.io/parttime/reference/plus-partial_time-Period-method.md)
+  : Add a lubridate Period to a partial_time, or subtract one
 - [`definitely()`](https://humanpred.github.io/parttime/reference/definitely.md)
   : "Definitely" generic for resolving uncertainty
 - [`definitely(`*`<partial_time_logical>`*`)`](https://humanpred.github.io/parttime/reference/definitely.partial_time_logical.md)

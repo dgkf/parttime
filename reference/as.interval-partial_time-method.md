@@ -26,4 +26,7 @@ as.interval(x, start, ...)
 
 ## Value
 
-A `partial_timespan` vector
+A `timespan` vector: for each element, the span of time it can denote,
+as
+[`as.timespan()`](https://humanpred.github.io/parttime/reference/as.timespan.md)
+gives

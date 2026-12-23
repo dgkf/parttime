@@ -1,6 +1,9 @@
 # Reflow potentially invalid time components to adjacent fields
 
-Reflow potentially invalid time components to adjacent fields
+A field outside its range is carried into the fields above it: 90
+seconds become one minute and 30 seconds, hour -1 is 23:00 of the day
+before, and day 70 of January is the 11th of March. A fraction of a day,
+of an hour or of a minute is passed down to the field below.
 
 ## Usage
 
@@ -23,6 +26,36 @@ reflow_fields(fmat, days)
 ## Value
 
 a fields matrix with appropriately ranged time components
+
+## Details
+
+A day is carried by counting days, so a carry of any length is exact, in
+either direction, across leap years and across the year 0. Months are
+brought into range first, and the day is counted from the first of that
+month: month 2 with day 31 is the 3rd of March (the 2nd in a leap year).
+
+An unknown field takes what is carried into it and stays unknown.
+Nothing is carried on from it, and every known field keeps its own
+remainder: 30 hours past 10:00 of an unknown day is 16:00 of an unknown
+day.
+
+A day can only be carried into a month that is known:
+
+- With the month unknown, a day from 1 to 31 is left as it is, and any
+  other day becomes unknown.
+
+- With the month known and the year unknown, a day that the month holds
+  in some year is left as it is, such as the 29th of February. Any other
+  day is carried, and the month and the day are kept where they come out
+  the same in every year: the 32nd of December is the 1st of January,
+  while the 30th of February is the 1st or the 2nd of March, so its day
+  becomes unknown.
+
+No field, and no count of days from 1970-01-01, may be larger than
+`2^52` (about 4.5e15) in size: R's `%/%` and `%%` are exact up to there.
+A larger or an infinite value is an error, as is a year or a month with
+a fraction. With `days` given, the fields are held to that size, and the
+count of days and a fraction in the year or the month are not checked.
 
 ## Examples
 

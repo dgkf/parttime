@@ -26,4 +26,4 @@ as.interval(x, start, ...)
 
 ## Value
 
-An unaffected `partial_timespan`
+The `timespan`, unchanged
