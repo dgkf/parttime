@@ -60,6 +60,13 @@
     <p>the binary operator result of <code>partial_timespan</code> <code>e1</code> with <code>e2</code>. See
 Details for more information on operator behaviors.</p>
     </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>Only <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code> and <code>&gt;=</code> are defined, and only for two timespans, which
+are recycled to a common length. Every other operator, <code>==</code> and <code>!=</code>
+included, and every other type on the other side stops with an error that
+names the operator and the classes of its operands.</p>
+    </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>

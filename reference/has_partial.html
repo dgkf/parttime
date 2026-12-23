@@ -51,18 +51,35 @@
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>additional arguments unused</p></dd>
+<dd><p>the components to test: bare component names, or expressions
+that give a character vector of component names. See Details. When any
+are given they are used in place of <code>components</code>.</p></dd>
 
 
 <dt id="arg-components">components<a class="anchor" aria-label="anchor" href="#arg-components"></a></dt>
-<dd><p>components to include in testing. Defaults to every
-component the object carries.</p></dd>
+<dd><p>a character vector of the components to test. Defaults
+to every component the object carries.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A logical vector indicating whether each element of a <code>partial_time</code>
 has any missing datetime fields.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>A component given in <code>...</code> is read in one of two ways. A bare name that is
+the name of a component, such as <code>month</code>, is that component. Anything else
+is evaluated and must give a character vector of component names, so a
+literal <code>"month"</code>, a variable holding it and a call such as
+<code>c("year", "month")</code> all work.</p>
+<p>A bare component name is ambiguous, and an error, when a variable of that
+name holds a character value that names another component: with
+<code>month &lt;- "day"</code>, <code>has_partial(x, month)</code> could mean either. Write
+<code>"month"</code> in quotes for the component, or pass the variable through
+<code>components</code>, which is always evaluated. A name that is unbound, bound to
+something that is not character (such as the lubridate function <code><a href="parttime_access_and_assign.html">month()</a></code>)
+or bound to its own name is the component.</p>
     </div>
 
     <div class="section level2">
@@ -73,6 +90,14 @@ has any missing datetime fields.</p>
 <span class="r-in"><span><span class="fu">has_partial</span><span class="op">(</span><span class="fu"><a href="as.parttime.html">as.parttime</a></span><span class="op">(</span><span class="st">"2015-04"</span><span class="op">)</span>, <span class="st">"year"</span>, <span class="st">"month"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2015-04 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   FALSE </span>
+<span class="r-in"><span><span class="fu">has_partial</span><span class="op">(</span><span class="fu"><a href="as.parttime.html">as.parttime</a></span><span class="op">(</span><span class="st">"2015-04"</span><span class="op">)</span>, <span class="va">day</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2015-04 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    TRUE </span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="va">comp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"year"</span>, <span class="st">"day"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">has_partial</span><span class="op">(</span><span class="fu"><a href="as.parttime.html">as.parttime</a></span><span class="op">(</span><span class="st">"2015-04"</span><span class="op">)</span>, <span class="va">comp</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2015-04 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    TRUE </span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

@@ -26,9 +26,13 @@ for more information on operator behaviors.
 
 ## Details
 
-`partial_time` objects only implement binary operators `==` and `!=`.
-For other operators, `partial_time`s are first converted to
-`partial_timespan`s for operator evaluation.
+Only the six comparison operators are defined. `==` and `!=` compare the
+fields of the two values; for `<`, `<=`, `>` and `>=` the values are
+first converted to timespans. Every other operator, such as `-`, `+`
+with a number or a unary `-`, stops with an error that names the
+operator and the classes of its operands, and so does
+[`diff()`](https://rdrr.io/r/base/diff.html), which subtracts. Adding a
+lubridate `Period` has a method of its own.
 
 `<`, `<=`, `>` and `>=` answer for every time the two values can denote:
 an unknown field can be anything in its range, and an unknown offset
@@ -42,6 +46,24 @@ when both are recorded at the same offset and a field known to both
 differs. In every other case it is `NA`; that includes two values at
 different or unknown offsets whose times interleave without ever
 coinciding. `!=` is the negation of `==`.
+
+A `Date`, a `POSIXct` or `POSIXlt`, or a character vector on either side
+of a comparison is read with
+[`as.parttime()`](https://humanpred.github.io/parttime/reference/as.parttime.md)
+first. A `Date` therefore compares as a day whose time of day is
+unknown, at the assumed UTC offset, and a date-time as the one time it
+is, at its own UTC offset. A value of any other type is an error.
+
+A bare `NA`, which is logical, compares as a missing value, so `x == NA`
+is `NA` for every element. A missing number is still a number:
+`x == NA_real_` and `x == NA_integer_` stop with the error that the
+operator is not defined for a `partial_time` and a number, as `x == 1`
+does.
+
+The two sides are recycled to a common length by the rules of
+[`vctrs::vec_recycle_common()`](https://vctrs.r-lib.org/reference/vec_recycle.html):
+a side of length one is repeated, and any other pair of unequal lengths
+is an error.
 
 ## See also
 

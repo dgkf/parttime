@@ -135,6 +135,72 @@
   up to 60: `"2015-04-13T10:30:59.99999999999999999"` is a nanosecond
   below 60 seconds, in both parsers.
 
+- A comparison recycles a side of length one, so
+  `as.parttime(c("2019", "2021")) < as.parttime("2020")` answers for
+  each element where it stopped with “non-conformable arrays”. Lengths
+  that do not recycle are an error that gives the two lengths. The
+  ordering of two timespans recycles the same way.
+
+- A partial time compares with a `Date`, a `POSIXct` or `POSIXlt` and a
+  character vector on either side, which is read with
+  [`as.parttime()`](https://humanpred.github.io/parttime/reference/as.parttime.md)
+  first: a `Date` as a day with no time of day, a date-time as the one
+  time it is at its own UTC offset. A bare `NA`, which is logical,
+  compares as a missing value. Any other type stops with one error that
+  names it, where every such comparison stopped with “‘list’ object
+  cannot be coerced to type ‘double’” or a similar message. That
+  includes a missing number: `x == NA_real_` and `x == NA_integer_` are
+  “not defined”, as `x == 1` is. This uses
+  [`chooseOpsMethod()`](https://rdrr.io/r/base/chooseOpsMethod.html), so
+  the package now needs R 4.3.0.
+
+- An operator that is not defined for a partial time or a timespan stops
+  once, with an error that names the operator and the classes of both
+  operands: `x - y`, `x + 1`, `-x`, `diff(x)`, and `==` or any
+  arithmetic on timespans. These warned “not defined” and then stopped
+  with an unrelated error.
+
+- [`includes()`](https://humanpred.github.io/parttime/reference/includes.md)
+  reads a character vector, a `Date` and a date-time as a partial time,
+  so `includes(x, "2019-03")` answers where it stopped, and it has
+  methods for a timespan: `includes(timespan("2019-03", "2019-06"), x)`
+  is `TRUE` for the values that lie wholly within the timespan. Both
+  arguments are recycled, and a type with no reading as a partial time
+  is an error that names it.
+
+- A subset of a comparison, such as `(x < y)[1:2]`, is still a
+  comparison, so
+  [`possibly()`](https://humanpred.github.io/parttime/reference/possibly.md)
+  and
+  [`definitely()`](https://humanpred.github.io/parttime/reference/definitely.md)
+  apply to it where they stopped with “no applicable method”.
+
+- Assigning into a comparison, as in `cmp[2] <- TRUE` or
+  `cmp[[2]] <- TRUE`, is an error. It changed the value underneath and
+  not the answers at each resolution, so printing,
+  [`as.logical()`](https://rdrr.io/r/base/logical.html),
+  [`possibly()`](https://humanpred.github.io/parttime/reference/possibly.md)
+  and
+  [`definitely()`](https://humanpred.github.io/parttime/reference/definitely.md)
+  went on giving the old answer. Convert the comparison with
+  [`possibly()`](https://humanpred.github.io/parttime/reference/possibly.md),
+  [`definitely()`](https://humanpred.github.io/parttime/reference/definitely.md)
+  or [`as.logical()`](https://rdrr.io/r/base/logical.html) first.
+  [`ifelse()`](https://rdrr.io/r/base/ifelse.html) assigns into its
+  test, so it needs the converted comparison too; it returned an object
+  that printed as the comparison.
+
+- [`has_partial()`](https://humanpred.github.io/parttime/reference/has_partial.md)
+  takes a component held in a variable, as in
+  `comp <- "month"; has_partial(x, comp)`, which stopped because the
+  name of the variable was read in place of its value. A bare component
+  name such as `has_partial(x, month)` is still that component, and
+  `components =` is always evaluated. The bare name is an error when it
+  is ambiguous, which is when a variable of that name holds the name of
+  another component, as in `month <- "day"` or a function argument or
+  loop variable called `month`: write `"month"` for the component or
+  `components = month` for the variable.
+
 ## parttime 0.1.2
 
 CRAN release: 2024-01-24

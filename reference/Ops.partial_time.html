@@ -62,9 +62,12 @@ Details for more information on operator behaviors.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p><code>partial_time</code> objects only implement binary operators <code>==</code> and <code>!=</code>. For
-other operators, <code>partial_time</code>s are first converted to <code>partial_timespan</code>s
-for operator evaluation.</p>
+    <p>Only the six comparison operators are defined. <code>==</code> and <code>!=</code> compare the
+fields of the two values; for <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code> and <code>&gt;=</code> the values are first
+converted to timespans. Every other operator, such as <code>-</code>, <code>+</code> with a number
+or a unary <code>-</code>, stops with an error that names the operator and the classes
+of its operands, and so does <code><a href="https://rdrr.io/r/base/diff.html" class="external-link">diff()</a></code>, which subtracts. Adding a lubridate
+<code>Period</code> has a method of its own.</p>
 <p><code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code> and <code>&gt;=</code> answer for every time the two values can denote: an
 unknown field can be anything in its range, and an unknown offset anything
 from -12:00 to +14:00. The answer is <code>TRUE</code> when the relation holds for every
@@ -75,6 +78,18 @@ are recorded at the same offset and a field known to both differs. In every
 other case it is <code>NA</code>; that includes two values at different or unknown
 offsets whose times interleave without ever coinciding. <code>!=</code> is the negation
 of <code>==</code>.</p>
+<p>A <code>Date</code>, a <code>POSIXct</code> or <code>POSIXlt</code>, or a character vector on either side of
+a comparison is read with <code><a href="as.parttime.html">as.parttime()</a></code> first. A <code>Date</code> therefore compares
+as a day whose time of day is unknown, at the assumed UTC offset, and a
+date-time as the one time it is, at its own UTC offset. A value of any other
+type is an error.</p>
+<p>A bare <code>NA</code>, which is logical, compares as a missing value, so <code>x == NA</code> is
+<code>NA</code> for every element. A missing number is still a number: <code>x == NA_real_</code>
+and <code>x == NA_integer_</code> stop with the error that the operator is not defined
+for a <code>partial_time</code> and a number, as <code>x == 1</code> does.</p>
+<p>The two sides are recycled to a common length by the rules of
+<code><a href="https://vctrs.r-lib.org/reference/vec_recycle.html" class="external-link">vctrs::vec_recycle_common()</a></code>: a side of length one is repeated, and any
+other pair of unequal lengths is an error.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

@@ -132,6 +132,10 @@
   : "Possibly" generic for resolving uncertainty
 - [`possibly(`*`<partial_time_logical>`*`)`](https://humanpred.github.io/parttime/reference/possibly.partial_time_logical.md)
   : Determine whether a partial_time logical matrix is possibly TRUE
+- [`` `[`( ``*`<partial_time_logical>`*`)`](https://humanpred.github.io/parttime/reference/sub-.partial_time_logical.md)
+  [`` `[<-`( ``*`<partial_time_logical>`*`)`](https://humanpred.github.io/parttime/reference/sub-.partial_time_logical.md)
+  [`` `[[<-`( ``*`<partial_time_logical>`*`)`](https://humanpred.github.io/parttime/reference/sub-.partial_time_logical.md)
+  : Subset a partial time comparison
 
 ## Imputation
 
@@ -151,9 +155,19 @@
   : Determine whether one object includes another
 - [`includes(`*`<partial_time>`*`)`](https://humanpred.github.io/parttime/reference/includes.partial_time.md)
   : Determine whether a partial time contains an object
+- [`includes.partial_time(`*`<default>`*`)`](https://humanpred.github.io/parttime/reference/includes.partial_time.default.md)
+  : Test whether a partial time includes a value that reads as a partial
+  time
 - [`includes.partial_time(`*`<partial_time>`*`)`](https://humanpred.github.io/parttime/reference/includes.partial_time.partial_time.md)
   : Test for whether a timestamp could be included within parttime
   uncertainty
+- [`includes(`*`<timespan>`*`)`](https://humanpred.github.io/parttime/reference/includes.timespan.md)
+  : Determine whether a timespan contains an object
+- [`includes.timespan(`*`<default>`*`)`](https://humanpred.github.io/parttime/reference/includes.timespan.default.md)
+  : Test whether a timespan includes a value that reads as a partial
+  time
+- [`includes.timespan(`*`<timespan>`*`)`](https://humanpred.github.io/parttime/reference/includes.timespan.timespan.md)
+  : Test whether one timespan lies within another
 - [`normalize_month_day()`](https://humanpred.github.io/parttime/reference/normalize_month_day.md)
   : Normalize days in month back to day limit for a given month
 - [`propagate_na()`](https://humanpred.github.io/parttime/reference/propagate_na.md)

@@ -26,8 +26,12 @@
 <url><loc>https://humanpred.github.io/parttime/reference/has_partial_time.html</loc></url>
 <url><loc>https://humanpred.github.io/parttime/reference/impute_time.html</loc></url>
 <url><loc>https://humanpred.github.io/parttime/reference/includes.html</loc></url>
+<url><loc>https://humanpred.github.io/parttime/reference/includes.partial_time.default.html</loc></url>
 <url><loc>https://humanpred.github.io/parttime/reference/includes.partial_time.html</loc></url>
 <url><loc>https://humanpred.github.io/parttime/reference/includes.partial_time.partial_time.html</loc></url>
+<url><loc>https://humanpred.github.io/parttime/reference/includes.timespan.default.html</loc></url>
+<url><loc>https://humanpred.github.io/parttime/reference/includes.timespan.html</loc></url>
+<url><loc>https://humanpred.github.io/parttime/reference/includes.timespan.timespan.html</loc></url>
 <url><loc>https://humanpred.github.io/parttime/reference/index.html</loc></url>
 <url><loc>https://humanpred.github.io/parttime/reference/is.na.partial_time.html</loc></url>
 <url><loc>https://humanpred.github.io/parttime/reference/is.na.timespan.html</loc></url>
@@ -66,6 +70,7 @@
 <url><loc>https://humanpred.github.io/parttime/reference/sample_date_string_styles.html</loc></url>
 <url><loc>https://humanpred.github.io/parttime/reference/sample_partial_styles.html</loc></url>
 <url><loc>https://humanpred.github.io/parttime/reference/start.html</loc></url>
+<url><loc>https://humanpred.github.io/parttime/reference/sub-.partial_time_logical.html</loc></url>
 <url><loc>https://humanpred.github.io/parttime/reference/timespan.html</loc></url>
 <url><loc>https://humanpred.github.io/parttime/reference/to_gmt.html</loc></url>
 <url><loc>https://humanpred.github.io/parttime/reference/type_sum.partial_time.html</loc></url>
