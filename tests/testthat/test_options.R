@@ -109,7 +109,10 @@ test_that("NA assumes nothing", {
 
   x <- assume(NA, as.parttime("2019-07-01T10:00:00"))
   expect_equal(unname(tz(x)), NA_real_)
-  expect_equal(as.POSIXct(x, tz = "UTC"), as.POSIXct(NA, tz = "UTC"), ignore_attr = "names")
+  expect_equal(
+    as.POSIXct(x, tz = "UTC", warn = FALSE), as.POSIXct(NA, tz = "UTC"),
+    ignore_attr = "names"
+  )
 })
 
 test_that("text that is not UTC or an offset is refused", {

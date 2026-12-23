@@ -26,6 +26,9 @@ reference:
   - matches("^min\\b")
   - matches("^format\\b")
   - matches("^xtfrm\\b")
+  - as.character.partial_time
+  - partial_time_conversion
+  - summary.partial_time
 - subtitle: "stats-style timeseries accessors"
   contents:
   - start

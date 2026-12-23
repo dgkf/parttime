@@ -230,6 +230,57 @@
   with `x[i] <- value` needs `vctrs::vec_as_location(missing = "error")` to
   refuse every form of `NA` index, and ordering needs `vctrs::vec_order()` to
   use the comparison proxy of the class.
+* `as.POSIXct()`, `as.POSIXlt()`, `as.Date()`, `as.double()` and `as.numeric()`
+  warn when a value is partial, as they were written to: the warning never
+  fired.  It names the missing fields and says what the conversion does with
+  them (a missing time of day is read as zero; a value with no year, month, day
+  or UTC offset converts to `NA`).  `warn = FALSE` turns it off.  A value with
+  no year now converts to `NA`, where it gave a date in year 0.  The
+  conversions are documented in `?partial_time_conversion`.
+* `as.character()`, and so `paste()` and `write.csv()`, write ISO 8601 text
+  that `as.parttime()` reads back as the same value: `"2019"`,
+  `"2019-03-04T10:30:15.25"`, `"2019-03-04T10:30+05:30"`.  It wrote
+  `"2019 +0000"`, which did not parse.  Seconds keep the whole of their
+  fraction, the UTC offset is written as `+hh:mm` only when it is not the
+  assumed one (as `format()` decides), a field unknown before a known one is
+  written in the CDISC form (`"2003---15"`, where the month was dropped), and
+  a fractional hour or minute is a clear error.  See
+  `?as.character.partial_time` for the values that are written but not read
+  back.  `format()` and `print()` share the rule for the offset, which now
+  compares an offset with the assumed one in whole minutes, so they hide an
+  offset within half a minute of the assumed one.
+* `data.frame(t = x)` and `as.data.frame(x)` hold a `partial_time` vector in
+  one column, as a tibble does, where they made seven numeric columns
+  (`t.year`, `t.month`, ...).  `cbind()` and `merge()` of data frames,
+  `df$t <- x`, `write.csv()` and printing the data frame work with the column.
+  `summary()` of a `partial_time` vector is new and gives four exact counts
+  (`Length`, `Complete`, `Partial`, `NA's`), which `summary()` of the data
+  frame shows for the column.  Three base functions do not see the column as
+  they saw the seven numeric ones: `na.omit(df)` keeps a row whose partial
+  time is missing, without a warning (use `df[!is.na(df$t), ]`), and
+  `complete.cases(df)` and `as.matrix(df)` stop (use `!is.na(df$t)`, and
+  `df$t <- as.character(df$t)` before `as.matrix()`).  See "In a data frame" in
+  `?parttime`.
+* `as.parttime()` of a matrix finds the seven field columns by name, so their
+  order does not matter: a matrix with `month` before `year` was read with the
+  two exchanged.  A matrix that is not numeric, lacks a field, names one twice
+  or has another column is an error that says which.  A logical matrix that
+  holds only `NA` is still taken as missing values.
+* A value that names no real date-time is refused however it is made, where
+  only the two text parsers refused it: `parttime(2019, 13)`,
+  `parttime(2019, 2, 30)`, a matrix and text read with a custom `format` gave
+  values that later stopped `format()`.  Such a value is made `NA` and reported
+  through `on.na`, which is a warning by default, as the parsers do.  Refused
+  are a month, day, hour, minute or second outside its range, a day past the
+  end of its month, a UTC offset outside -12:00 to +14:00 that is not the
+  assumed one, a fraction in any field but the seconds, and an infinite field.
+  The offset of a `POSIXct` or `POSIXlt` is the one the time zone database
+  gives and is kept whatever it is: the local mean time of `Asia/Manila` in
+  1800 is 15:56 behind UTC.  `as.POSIXct()` and the other conversions give the
+  instant of such a value, where an offset more than 14 hours from UTC gave
+  `NA`.  Assigning to a field (`x[, "month"] <- 13`) still carries over into the next
+  field.  The warning or error for a refused value, and the one for text that
+  did not parse, no longer name the internal call the value passed through.
 
 # parttime 0.1.2
 

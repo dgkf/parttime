@@ -49,16 +49,16 @@ test_that("a value with no offset has no instant", {
     ))
     expect_equal(unname(is.na(x[, "tzhour"])), c(TRUE, FALSE, FALSE, FALSE))
     expect_equal(
-      in_utc(as.POSIXct(x)),
+      in_utc(as.POSIXct(x, warn = FALSE)),
       c(NA, "2024-03-10 12:00:00", "2024-03-10 02:30:00", "2024-03-10 08:00:00")
     )
     expect_equal(
-      in_utc(as.POSIXlt(x)),
+      in_utc(as.POSIXlt(x, warn = FALSE)),
       c(NA, "2024-03-10 12:00:00", "2024-03-10 02:30:00", "2024-03-10 08:00:00")
     )
-    expect_equal(as.Date(x), as.Date(c(NA, rep("2024-03-10", 3))))
+    expect_equal(as.Date(x, warn = FALSE), as.Date(c(NA, rep("2024-03-10", 3))))
     expect_identical(
-      as.double(x),
+      as.double(x, warn = FALSE),
       1710028800 + c(NA, 12 * 3600, 2.5 * 3600, 8 * 3600)
     )
   })
@@ -66,7 +66,7 @@ test_that("a value with no offset has no instant", {
   # an offset left out when the value is built is missing whatever the option
   withr::with_options(list(parttime.assume_tz_offset = 0), {
     x <- parttime(2024, 3, 10, 8, 0, 0, tzhour = c(NA, -4))
-    expect_equal(in_utc(as.POSIXct(x)), c(NA, "2024-03-10 12:00:00"))
+    expect_equal(in_utc(as.POSIXct(x, warn = FALSE)), c(NA, "2024-03-10 12:00:00"))
   })
 })
 
@@ -125,7 +125,7 @@ test_that("as.Date() gives the date of the instant on the clock of `tz`", {
 test_that("a value with no day still has no instant", {
   withr::with_options(list(parttime.assume_tz_offset = 0), {
     expect_equal(
-      in_utc(as.POSIXct(as.parttime(c("2024", "2024-03", NA)))),
+      in_utc(as.POSIXct(as.parttime(c("2024", "2024-03", NA)), warn = FALSE)),
       rep(NA_character_, 3)
     )
   })

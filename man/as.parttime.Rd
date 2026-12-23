@@ -30,6 +30,11 @@ further information.
 \description{
 Coerce an object to a parttime object
 }
+\details{
+A value that names no real date-time, such as month 13 or 30 February, is
+made \code{NA} and reported through \code{on.na}, whatever \code{x} is and whatever
+\code{format} read it; the Details of \code{\link[=parttime]{parttime()}} list what is refused.
+}
 \examples{
 as.parttime(c("1985-10-18", "1991-08-23", "1996-09-26"))
 # <partial_time<YMDhmsZ>[3]>
@@ -41,7 +46,7 @@ as.parttime(c("1234", "5678"), format = "(?<year>\\\\d{4})")
 
 # format function that returns a matrix of components
 utf8_str <- function(x) intToUtf8(utf8ToInt(x) - 16)
-as.parttime(c("B@", "B@A@"), format = function(x) cbind(year = sapply(x, utf8_str)))
+as.parttime(c("B@@@", "B@A@"), format = function(x) cbind(year = sapply(x, utf8_str)))
 # <partial_time<YMDhmsZ>[2]>
 # [1] "2000" "2010"
 
