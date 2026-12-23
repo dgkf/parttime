@@ -153,17 +153,14 @@ test_that("the ordering of two timespans still answers", {
   )
 })
 
-test_that("adding a lubridate Period is still dispatched to its own method", {
+test_that("adding a lubridate Period reaches its own method in either order", {
   x <- as.parttime("2019-03-04")
 
   expect_true(methods::existsMethod("+", methods::signature("partial_time", "Period")))
-  # whatever that method answers, the call does not end in Ops.partial_time()
-  outcome <- tryCatch(
-    {
-      x + lubridate::days(1)
-      "returned"
-    },
-    error = conditionMessage
+  later <- x + lubridate::days(1)
+  expect_identical(unname(vctrs::field(later, "pttm_mat")[, "day"]), 5)
+  expect_identical(
+    unname(vctrs::field(lubridate::days(1) + x, "pttm_mat")),
+    unname(vctrs::field(later, "pttm_mat"))
   )
-  expect_no_match(outcome, "is not defined for", fixed = TRUE)
 })
