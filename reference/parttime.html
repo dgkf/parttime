@@ -96,13 +96,56 @@ representation of a numeric matrix containing rows for each vector element
 and a column for each datetime field.</p>
 <p>To inspect the internal representation of a <code>partial_time</code> class vector, you
 can use <code>vctrs::field(&lt;pttm&gt;, "pttm_mat")</code>.</p>
+<p>A value that names no real date-time is made <code>NA</code>, with a warning that says
+why, as <code><a href="as.parttime.html">as.parttime()</a></code> does for text that names none.  That is a value
+with:</p><ul><li><p>a month outside 1 to 12, a day outside 1 to 31, an hour outside 0 to 23, a
+minute outside 0 to 59, or seconds outside 0 to under 60;</p></li>
+<li><p>a day past the end of its month, such as 30 February, or 29 February in a
+year that is not a leap year.  An unknown month allows 31 days, and
+February of an unknown year allows 29;</p></li>
+<li><p>a year, month, day, hour or minute that is not a whole number.  Only the
+seconds hold a fraction;</p></li>
+<li><p>a UTC offset outside -12:00 to +14:00, unless it is the assumed offset;</p></li>
+<li><p>a field that is infinite or <code>NaN</code>.</p></li>
+</ul><p>The same check is made when a partial time is created by <code>parttime()</code>, or by
+<code><a href="as.parttime.html">as.parttime()</a></code> from text in any <code>format</code>, from a matrix or from a <code>Date</code>.
+A <code>POSIXct</code> or <code>POSIXlt</code> is checked in the same way but for its offset, which
+is the one the time zone database gives for that date-time and is kept
+whatever it is.  Assigning to a field of an existing vector is not checked
+in this way: <code>x[, "month"] &lt;- 13</code> carries over into the next year.</p>
     </div>
+    <div class="section level2">
+    <h2 id="in-a-data-frame">In a data frame<a class="anchor" aria-label="anchor" href="#in-a-data-frame"></a></h2>
+
+
+<p>A <code>partial_time</code> vector is one column of a data frame, as it is of a tibble.
+<code><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame()</a></code>, <code><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind()</a></code> and <code><a href="https://rdrr.io/r/base/merge.html" class="external-link">merge()</a></code> of data frames, <code>df$t &lt;- x</code>, taking
+rows, printing, <a href="summary.partial_time.html">summary()</a> and <code><a href="https://rdrr.io/r/utils/write.table.html" class="external-link">write.csv()</a></code> work with
+the column; <code><a href="https://rdrr.io/r/utils/write.table.html" class="external-link">write.csv()</a></code> writes the text of
+<a href="as.character.partial_time.html">as.character()</a>.</p>
+<p>Three base functions do not ask a column for its missing values or its text
+unless it is a plain vector, and a <code>partial_time</code> is a record.  They do not
+see the column as they would see a <code>Date</code>:</p><ul><li><p><code>na.omit(df)</code> keeps a row whose partial time is missing, without a
+warning.  Use <code>df[!is.na(df$t), ]</code>.</p></li>
+<li><p><code>complete.cases(df)</code> stops with an error.  Use <code>!is.na(df$t)</code>, with
+<code><a href="https://rdrr.io/r/stats/complete.cases.html" class="external-link">complete.cases()</a></code> of the other columns where they matter.</p></li>
+<li><p><code>as.matrix(df)</code> stops with an error.  Turn the column into text first:
+<code>df$t &lt;- as.character(df$t)</code>.</p></li>
+</ul></div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu">parttime</span><span class="op">(</span><span class="fl">2019</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &lt;partial_time&lt;Y<span style="color: #BB0000;">MDhms</span>+tz&gt;[1]&gt; </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "2019" </span>
+<span class="r-in"><span><span class="fu">parttime</span><span class="op">(</span><span class="fl">2019</span>, <span class="fl">3</span>, <span class="fl">4</span>, <span class="fl">10</span>, <span class="fl">30</span>, <span class="fl">15.5</span>, tzhour <span class="op">=</span> <span class="fl">5.5</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;partial_time&lt;YMDhms+tz&gt;[1]&gt; </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "2019<span style="color: #949494;">-0</span>3<span style="color: #949494;">-0</span>4 10<span style="color: #949494;">:</span>30<span style="color: #949494;">:</span>15.500+05<span style="color: #949494;">:</span>30" </span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># one value for each element; `NA` is a field that is not known</span></span></span>
+<span class="r-in"><span><span class="fu">parttime</span><span class="op">(</span>year <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2019</span>, <span class="fl">2020</span><span class="op">)</span>, month <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="cn">NA</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;partial_time&lt;Y<span style="color: #949494;">M</span><span style="color: #BB0000;">Dhms</span>+tz&gt;[2]&gt; </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "2019<span style="color: #949494;">-0</span>3" "2020"    </span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

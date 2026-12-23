@@ -8,7 +8,8 @@ Format individual components of a parttime matrix
 format_field_matrix(
   x,
   verbose = getOption("parttime.print_verbose", FALSE),
-  tz
+  tz,
+  ...
 )
 ```
 
@@ -27,4 +28,12 @@ format_field_matrix(
 
   a `logical` value indicating whether to include timezone information.
   By default, will only display time zones if they are not missing and
-  not equal to the assumed timezone option.
+  not equal to the assumed timezone option. The two are compared in
+  whole minutes, so an offset within half a minute of the assumed one is
+  not displayed.
+
+- ...:
+
+  Ignored: the arguments
+  [`format.data.frame()`](https://rdrr.io/r/base/format.html) passes to
+  every column, such as `digits` and `justify`.

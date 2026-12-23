@@ -395,6 +395,15 @@ The `partial_time` class is pretty complete. The `timespan` and
 - [`xtfrm(`*`<partial_time>`*`)`](https://humanpred.github.io/parttime/reference/xtfrm.partial_time.md)
   [`vec_proxy_compare(`*`<partial_time>`*`)`](https://humanpred.github.io/parttime/reference/xtfrm.partial_time.md)
   : Put partial_times in order
+- [`as.character(`*`<partial_time>`*`)`](https://humanpred.github.io/parttime/reference/as.character.partial_time.md)
+  : Write a partial time as ISO 8601 text
+- [`as.POSIXlt(`*`<partial_time>`*`)`](https://humanpred.github.io/parttime/reference/partial_time_conversion.md)
+  [`as.Date(`*`<partial_time>`*`)`](https://humanpred.github.io/parttime/reference/partial_time_conversion.md)
+  [`as.double(`*`<partial_time>`*`)`](https://humanpred.github.io/parttime/reference/partial_time_conversion.md)
+  [`as.POSIXct(`*`<partial_time>`*`)`](https://humanpred.github.io/parttime/reference/partial_time_conversion.md)
+  : Convert a partial time to a date or a date-time
+- [`summary(`*`<partial_time>`*`)`](https://humanpred.github.io/parttime/reference/summary.partial_time.md)
+  : Summarise a partial time vector
 
 ### stats-style timeseries accessors
 

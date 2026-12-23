@@ -40,6 +40,14 @@ as.parttime(x, ..., format = parse_iso8601_datetime, on.na = "warning")
 [parttime](https://humanpred.github.io/parttime/reference/parttime.md)
 for further information.
 
+## Details
+
+A value that names no real date-time, such as month 13 or 30 February,
+is made `NA` and reported through `on.na`, whatever `x` is and whatever
+`format` read it; the Details of
+[`parttime()`](https://humanpred.github.io/parttime/reference/parttime.md)
+list what is refused.
+
 ## Examples
 
 ``` r
@@ -57,9 +65,9 @@ as.parttime(c("1234", "5678"), format = "(?<year>\\d{4})")
 
 # format function that returns a matrix of components
 utf8_str <- function(x) intToUtf8(utf8ToInt(x) - 16)
-as.parttime(c("B@", "B@A@"), format = function(x) cbind(year = sapply(x, utf8_str)))
+as.parttime(c("B@@@", "B@A@"), format = function(x) cbind(year = sapply(x, utf8_str)))
 #> <partial_time<YMDhms+tz>[2]> 
-#> [1] "0020" "2010" 
+#> [1] "2000" "2010" 
 # <partial_time<YMDhmsZ>[2]>
 # [1] "2000" "2010"
 

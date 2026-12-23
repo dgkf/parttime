@@ -51,6 +51,13 @@ A `partial_time` vector
 
 ## Details
 
+That offset is kept whatever it is. The range of -12:00 to +14:00 that
+[`parttime()`](https://humanpred.github.io/parttime/reference/parttime.md)
+holds a written offset to is not applied, because the time zone database
+gives offsets outside it for some real date-times: the local mean time
+of `Asia/Manila` in 1800 is 15:56 behind UTC, and that of
+`America/Juneau` in 1850 is 15:02 ahead.
+
 Reading a value collected to a coarser precision fills the components
 below it, so a day-precision observation arrives at midnight in some
 zone. Every component, the offset included, can be marked per element,

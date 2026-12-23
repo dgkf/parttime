@@ -75,6 +75,12 @@ introduced by coercion, a <code>character</code> value among <code>"error"</code
     <p><code>parttime</code> vector. See the Details section of <a href="parttime.html">parttime</a> for
 further information.</p>
     </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>A value that names no real date-time, such as month 13 or 30 February, is
+made <code>NA</code> and reported through <code>on.na</code>, whatever <code>x</code> is and whatever
+<code>format</code> read it; the Details of <code><a href="parttime.html">parttime()</a></code> list what is refused.</p>
+    </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
@@ -92,9 +98,9 @@ further information.</p>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># format function that returns a matrix of components</span></span></span>
 <span class="r-in"><span><span class="va">utf8_str</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/utf8Conversion.html" class="external-link">intToUtf8</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/utf8Conversion.html" class="external-link">utf8ToInt</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">-</span> <span class="fl">16</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu">as.parttime</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"B@"</span>, <span class="st">"B@A@"</span><span class="op">)</span>, format <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>year <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">utf8_str</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">as.parttime</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"B@@@"</span>, <span class="st">"B@A@"</span><span class="op">)</span>, format <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>year <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">utf8_str</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &lt;partial_time&lt;Y<span style="color: #BB0000;">MDhms</span>+tz&gt;[2]&gt; </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "0020" "2010" </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "2000" "2010" </span>
 <span class="r-in"><span><span class="co"># &lt;partial_time&lt;YMDhmsZ&gt;[2]&gt;</span></span></span>
 <span class="r-in"><span><span class="co"># [1] "2000" "2010"</span></span></span>
 <span class="r-in"><span></span></span>
