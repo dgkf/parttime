@@ -489,3 +489,10 @@ test_that("the min, max and mid imputations refuse a time or a fit given in `...
     c(2019, 12, 31)
   )
 })
+
+test_that("impute_time() with neither a time nor a field to impute is an error", {
+  x <- as.parttime("2019-06")
+  expect_error(impute_time(x), "argument \"time\" is missing, with no default", fixed = TRUE)
+  # a named argument that is not a field is no field to impute
+  expect_error(impute_time(x, tz = 0), "argument \"time\" is missing, with no default", fixed = TRUE)
+})

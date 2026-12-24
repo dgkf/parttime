@@ -145,3 +145,28 @@ test_that("a bound that is not finite is an error", {
   expect_error(impute_time_min(x, not_before = as.Date(Inf)), "is not finite", class = "parttime_invalid_argument")
   expect_error(impute_time_max(x, not_after = as.POSIXct(-Inf, tz = "UTC")), "is not finite", class = "parttime_invalid_argument")
 })
+
+test_that("an unknown field before a known one steps to the nearest it allows", {
+  withr::local_options(parttime.assume_tz_offset = NA)
+  mid_month <- parttime(2001, NA, 15, tzhour = NA)
+  # the 15th on or after 20 March is 15 April, and on or before 10 March is
+  # 15 February
+  expect_identical(ymdhms(impute_time_min(mid_month, tz = 0, not_before = as.Date("2001-03-20"))), rbind(c(2001, 4, 15, 0, 0, 0)))
+  expect_identical(ymdhms(impute_time_max(mid_month, tz = 0, not_after = as.Date("2001-03-10"))), rbind(c(2001, 2, 15, 23, 59, 59)))
+  # no 15th of 2001 is after 20 December or before 10 January: the bound is
+  # set aside
+  expect_identical(ymdhms(impute_time_min(mid_month, tz = 0, not_before = as.Date("2001-12-20"))), rbind(c(2001, 1, 15, 0, 0, 0)))
+  expect_identical(ymdhms(impute_time_max(mid_month, tz = 0, not_after = as.Date("2001-01-10"))), rbind(c(2001, 12, 15, 23, 59, 59)))
+  # an unknown hour before a known minute
+  half_past <- parttime(2001, 6, 15, NA, 30, tzhour = NA)
+  expect_identical(ymdhms(impute_time_min(half_past, tz = 0, not_before = utc("2001-06-15 10:40"))), rbind(c(2001, 6, 15, 11, 30, 0)))
+  expect_identical(ymdhms(impute_time_max(half_past, tz = 0, not_after = utc("2001-06-15 10:20"))), rbind(c(2001, 6, 15, 9, 30, 59)))
+  # an unknown day before a known hour, and an unknown minute before a known
+  # second
+  ten <- parttime(2001, 6, NA, 10, tzhour = NA)
+  expect_identical(ymdhms(impute_time_min(ten, tz = 0, not_before = utc("2001-06-15 12:00"))), rbind(c(2001, 6, 16, 10, 0, 0)))
+  expect_identical(ymdhms(impute_time_max(ten, tz = 0, not_after = utc("2001-06-15 08:00"))), rbind(c(2001, 6, 14, 10, 59, 59)))
+  half_minute <- parttime(2001, 6, 15, 10, NA, 30, tzhour = NA)
+  expect_identical(ymdhms(impute_time_min(half_minute, tz = 0, not_before = utc("2001-06-15 10:20:40"))), rbind(c(2001, 6, 15, 10, 21, 30)))
+  expect_identical(ymdhms(impute_time_max(half_minute, tz = 0, not_after = utc("2001-06-15 10:20:10"))), rbind(c(2001, 6, 15, 10, 19, 30)))
+})

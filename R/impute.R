@@ -516,7 +516,9 @@ fit_steps <- function(fit) {
   steps <- switch(
     fit,
     earlier = -seq_len(12L),
-    later = seq_len(12L),
+    # never needed: impute_time_min() imputes January of year 0, a leap year,
+    # which have every day, and only it fits "later"
+    later = seq_len(12L), # nocov
     nearest = as.vector(rbind(seq_len(12L), -seq_len(12L)))
   )
   rep_len(steps, 24L)

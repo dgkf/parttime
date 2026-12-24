@@ -530,6 +530,12 @@ test_that("the accessors pass other objects to lubridate, which they mask", {
   mday_set <- d
   mday_set <- parttime::`mday<-`(mday_set, value = 3)
   expect_identical(mday_set, as.Date("2020-02-03"))
+  expect_identical(parttime::`year<-`(d, value = 2024), as.Date("2024-02-29"))
+  expect_identical(parttime::`month<-`(d, value = 1), as.Date("2020-01-29"))
+  at <- function(text) as.POSIXct(text, tz = "America/New_York")
+  expect_identical(parttime::`hour<-`(ct, value = 9), at("2021-03-04 09:06:07"))
+  expect_identical(parttime::`minute<-`(ct, value = 30), at("2021-03-04 05:30:07"))
+  expect_identical(parttime::`second<-`(ct, value = 45), at("2021-03-04 05:06:45"))
 
   tz_set <- parttime::`tz<-`(ct, value = "UTC")
   expect_identical(tz_set, as.POSIXct("2021-03-04 05:06:07", tz = "UTC"))
