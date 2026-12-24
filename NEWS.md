@@ -601,6 +601,13 @@
   `parttime_invalid_argument`, as is now every refused `tz` and
   `parttime.assume_tz_offset`.  The option still refuses zone names: they
   work for the `tz` of imputation only (thanks to @M-Colley, #92).
+* `impute_time_min()`, `impute_time_max()`, `impute_time_mid()` and the
+  `impute_date_*()` functions now give an error of class
+  `parttime_invalid_argument` for a field or any other argument in `...`, which
+  they used to ignore: `impute_time_min(x, month = 4)` imputed January.  Use
+  `impute_time()` to impute given fields.  `impute_time()` given neither a
+  `time` nor a field gives an error of the same class in place of R's error
+  for a missing argument.
 
 # parttime 0.1.2
 

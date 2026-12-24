@@ -34,8 +34,10 @@
 #' @param ... additional individual named fields to impute. Can be one of
 #'   "year", "month", "day", "hour", "min", "sec", "tzhour".  The
 #'   `impute_time_min()`, `impute_time_max()` and `impute_time_mid()` families
-#'   impute from their own time, so a `time` given to them is an error of class
-#'   `parttime_invalid_argument`.
+#'   impute from their own time, so a `time`, a field or any other argument
+#'   given to them in `...` is an error of class `parttime_invalid_argument`;
+#'   use `impute_time()` to impute given fields.  `impute_time()` given neither
+#'   a `time` nor a field is an error of the same class.
 #'
 #' @param not_before,not_after bounds on the time imputed: `impute_time_min()`
 #'   gives the earliest time that the known fields of a value allow and that is
@@ -247,6 +249,31 @@ impute_time.partial_time <- function(x, time, tz = "GMT", ..., res = NULL,
 
 
 
+# Stop for arguments in the `...` of impute_time_min(), impute_time_max(),
+# impute_time_mid() or the impute_date_*() functions, which use none: a field
+# is imputed from their own time, and any other is not theirs
+stop_unused_dots <- function(dots) {
+  nm <- names(dots)
+  first <- if (is.null(nm)) "" else nm[[1L]]
+  what <- if (first %in% datetime_parts) {
+    paste0("The field `", first, "` cannot be given")
+  } else if (nzchar(first)) {
+    paste0("`", first, "` is not an argument of these functions and cannot be given")
+  } else {
+    "An argument without a name cannot be given"
+  }
+  stop(errorCondition(
+    paste0(
+      what, " to `impute_time_min()`, `impute_time_max()`, `impute_time_mid()` ",
+      "or the `impute_date_*()` functions, which impute from their own time; ",
+      "use `impute_time()` to impute given fields, such as ",
+      "`impute_time(x, month = 1)`."
+    ),
+    class = c("parttime_invalid_argument", "parttime_error"),
+    call = NULL
+  ))
+}
+
 # The imputation of `impute_time()` on a matrix of fields, or on anything else
 # cast to a `partial_time`, with the recorded day kept as `fit` says (see
 # fit_recorded_day()).  The `impute_time_*()` functions call it, so `fit`
@@ -270,6 +297,7 @@ impute_fitted <- function(x, time, tz, dots, res = NULL, fit, up_to = "year",
       class = c("parttime_invalid_argument", "parttime_error")
     ))
   }
+  if (length(dots)) stop_unused_dots(dots)
   if (is.matrix(x)) {
     cols <- colnames(x) %in% datetime_parts
     pttm <- new_partial_time(as_field_matrix(x[, cols, drop = FALSE]))
@@ -325,8 +353,16 @@ impute_parttime <- function(x, time, tz, dots, res = NULL, fit = NULL,
   if (missing(time)) {
     impute_dots <- dots[names(dots) %in% datetime_parts]
 
-    # trigger error for missing time if dots don't include imputation fields
-    if (!length(impute_dots)) time
+    if (!length(impute_dots)) {
+      stop(errorCondition(
+        paste0(
+          "`impute_time()` needs a `time` to impute from, or fields to impute, ",
+          "such as `month = 1`."
+        ),
+        class = c("parttime_invalid_argument", "parttime_error"),
+        call = NULL
+      ))
+    }
 
     field_args <- rep(list(NA_real_), length(datetime_parts))
     names(field_args) <- datetime_parts
@@ -516,9 +552,9 @@ fit_steps <- function(fit) {
   steps <- switch(
     fit,
     earlier = -seq_len(12L),
-    # never needed: impute_time_min() imputes January of year 0, a leap year,
-    # which have every day, and only it fits "later"
-    later = seq_len(12L), # nocov
+    # never needed by impute_time_min(), the only function to fit "later": it
+    # imputes January of year 0, a leap year, which has every day of every month
+    later = seq_len(12L),
     nearest = as.vector(rbind(seq_len(12L), -seq_len(12L)))
   )
   rep_len(steps, 24L)

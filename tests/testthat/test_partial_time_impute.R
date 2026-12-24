@@ -436,10 +436,11 @@ test_that("an imputation that cannot hold a recorded day is refused", {
 test_that("the way a recorded day is kept cannot be chosen through `...`", {
   leap <- parttime(NA, 2, 29)
   ymd <- function(x) unname(vctrs::field(x, "pttm_mat")[, c("year", "month", "day")])
-  # a `.fit_day` given in `...` is not a field to impute and changes nothing
-  expect_identical(ymd(with_placeholder_year(impute_time_max(leap, .fit_day = "later"))), c(9996, 2, 29))
-  expect_identical(ymd(with_placeholder_year(impute_time_max(leap, .fit_day = "bogus"))), c(9996, 2, 29))
-  expect_identical(ymd(with_placeholder_year(impute_time_max(leap, .fit_day = c("a", "b")))), c(9996, 2, 29))
+  # a `.fit_day` given in `...` is not an argument and is refused
+  for (value in list("later", "bogus", c("a", "b"))) {
+    expect_error(impute_time_max(leap, .fit_day = value), "`.fit_day` is not an argument", fixed = TRUE, class = "parttime_invalid_argument")
+  }
+  expect_identical(ymd(with_placeholder_year(impute_time_max(leap))), c(9996, 2, 29))
   expect_error(
     impute_time(leap, "2019-01-01", .fit_day = "later"),
     class = "parttime_impute_day_conflict"
@@ -492,7 +493,53 @@ test_that("the min, max and mid imputations refuse a time or a fit given in `...
 
 test_that("impute_time() with neither a time nor a field to impute is an error", {
   x <- as.parttime("2019-06")
-  expect_error(impute_time(x), "argument \"time\" is missing, with no default", fixed = TRUE)
+  needs <- "`impute_time()` needs a `time` to impute from, or fields to impute, such as `month = 1`."
+  expect_error(impute_time(x), needs, fixed = TRUE, class = "parttime_invalid_argument")
   # a named argument that is not a field is no field to impute
-  expect_error(impute_time(x, tz = 0), "argument \"time\" is missing, with no default", fixed = TRUE)
+  expect_error(impute_time(x, tz = 0), needs, fixed = TRUE, class = "parttime_invalid_argument")
+  expect_error(impute_time(vctrs::field(x, "pttm_mat")), needs, fixed = TRUE, class = "parttime_invalid_argument")
+})
+
+test_that("the impute_time_*() and impute_date_*() functions refuse what they do not use", {
+  x <- parttime(2001, NA, 31)
+  wrappers <- list(
+    impute_time_min = impute_time_min, impute_time_max = impute_time_max,
+    impute_time_mid = impute_time_mid, impute_date_min = impute_date_min,
+    impute_date_max = impute_date_max, impute_date_mid = impute_date_mid
+  )
+  tail <- paste0(
+    " to `impute_time_min()`, `impute_time_max()`, `impute_time_mid()` or the ",
+    "`impute_date_*()` functions, which impute from their own time; use ",
+    "`impute_time()` to impute given fields, such as `impute_time(x, month = 1)`."
+  )
+  for (nm in names(wrappers)) {
+    f <- wrappers[[nm]]
+    for (field in c("year", "month", "day", "hour", "min", "sec", "tzhour")) {
+      args <- stats::setNames(list(x, 4), c("x", field))
+      expect_error(
+        do.call(f, args), paste0("The field `", field, "` cannot be given", tail),
+        fixed = TRUE, class = "parttime_invalid_argument", info = paste(nm, field)
+      )
+    }
+    expect_error(
+      f(x, bogus = 1), paste0("`bogus` is not an argument of these functions and cannot be given", tail),
+      fixed = TRUE, class = "parttime_invalid_argument", info = nm
+    )
+    # a matrix of fields is refused the same way
+    expect_error(f(vctrs::field(x, "pttm_mat"), month = 4), class = "parttime_invalid_argument", info = nm)
+  }
+  # an unnamed argument past those the function takes
+  expect_error(impute_time_min(x, "+0000", "year"), paste0("An argument without a name cannot be given", tail), fixed = TRUE, class = "parttime_invalid_argument")
+  expect_error(impute_date_mid(x, "GMT", 4), paste0("An argument without a name cannot be given", tail), fixed = TRUE, class = "parttime_invalid_argument")
+  # what they do use still works
+  expect_identical(
+    unname(vctrs::field(impute_date_min(x, tz = 0, up_to = "year"), "pttm_mat")[, 1:3]),
+    c(2001, 1, 31)
+  )
+})
+
+test_that("the steps of every fit of a recorded day are defined", {
+  expect_identical(fit_steps("later"), rep_len(1:12, 24))
+  expect_identical(fit_steps("earlier"), rep_len(-(1:12), 24))
+  expect_identical(fit_steps("nearest"), as.integer(rbind(1:12, -(1:12))))
 })

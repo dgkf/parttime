@@ -96,8 +96,10 @@ always kept.}
 \item{...}{additional individual named fields to impute. Can be one of
 "year", "month", "day", "hour", "min", "sec", "tzhour".  The
 \code{impute_time_min()}, \code{impute_time_max()} and \code{impute_time_mid()} families
-impute from their own time, so a \code{time} given to them is an error of class
-\code{parttime_invalid_argument}.}
+impute from their own time, so a \code{time}, a field or any other argument
+given to them in \code{...} is an error of class \code{parttime_invalid_argument};
+use \code{impute_time()} to impute given fields.  \code{impute_time()} given neither
+a \code{time} nor a field is an error of the same class.}
 
 \item{res}{the last field to impute: one of \code{"year"}, \code{"month"}, \code{"day"},
 \code{"hour"}, \code{"min"}, \code{"sec"} and \code{"tzhour"}, or \code{NULL} to impute every
