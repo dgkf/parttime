@@ -19,9 +19,8 @@ test_that("a partial time includes one that agrees on every field it knows", {
 })
 
 test_that("a value with an unknown field in the middle includes by its known fields", {
-  expect_warning(
-    day_15 <- as.parttime("2019---15", format = parse_cdisc_datetime),
-    "experimental"
+  expect_silent(
+    day_15 <- as.parttime("2019---15", format = parse_cdisc_datetime)
   )
   expect_identical(
     includes(day_15, as.parttime(c("2019-03-15", "2019-03-16", "2019-03-15T10:00", "2019-03"))),
@@ -258,4 +257,33 @@ test_that("includes() on timespans recycles a side of length one and refuses oth
     includes(years, as.parttime(c("2019", "2020", "2021"))),
     class = "vctrs_error_incompatible_size"
   )
+})
+
+test_that("an unknown year is unbounded in includes(), as in a comparison", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  # a start whose year is unknown reaches before year 0
+  from_march <- timespan(parttime(NA, 3, 1), "2020")
+  expect_identical(includes(from_march, as.parttime("-0044-03-15")), TRUE)
+  expect_identical(includes(from_march, as.parttime("2021")), FALSE)
+  # a value whose year is unknown reaches past 9999, so only an open end holds it
+  expect_identical(includes(timespan("2000", "9999"), parttime(NA, 3, 1)), FALSE)
+  expect_identical(includes(timespan(NA, NA), parttime(NA, 3, 1)), TRUE)
+  expect_identical(includes(timespan(parttime(NA, 1, 1), NA), parttime(NA, 3, 1)), TRUE)
+  # an explicit end in 9999 is a bound
+  expect_identical(includes(timespan(NA, "9999"), parttime(10001)), FALSE)
+  expect_identical(includes(timespan(NA, "9999"), parttime(9998)), TRUE)
+  # and agrees with `<`
+  expect_identical(as.logical(as.timespan("-0044-03-15") < from_march), NA)
+})
+
+test_that("a timespan that is not missing does not include a missing value", {
+  open_from_march <- timespan(parttime(NA, 3, 1), NA)
+  expect_identical(includes(open_from_march, parttime(NA)), FALSE)
+  expect_identical(includes(open_from_march, as.timespan(NA)), FALSE)
+  # timespan(NA, NA) is itself missing
+  expect_identical(includes(timespan(NA, NA), as.timespan(NA)), TRUE)
+  expect_identical(includes(as.timespan(NA), open_from_march), TRUE)
+  # 1 March of an unknown year is not missing: each of its times, 1 March of
+  # any year, is after some 1 March and before an open end
+  expect_identical(includes(open_from_march, as.timespan(parttime(NA, 3, 1))), TRUE)
 })

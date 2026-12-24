@@ -115,27 +115,16 @@ includes.timespan <- function(e1, e2) {
 
 
 
-#' Whether a bound of each timespan has no known date or time field
-#'
-#' @param x a timespan
-#' @param bound `"lb"` or `"ub"`
-#' @return A logical vector with an element for each timespan.
-#' @noRd
-unbounded <- function(x, bound) {
-  arr <- vctrs::field(x, "tmspn_arr")
-  dt <- !dimnames(arr)[[2]] %in% c("tzhour", "inclusive")
-  rowSums(!is.na(arr[, dt, bound, drop = FALSE])) == 0
-}
-
-
-
 #' Test whether one timespan lies within another
 #'
 #' `e1` includes `e2` when `e2` starts no earlier and ends no later than `e1`,
 #' with every unknown field and unknown UTC offset of a bound taken at the value
 #' that makes its timespan widest. A bound that `e1` excludes and `e2` includes
-#' must lie strictly inside `e1`. A bound with no known field is open-ended: it
-#' includes any bound, and is included only by another such bound.
+#' must lie strictly inside `e1`. An open end is unbounded, as it is in a
+#' comparison (see [Ops.partial_time()]): a bound with no known field, a bound
+#' whose year is unknown, which can be any year, and the end of the timespan of
+#' a value whose year is unknown. An open end includes any bound, and is
+#' included only by another open end.
 #'
 #' @inheritParams includes
 #' @inherit includes return
@@ -146,10 +135,8 @@ includes.timespan.timespan <- function(e1, e2) {
   es <- vctrs::vec_recycle_common(e1 = e1, e2 = e2)
 
   # read before the bounds are completed, which leaves no field unknown
-  e1_no_start <- unbounded(es$e1, "lb")
-  e1_no_end <- unbounded(es$e1, "ub")
-  e2_no_start <- unbounded(es$e2, "lb")
-  e2_no_end <- unbounded(es$e2, "ub")
+  open1 <- open_ends(es$e1)
+  open2 <- open_ends(es$e2)
 
   e1 <- complete_timespan(es$e1)
   e2 <- complete_timespan(es$e2)
@@ -160,18 +147,21 @@ includes.timespan.timespan <- function(e1, e2) {
   # the completed bounds are single times, so each comparison is settled
   starts_inside <- ifelse(
     !e1_inc[, "lb"] & e2_inc[, "lb"],
-    as.logical(start(e1) < start(e2)),
-    as.logical(start(e1) <= start(e2))
+    as.logical(start.timespan(e1) < start.timespan(e2)),
+    as.logical(start.timespan(e1) <= start.timespan(e2))
   )
   ends_inside <- ifelse(
     !e1_inc[, "ub"] & e2_inc[, "ub"],
-    as.logical(end(e2) < end(e1)),
-    as.logical(end(e2) <= end(e1))
+    as.logical(end.timespan(e2) < end.timespan(e1)),
+    as.logical(end.timespan(e2) <= end.timespan(e1))
   )
 
+  # a missing value is included only in another missing value, though its
+  # bounds are open as an open timespan's are
   unname(
-    (e1_no_start | (!e2_no_start & starts_inside)) &
-      (e1_no_end | (!e2_no_end & ends_inside))
+    (open1$below | (!open2$below & starts_inside)) &
+      (open1$above | (!open2$above & ends_inside)) &
+      (is.na(es$e1) | !is.na(es$e2))
   )
 }
 

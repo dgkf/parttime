@@ -21,6 +21,9 @@ A logical vector indicating whether \code{e1} includes \code{e2}
 \code{e1} includes \code{e2} when \code{e2} starts no earlier and ends no later than \code{e1},
 with every unknown field and unknown UTC offset of a bound taken at the value
 that makes its timespan widest. A bound that \code{e1} excludes and \code{e2} includes
-must lie strictly inside \code{e1}. A bound with no known field is open-ended: it
-includes any bound, and is included only by another such bound.
+must lie strictly inside \code{e1}. An open end is unbounded, as it is in a
+comparison (see \code{\link[=Ops.partial_time]{Ops.partial_time()}}): a bound with no known field, a bound
+whose year is unknown, which can be any year, and the end of the timespan of
+a value whose year is unknown. An open end includes any bound, and is
+included only by another open end.
 }

@@ -10,8 +10,8 @@ to_gmt(x)
 \item{x}{object to coerce to GMT time}
 }
 \value{
-A time object adjusted to GMT time, in which the values that have
-an offset have the offset zero
+A time object adjusted to GMT time, in which the values that could
+be converted have the offset zero and the others are unchanged
 }
 \description{
 Each value is rewritten as the same instant at a UTC offset of zero.
@@ -20,8 +20,18 @@ Each value is rewritten as the same instant at a UTC offset of zero.
 A value whose UTC offset is unknown cannot be converted: which time it is in
 GMT depends on the offset.  It is returned as it is, its offset still
 unknown.
+
+Nor can a value that stops before the fields its offset moves.  An offset
+of whole hours moves the hour, and one with minutes moves the minute too, so
+\code{"2020-01-01T10+05:30"}, which lies between 04:30 and 05:30 in UTC, has no
+single UTC hour, and a date with an offset other than zero has no single UTC
+date.  Such a value is returned as it is, at its own offset, as a value with
+an unknown offset is.  A value at offset zero needs no conversion.
 }
 \examples{
 to_gmt(as.parttime(c("2015-04-13T23:30:00+02:00", "2015-04-13T02:30:00-05:00")))
+
+# an hour at an offset with minutes has no single hour in UTC
+to_gmt(as.parttime("2015-04-13T10+05:30"))
 
 }

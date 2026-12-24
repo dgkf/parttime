@@ -128,7 +128,7 @@ test_that("text that is not UTC or an offset is refused", {
       paste0(
         "The option `parttime.assume_tz_offset` is \"", txt, "\", which is not ",
         "\"UTC\", \"GMT\", \"Z\" or a \"+HHMM\", \"+HH:MM\" or \"+HH\" offset. ",
-        "A time zone name is not supported"
+        "A time zone name is supported only by the `tz` of the imputation functions"
       ),
       fixed = TRUE,
       info = txt
@@ -137,15 +137,15 @@ test_that("text that is not UTC or an offset is refused", {
   # the error reaches the user from the functions that make a value
   expect_error(
     assume("America/New_York", as.parttime("2019-07-01T10:00:00")),
-    "A time zone name is not supported"
+    "A time zone name is supported only by the `tz` of the imputation functions"
   )
   expect_error(
     assume("America/New_York", parttime(2019)),
-    "A time zone name is not supported"
+    "A time zone name is supported only by the `tz` of the imputation functions"
   )
   expect_error(
     assume("America/New_York", as.parttime(as.Date("2019-07-01"))),
-    "A time zone name is not supported"
+    "A time zone name is supported only by the `tz` of the imputation functions"
   )
 })
 

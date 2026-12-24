@@ -3,6 +3,7 @@ minimally_increment <- function(x) {
 }
 
 
+#' @export
 minimally_increment.partial_time <- function(x) {
   vctrs::field(x, "pttm_mat") <- minimally_increment(vctrs::field(x, "pttm_mat"))
   x
@@ -14,10 +15,11 @@ minimally_increment.partial_time <- function(x) {
 # 13th of an unknown month of 2015 ends as 14 December begins.  A row known to
 # the second is not stepped; once the unknown fields to its left are filled it
 # names its own latest time.  A row with no known field is left as it is.
-minimally_increment.matrix <- function(x_mat) {
-  col_inc <- colnames(x_mat) %in% "inclusive"
-  col_tz <- colnames(x_mat) == "tzhour"
-  dt <- x_mat[, !col_tz & !col_inc, drop = FALSE]
+#' @export
+minimally_increment.matrix <- function(x) {
+  col_inc <- colnames(x) %in% "inclusive"
+  col_tz <- colnames(x) == "tzhour"
+  dt <- x[, !col_tz & !col_inc, drop = FALSE]
 
   # fill unknown fields to the left of the last known field with their latest
   last <- apply(dt, 1, Position, f = Negate(is.na), right = TRUE)
@@ -25,7 +27,10 @@ minimally_increment.matrix <- function(x_mat) {
   if (length(gap)) {
     latest <- vctrs::field(time_max(), "pttm_mat")[1, colnames(dt)]
     day_gap <- which(is.na(dt[, "day"]) & .i(dt, 2, "day") < last)
+    recorded <- dt
     dt[gap] <- latest[col(dt)[gap]]
+    # 29 February of an unknown year is at its latest in 9996, not 9999
+    dt <- fit_recorded_day(dt, recorded, "earlier")
     dt[day_gap, "day"] <- month_days(dt)[day_gap]
   }
 
@@ -34,9 +39,9 @@ minimally_increment.matrix <- function(x_mat) {
   last_indx <- cbind(step, last[step])
   dt[last_indx] <- dt[last_indx] + 1
 
-  x_mat[, !col_tz & !col_inc] <- dt
-  x_mat[, !col_inc] <- reflow_fields(x_mat[, !col_inc, drop = FALSE])
-  x_mat
+  x[, !col_tz & !col_inc] <- dt
+  x[, !col_inc] <- reflow_fields(x[, !col_inc, drop = FALSE])
+  x
 }
 
 

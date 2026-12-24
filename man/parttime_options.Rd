@@ -4,9 +4,10 @@
 \alias{parttime_options}
 \alias{parttime.assume_tz_offset}
 \alias{parttime.print_verbose}
+\alias{parttime.as_error}
 \title{Options that parttime reads}
 \description{
-parttime reads two options.  Neither is set when the package loads: an
+parttime reads three options.  None is set when the package loads: an
 option that is unset takes the default given here.
 }
 \section{\code{parttime.assume_tz_offset}}{
@@ -40,11 +41,14 @@ are below 60.  Any other text is an error, among it a bare number such as
 The \code{tz} argument of \code{\link[=impute_time]{impute_time()}} and the functions beside it is read in
 the same way.
 
-A time zone name such as \code{"America/New_York"} is an error.  One offset per
-value cannot follow a zone through its clock changes, and a partial value
-may span one.  Handling of time zones, including local time and the
-uncertainty of an offset that was not recorded, is planned for a later
-version.
+A time zone name such as \code{"America/New_York"} is an error of class
+\code{parttime_invalid_argument} here.  An assumed offset is read whenever a
+value is made, and a zone's offset depends on the date-time, which a
+partial value may not settle.  A zone name is accepted by the \code{tz} of
+\code{\link[=impute_time]{impute_time()}} and the functions beside it, which find the zone's offset
+at each value they complete.  Handling of time zones in comparisons and
+conversions, including local time and the uncertainty of an offset that
+was not recorded, is planned for a later version.
 }
 
 \section{\code{parttime.print_verbose}}{
@@ -53,12 +57,45 @@ version.
 that are unknown, shown as \verb{?}, where they are otherwise left out.
 }
 
+\section{\code{parttime.as_error}}{
+
+A character vector of the classes of parttime's warnings to raise as errors
+instead, with the same class, so that a script stops where data would
+otherwise pass with a warning.  The default, unset or \code{character(0)}, raises
+them all as warnings.  The classes are:
+\itemize{
+\item \code{parttime_impute_unknown_year}: an imputation gave an unknown year its
+placeholder, 0000 or 9999 (see \code{\link[=impute_time]{impute_time()}}).
+\item \code{parttime_impossible_date}: a value was read, as text or as fields, and
+names no real date-time, so it was made \code{NA}: a day past the end of its
+month (\code{"2021-02-29"}, \code{"2020-02-31"}), a week its year does not have, day
+366 of a year that is not a leap year, or a UTC offset with no time.
+\item \code{parttime_parse_failure}: text that no parser read, so it was made \code{NA}.
+This includes a component out of its range, such as month 13
+(\code{"2020-13"}) or hour 25 (\code{"T25:00"}), which the formats do not accept.
+}
+
+The last two come from \code{as.parttime()} and \code{as.timespan()} with
+\code{on.na = "warning"}, the default, where \code{on.na = "error"} raises them as
+errors of the same classes.
+
+Anything other than a character vector of these classes is an error of
+class \code{parttime_invalid_argument}, raised by \code{\link[=as.parttime]{as.parttime()}},
+\code{\link[=as.timespan]{as.timespan()}} and the imputation functions whether or not a warning
+would be raised.
+}
+
 \examples{
 as.parttime("2019-07-01T10:00") < as.parttime("2019-07-01T11:00+02:00")
 
 # a fixed offset, with the option restored afterwards
 old <- options(parttime.assume_tz_offset = "+0200")
 as.parttime("2019-07-01T10:00") < as.parttime("2019-07-01T11:00+02:00")
+options(old)
+
+# stop on an unknown year imputed to its placeholder
+old <- options(parttime.as_error = "parttime_impute_unknown_year")
+try(impute_date_min(parttime(NA, 3, 1)))
 options(old)
 
 }

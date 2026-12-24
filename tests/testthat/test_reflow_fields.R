@@ -359,12 +359,11 @@ test_that("with the year unknown, a day keeps what every year agrees on", {
 })
 
 test_that("to_gmt() keeps the known fields of a value with an unknown field above them", {
-  expect_warning(
+  expect_silent(
     x <- as.parttime(
       c("2003-12--T13:15:17", "2003-12-15T13:-:17", "-----T07:15", "--12-31T23:15", "2003---15T01:30"),
       format = parse_cdisc_datetime
-    ),
-    "experimental"
+    )
   )
 
   tz(x) <- 120
@@ -380,18 +379,21 @@ test_that("to_gmt() keeps the known fields of a value with an unknown field abov
   )
   expect_identical(unname(tz(to_gmt(x))), rep(0, 5))
 
-  # behind UTC, across midnight and the end of the year
+  # behind UTC, across midnight and the end of the year; the second value has
+  # no minute for the 30 minutes of the offset to move, so it is left at its
+  # own offset
   tz(x) <- -330
   expect_identical(
     stored_fields(to_gmt(x)),
     rbind(
       c(2003, 12, NA, 18, 45, 17),
-      c(2003, 12, 15, 19, NA, 17),
+      c(2003, 12, 15, 13, NA, 17),
       c(NA, NA, NA, 12, 45, NA),
       c(NA, 1, 1, 4, 45, NA),
       c(2003, NA, 15, 7, 0, NA)
     )
   )
+  expect_identical(unname(tz(to_gmt(x))), c(0, -330, 0, 0, 0))
 })
 
 test_that("reflow_fields() flattens a difference of fields into days when asked", {
@@ -412,4 +414,57 @@ test_that("reflow_fields() flattens a difference of fields into days when asked"
   unknown <- x - y
   unknown[, "month"] <- NA
   expect_equal(unname(reflow_fields(unknown, days = 0)[, fields]), c(NA, NA, 14, 15, 33, 52.136))
+})
+
+test_that("reflow_fields() keeps seconds in [0, 60) for tiny negative values", {
+  withr::local_options(parttime.assume_tz_offset = NULL)
+
+  x <- as.parttime("2020-01-01T00:01:00")
+  second(x) <- 0.3 - 0.1 - 0.2
+  expect_identical(as.character(x), "2020-01-01T00:01:00")
+  expect_identical(
+    fields_of(x),
+    matrix(c(2020, 1, 1, 0, 1, 0, 0), nrow = 1, dimnames = list(NULL, field_names))
+  )
+
+  x2 <- as.parttime("2020-01-01T00:01:00")
+  second(x2) <- -1e-16
+  expect_identical(as.character(x2), "2020-01-01T00:01:00")
+
+  x3 <- as.parttime("2020-01-01T00:00:00")
+  second(x3) <- -1e-16
+  expect_identical(as.character(x3), "2020-01-01T00:00:00")
+
+  tiny <- c(-10^seq(-17, -14, length.out = 40), -4e-15)
+  grid <- rep(as.parttime("2020-01-01T00:01:00"), length(tiny))
+  second(grid) <- tiny
+  secs <- unname(grid[, "sec"])
+  expect_true(all(secs >= 0 & secs < 60))
+  expect_silent(roundtrip <- as.parttime(as.matrix(grid)))
+  expect_identical(is.na(roundtrip), rep(FALSE, length(tiny)))
+})
+
+test_that("month_days() counts February of an unknown year as a leap February", {
+  x <- cbind(year = c(NA, 2021, 2024, NA, 2021), month = c(2, 2, 2, 6, 14))
+  expect_identical(month_days(x), c(29, 28, 29, 30, 28))
+})
+
+test_that("floor_divmod() gives a quotient and a remainder in [0, m) that agree", {
+  x <- c(-1e-16, 0.3 - 0.1 - 0.2, -4e-15, 0, 59.5, 60, 60 - 7.105427357601002e-15,
+         -60, -61.25, 125, 1e9 + 0.5, NA)
+  out <- floor_divmod(x, 60)
+  expect_identical(out$quotient, c(0, 0, -1, 0, 0, 1, 0, -1, -2, 2, 16666666, NA))
+  expect_identical(
+    out$remainder,
+    c(0, 0, 60 - 4e-15, 0, 59.5, 0, 60 - 7.105427357601002e-15, 0, 58.75, 5, 40.5, NA)
+  )
+  ok <- !is.na(x)
+  expect_true(all(out$remainder[ok] >= 0 & out$remainder[ok] < 60))
+  # exact up to the rounding of a remainder next to 0 or 60
+  expect_equal(out$quotient[ok] * 60 + out$remainder[ok], x[ok], tolerance = 1e-14)
+
+  # -1e-16 + 1 rounds to the largest double below 1, which is in [0, 1)
+  frac <- floor_divmod(c(-1e-16, 2.75, -2.75), 1)
+  expect_identical(frac$quotient, c(-1, 2, -3))
+  expect_identical(frac$remainder, c(1 - 2^-53, 0.75, 0.25))
 })

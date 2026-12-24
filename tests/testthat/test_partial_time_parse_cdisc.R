@@ -33,15 +33,14 @@ test_that("parsing cdisc dates disallows comma fraction separators", {
   expect_true(all(is.na(pttms)))
 })
 
-test_that("parsing cdisc missing-in-the-middle throws warning for experimental feature", {
-  pttms <- expect_warning(
-    as.parttime(cdisc_missing_in_middle, format = parse_cdisc_datetime),
-    "experimental"
+test_that("parsing cdisc missing-in-the-middle is silent", {
+  pttms <- expect_silent(
+    as.parttime(cdisc_missing_in_middle, format = parse_cdisc_datetime)
   )
 })
 
 test_that("parsing cdisc missing-in-the-middle preserves proper NAs", {
-  pttms <- expect_warning(as.parttime(cdisc_missing_in_middle, format = parse_cdisc_datetime))
+  pttms <- expect_silent(as.parttime(cdisc_missing_in_middle, format = parse_cdisc_datetime))
   pttm_mat <- expect_silent(as.matrix(pttms))
 
   expect_true(all(pttm_mat[c(1:4, 8:12), "year"] == 2003))
@@ -150,103 +149,63 @@ test_that("an offset outside -12:00 to +14:00 is not parsed", {
   )
 })
 
-# Whether the parser gives its missing-in-the-middle warning for each value
-# taken alone.
-warns_of_gap <- function(x) {
-  vapply(
-    x,
-    function(value) {
-      any(grepl("experimental", capture_warnings(parse_cdisc_datetime(value))))
-    },
-    logical(1),
-    USE.NAMES = FALSE
-  )
-}
-
-test_that("an unknown component before a known one is warned of, and no other", {
+test_that("an unknown component before a known one is parsed silently", {
   cases <- rbind(
     # unknown in the middle
-    data.frame(text = "2003---15", gap = TRUE),
-    data.frame(text = "2003-12-15T-:15", gap = TRUE),
-    data.frame(text = "2003-12-15T13:-:17", gap = TRUE),
-    data.frame(text = "2003-12--T13:15:17", gap = TRUE),
-    data.frame(text = "2003----T13", gap = TRUE),
-    data.frame(text = "2003-12-15T-:-:17", gap = TRUE),
+    data.frame(text = "2003---15"),
+    data.frame(text = "2003-12-15T-:15"),
+    data.frame(text = "2003-12-15T13:-:17"),
+    data.frame(text = "2003-12--T13:15:17"),
+    data.frame(text = "2003----T13"),
+    data.frame(text = "2003-12-15T-:-:17"),
     # unknown at the start
-    data.frame(text = "--12-15", gap = TRUE),
-    data.frame(text = "----15", gap = TRUE),
-    data.frame(text = "-----T07:15", gap = TRUE),
-    data.frame(text = "--12-15T13:15:17", gap = TRUE),
-    data.frame(text = "--12", gap = TRUE),
+    data.frame(text = "--12-15"),
+    data.frame(text = "----15"),
+    data.frame(text = "-----T07:15"),
+    data.frame(text = "--12-15T13:15:17"),
+    data.frame(text = "--12"),
     # known to some precision and unknown after it
-    data.frame(text = "2003", gap = FALSE),
-    data.frame(text = "2003-12", gap = FALSE),
-    data.frame(text = "2003-12-15", gap = FALSE),
-    data.frame(text = "2003-12-15T13", gap = FALSE),
-    data.frame(text = "2003-12-15T13:15", gap = FALSE),
-    data.frame(text = "2003-12-15T13:15:17", gap = FALSE),
-    data.frame(text = "2003-12-15T13:15:17.5", gap = FALSE),
-    data.frame(text = "2003-12--", gap = FALSE),
-    data.frame(text = "2003-12--T-", gap = FALSE),
-    data.frame(text = "2003-12-15T-", gap = FALSE),
-    data.frame(text = "2003-12-15T13:-", gap = FALSE),
+    data.frame(text = "2003"),
+    data.frame(text = "2003-12"),
+    data.frame(text = "2003-12-15"),
+    data.frame(text = "2003-12-15T13"),
+    data.frame(text = "2003-12-15T13:15"),
+    data.frame(text = "2003-12-15T13:15:17"),
+    data.frame(text = "2003-12-15T13:15:17.5"),
+    data.frame(text = "2003-12--"),
+    data.frame(text = "2003-12--T-"),
+    data.frame(text = "2003-12-15T-"),
+    data.frame(text = "2003-12-15T13:-"),
     # an offset after an unknown second is not a gap
-    data.frame(text = "2003-12-15T13:15Z", gap = FALSE),
-    data.frame(text = "2003-12-15T13+05:00", gap = FALSE),
-    data.frame(text = "2003-12-15T13:15:17Z", gap = FALSE),
+    data.frame(text = "2003-12-15T13:15Z"),
+    data.frame(text = "2003-12-15T13+05:00"),
+    data.frame(text = "2003-12-15T13:15:17Z"),
     # nothing parsed
-    data.frame(text = NA, gap = FALSE),
-    data.frame(text = "", gap = FALSE),
-    data.frame(text = "-", gap = FALSE),
-    data.frame(text = "2003-02-30", gap = FALSE),
-    data.frame(text = "--02-30", gap = FALSE)
+    data.frame(text = NA_character_),
+    data.frame(text = ""),
+    data.frame(text = "-"),
+    data.frame(text = "2003-02-30"),
+    data.frame(text = "--02-30")
   )
-  # the assumed offset, or the lack of one, does not make a gap
   for (assumed in list(0, NA, 300)) {
     withr::with_options(list(parttime.assume_tz_offset = assumed), {
-      expect_identical(warns_of_gap(cases$text), cases$gap)
+      for (text in cases$text) {
+        expect_silent(parse_cdisc_datetime(text))
+        expect_silent(parse_cdisc_datetime(text, warn = TRUE))
+      }
     })
   }
 })
 
-test_that("the missing-in-the-middle warning is given once for a vector", {
-  expect_silent(parse_cdisc_datetime(c("2003", "2003-12-15T13:15", NA)))
-  expect_silent(parse_cdisc_datetime(character(0)))
-  reported <- capture_warnings(
-    parse_cdisc_datetime(c("2003", "2003---15", "--12-15", "2003-12-15T-:15"))
-  )
-  expect_identical(length(reported), 1L)
-  expect_match(reported, "Missing-in-the-middle datetime handling is experimental")
-  expect_warning(
-    as.parttime("2003---15", format = parse_cdisc_datetime),
-    "experimental"
-  )
-  expect_warning(
-    as.parttime("--12-15", format = parse_cdisc_datetime),
-    "experimental"
-  )
-})
-
-test_that("`warn = FALSE` silences the missing-in-the-middle warning, and only it", {
-  x <- c("2003---15", "--12-15", "2003-12-15T-:15")
-  expect_warning(parse_cdisc_datetime(x), "experimental")
-  expect_warning(parse_cdisc_datetime(x, warn = TRUE), "experimental")
-  expect_silent(m <- parse_cdisc_datetime(x, warn = FALSE))
-  expect_identical(m, suppressWarnings(parse_cdisc_datetime(x)))
-
-  # through `as.parttime()`, as for the ISO 8601 parser's warning
-  expect_silent(
-    out <- as.parttime(x, format = parse_cdisc_datetime, warn = FALSE)
-  )
-  expect_identical(unname(is.na(out)), rep(FALSE, 3))
-  expect_silent(as.parttime("2003---15", format = parse_cdisc_datetime, warn = FALSE))
-
+test_that("`warn` does not change what the CDISC parser gives", {
+  x <- c("2003---15", "--12-15", "2003-12-15T-:15", "2003", NA)
+  expect_identical(parse_cdisc_datetime(x, warn = FALSE), parse_cdisc_datetime(x))
+  expect_silent(out <- as.parttime(x, format = parse_cdisc_datetime))
+  expect_identical(unname(is.na(out)), c(rep(FALSE, 4), TRUE))
   # a value that is not parsed is still reported
   expect_warning(
-    out <- as.parttime(
-      c("2003---15", "2003-13"), format = parse_cdisc_datetime, warn = FALSE
-    ),
-    "could not be parsed"
+    out <- as.parttime(c("2003---15", "2003-13"), format = parse_cdisc_datetime, warn = FALSE),
+    "could not be parsed", class = "parttime_parse_failure"
   )
   expect_identical(unname(is.na(out)), c(FALSE, TRUE))
 })
@@ -302,7 +261,8 @@ test_that("an offset with no time to place is reported once, through `on.na`", {
       out <- as.parttime(x, format = parse_cdisc_datetime)
     )
     expect_identical(length(reported), 1L)
-    expect_match(reported, "could not be parsed")
+    expect_match(reported, "name no real date-time")
+    expect_warning(as.parttime(x, format = parse_cdisc_datetime), class = "parttime_impossible_date")
     expect_true(is.na(out))
 
     expect_silent(m <- parse_cdisc_datetime(x))
@@ -310,7 +270,8 @@ test_that("an offset with no time to place is reported once, through `on.na`", {
     expect_silent(as.parttime(x, format = parse_cdisc_datetime, on.na = "suppress"))
     expect_error(
       as.parttime(x, format = parse_cdisc_datetime, on.na = "error"),
-      "could not be parsed"
+      "^Values name no real date-time",
+      class = "parttime_impossible_date"
     )
   }
 })

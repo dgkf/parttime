@@ -6,3 +6,4 @@
 ^_pkgdown\.yml$
 ^pkgdown$
 ^README\.Rmd$
+^tests/benchmarks$

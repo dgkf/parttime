@@ -153,13 +153,59 @@ test_that("a fractional second stays in its own second", {
   })
 })
 
-test_that("a second is rounded to the millisecond as a whole", {
+test_that("a second keeps its whole fraction, with no rounding", {
   withr::with_options(list(parttime.assume_tz_offset = 0), {
     x <- as.parttime(c("2024-03-10T08:00:59.9996Z", "2024-03-10T08:00:59.9994Z"))
+    # a double near 1.7e9 seconds holds about 0.2 microseconds
     expect_equal(
       as.double(x) - 1710028800,
-      c(8 * 3600 + 60, 8 * 3600 + 59.999),
-      tolerance = 1e-9
+      c(8 * 3600 + 59.9996, 8 * 3600 + 59.9994),
+      tolerance = 1e-6 / (8 * 3600)
     )
+    expect_identical(format(as.POSIXct(x), "%H:%M:%S", tz = "UTC"), c("08:00:59", "08:00:59"))
   })
+})
+
+test_that("a year outside 0 to 9999 converts to its instant", {
+  x <- parttime(
+    year = c(-44, 0, 10000, 2020), month = 3, day = 15,
+    hour = 1, min = 2, sec = 3, tzhour = c(0, 0, 0, 5.5)
+  )
+  expected <- c(
+    # days from 1970-01-01, from lubridate's proleptic Gregorian calendar
+    as.numeric(lubridate::make_date(-44, 3, 15)),
+    as.numeric(lubridate::make_date(0, 3, 15)),
+    as.numeric(lubridate::make_date(10000, 3, 15)),
+    as.numeric(lubridate::make_date(2020, 3, 15))
+  ) * 86400 + 3723 - c(0, 0, 0, 330 * 60)
+  expect_equal(as.double(x), expected, tolerance = 0)
+  expect_equal(
+    format(as.POSIXct(x), "%Y-%m-%d %H:%M:%S", tz = "UTC")[3],
+    "10000-03-15 01:02:03"
+  )
+  expect_equal(
+    as.Date(x),
+    as.Date(c(
+      lubridate::make_date(-44, 3, 15), lubridate::make_date(0, 3, 15),
+      lubridate::make_date(10000, 3, 15), lubridate::make_date(2020, 3, 14)
+    ))
+  )
+})
+
+test_that("the last millisecond of a day converts to that day", {
+  # pinned with ?partial_time_conversion, which describes this case
+  x <- as.parttime("2024-03-10T23:59:59.9996Z")
+  expect_identical(as.Date(x), as.Date("2024-03-10"))
+  expect_identical(format(as.POSIXct(x), "%Y-%m-%d %H:%M:%S", tz = "UTC"), "2024-03-10 23:59:59")
+  expect_identical(crayon::strip_style(format(x, quote = FALSE)), "2024-03-10 23:59:59.999")
+})
+
+test_that("a fraction below a millisecond is kept, a half millisecond included", {
+  base <- as.double(as.parttime("2020-01-01T00:00:00Z"))
+  # milliseconds after `base`, to the microsecond: a double near 1.6e9
+  # seconds holds about 0.2 microseconds
+  ms <- function(text) round((as.double(as.parttime(text)) - base) * 1000, 3)
+  expect_identical(ms("2020-01-01T00:00:00.0005Z"), 0.5)
+  expect_identical(ms("2020-01-01T00:00:00.0025Z"), 2.5)
+  expect_identical(ms("2020-01-01T00:00:00.0004Z"), 0.4)
 })

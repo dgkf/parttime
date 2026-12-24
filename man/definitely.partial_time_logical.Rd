@@ -9,7 +9,13 @@
 \arguments{
 \item{x}{a partial_time_logical matrix for coersion}
 
-\item{by}{the resolution of assessment, a column or index}
+\item{by}{the resolution of assessment: a field name (\code{"year"}, \code{"month"},
+\code{"day"}, \code{"hour"}, \code{"min"} or \code{"sec"}) or a column number.  For \code{<}, \code{<=},
+\code{>} and \code{>=}, a field compares the two values truncated to it, as whole
+years, months and so on, in UTC: \code{"2019" < "2020"} is \code{TRUE} by year, and
+\code{"2019-05" < "2019-06"} is \code{FALSE} by year, both being in 2019, and \code{TRUE}
+by month.  \code{"sec"}, the default, compares the times themselves.  For \code{==}
+and \code{!=}, a field compares the fields from the year down to it.}
 
 \item{...}{additional arguments unused}
 }

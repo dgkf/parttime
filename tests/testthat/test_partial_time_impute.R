@@ -274,3 +274,218 @@ test_that("imputing from a time handles missing, single and empty input", {
     c(2019, NA, NA, NA, NA, NA)
   )
 })
+
+test_that("impute_time() validates field arguments in ...", {
+  withr::local_options(parttime.assume_tz_offset = NULL)
+  x <- as.parttime("2019")
+
+  expect_error(
+    impute_time(x, month = 15),
+    regexp = "Invalid imputation value for `month`: month 15 is not from 1 to 12.",
+    fixed = TRUE,
+    class = "parttime_invalid_field_value"
+  )
+  expect_error(
+    impute_time(x, month = 2.5),
+    regexp = "`month`",
+    class = "parttime_invalid_field_value"
+  )
+  expect_error(
+    impute_time(x, month = "03"),
+    regexp = "`month`",
+    class = "parttime_invalid_field_type"
+  )
+  expect_error(
+    impute_time(x, hour = 25),
+    regexp = "`hour`",
+    class = "parttime_invalid_field_value"
+  )
+  expect_error(
+    impute_time(x, sec = 75),
+    regexp = "`sec`",
+    class = "parttime_invalid_field_value"
+  )
+  expect_error(
+    impute_time(x, tzhour = 99),
+    regexp = "Invalid imputation value for `tzhour`: UTC offset +99:00 is outside -12:00 to +14:00.",
+    fixed = TRUE,
+    class = "parttime_invalid_field_value"
+  )
+  expect_error(
+    impute_time(x, tzhour = Inf),
+    regexp = "Invalid imputation value for `tzhour`: tzhour Inf is not a finite number.",
+    fixed = TRUE,
+    class = "parttime_invalid_field_value"
+  )
+  expect_error(
+    impute_time(x, month = 2, day = 30),
+    regexp = "Invalid imputation value for `day`: day 30 is past the end of its month.",
+    fixed = TRUE,
+    class = "parttime_invalid_field_value"
+  )
+  expect_error(
+    impute_time(x, day = 40),
+    regexp = "`day`",
+    class = "parttime_invalid_field_value"
+  )
+  expect_error(
+    impute_time(x, day = 1.5),
+    regexp = "`day`",
+    class = "parttime_invalid_field_value"
+  )
+})
+
+test_that("impute_time.matrix() agrees with impute_time.partial_time()", {
+  withr::local_options(parttime.assume_tz_offset = NULL)
+
+  # Multi-row time
+  x <- as.parttime(c("2019", "2020"))
+  tm <- as.parttime(c("2000-01-01", "2000-06-15"))
+  expect_identical(
+    unname(impute_time(as.matrix(x), time = tm)),
+    unname(as.matrix(impute_time(x, time = tm)))
+  )
+
+  # NA row stays NA
+  x_na <- as.parttime(c("2019", NA))
+  expect_identical(
+    unname(impute_time(as.matrix(x_na), time = as.parttime("2000-06-15"))),
+    unname(as.matrix(impute_time(x_na, time = as.parttime("2000-06-15"))))
+  )
+
+  # Month-end normalization in impute_time_max()
+  feb <- as.parttime("2019-02")
+  expect_identical(
+    unname(impute_time_max(as.matrix(feb))),
+    unname(as.matrix(impute_time_max(feb)))
+  )
+
+  # Resolution argument res
+  y <- as.parttime("2019")
+  full_tm <- as.parttime("2000-06-15T12:30:00")
+  expect_identical(
+    unname(impute_time(as.matrix(y), time = full_tm, res = "day")),
+    unname(as.matrix(impute_time(y, time = full_tm, res = "day")))
+  )
+})
+
+test_that("imputing a time keeps 29 February of an unknown year", {
+  x <- parttime(year = NA, month = 2, day = 29)
+  expect_identical(
+    unname(vctrs::field(impute_time(x, hour = 10), "pttm_mat")[1, c("year", "month", "day", "hour")]),
+    # the hour is withdrawn, as every field after an unknown one is
+    c(NA, 2, 29, NA)
+  )
+  # a known year still bounds the day: 2021 has no 29 February
+  y <- parttime(year = 2021, month = 2, day = NA)
+  expect_identical(
+    unname(vctrs::field(impute_time(y, day = 31), "pttm_mat")[1, "day"]),
+    28
+  )
+})
+
+test_that("min, max and mid imputation keep a recorded day", {
+  ymd <- function(x) unname(vctrs::field(x, "pttm_mat")[, c("year", "month", "day")])
+  leap <- parttime(NA, 2, 29)
+  # the latest 29 February a four-digit year has
+  expect_identical(ymd(with_placeholder_year(impute_date_max(leap))), c(9996, 2, 29))
+  expect_identical(
+    unname(vctrs::field(with_placeholder_year(impute_time_max(leap)), "pttm_mat")[1, 1:6]),
+    c(9996, 2, 29, 23, 59, 59)
+  )
+  expect_identical(ymd(with_placeholder_year(impute_date_min(leap))), c(0, 2, 29))
+  expect_identical(ymd(with_placeholder_year(impute_date_mid(leap))), c(0, 2, 29))
+
+  # the 31st of an unknown month: mid moves from June to July, the month the
+  # middle of a year (2 July) falls in
+  day31 <- parttime(c(2020, 2021, NA), NA, 31)
+  expect_identical(ymd(with_placeholder_year(impute_date_mid(day31))), rbind(c(2020, 7, 31), c(2021, 7, 31), c(0, 7, 31)))
+  expect_identical(ymd(with_placeholder_year(impute_date_min(day31))), rbind(c(2020, 1, 31), c(2021, 1, 31), c(0, 1, 31)))
+  expect_identical(ymd(with_placeholder_year(impute_date_max(day31))), rbind(c(2020, 12, 31), c(2021, 12, 31), c(9999, 12, 31)))
+  # the 30ths of 2020 run from 30 January to 30 December, whose middle is
+  # 16 July, nearer 30 July than 30 June
+  expect_identical(ymd(impute_date_mid(parttime(2020, NA, 30))), c(2020, 7, 30))
+})
+
+test_that("an imputation that cannot hold a recorded day is refused", {
+  expect_error(
+    impute_date(parttime(NA, 2, 29), "2021-01-01"),
+    class = "parttime_impute_day_conflict"
+  )
+  expect_error(
+    impute_time(parttime(2021, NA, 31), month = 2),
+    class = "parttime_impute_day_conflict"
+  )
+  expect_error(
+    impute_date(parttime(c(2020, 2020), NA, c(1, 30)), "2019-02-03"),
+    "recorded day 30 of element 2.*\\(1 of 2 values\\)",
+    class = "parttime_impute_day_conflict"
+  )
+  # a day imputed, not recorded, still takes the last of its month
+  expect_identical(
+    unname(vctrs::field(impute_date(parttime(2021, 2), "2000-01-31"), "pttm_mat")[1, "day"]),
+    28
+  )
+  # and a leap year that has the day is kept
+  expect_identical(
+    unname(vctrs::field(impute_date(parttime(NA, 2, 29), "2024-01-01"), "pttm_mat")[1, 1:3]),
+    c(2024, 2, 29)
+  )
+})
+
+test_that("the way a recorded day is kept cannot be chosen through `...`", {
+  leap <- parttime(NA, 2, 29)
+  ymd <- function(x) unname(vctrs::field(x, "pttm_mat")[, c("year", "month", "day")])
+  # a `.fit_day` given in `...` is not a field to impute and changes nothing
+  expect_identical(ymd(with_placeholder_year(impute_time_max(leap, .fit_day = "later"))), c(9996, 2, 29))
+  expect_identical(ymd(with_placeholder_year(impute_time_max(leap, .fit_day = "bogus"))), c(9996, 2, 29))
+  expect_identical(ymd(with_placeholder_year(impute_time_max(leap, .fit_day = c("a", "b")))), c(9996, 2, 29))
+  expect_error(
+    impute_time(leap, "2019-01-01", .fit_day = "later"),
+    class = "parttime_impute_day_conflict"
+  )
+  # the matrix method keeps the day as the partial_time method does
+  m <- vctrs::field(leap, "pttm_mat")
+  expect_identical(unname(with_placeholder_year(impute_time_max(m))[1, c("year", "month", "day")]), c(9996, 2, 29))
+  expect_error(impute_time(m, "2019-01-01"), class = "parttime_impute_day_conflict")
+})
+
+test_that("a refused imputation names the month it would give", {
+  expect_error(
+    impute_time(parttime(NA, NA, 31), month = 6),
+    "^Imputing month 06 would change the recorded day 31 of element 1,",
+    class = "parttime_impute_day_conflict"
+  )
+  expect_error(
+    impute_date(parttime(NA, 2, 29), "-0001-01-01"),
+    "^Imputing -0001-02 would change the recorded day 29 of element 1,",
+    class = "parttime_impute_day_conflict"
+  )
+  expect_error(
+    impute_date(parttime(NA, 2, 29), "2021-01-01"),
+    "^Imputing 2021-02 would change",
+    class = "parttime_impute_day_conflict"
+  )
+})
+
+test_that("the min, max and mid imputations refuse a time or a fit given in `...`", {
+  x <- parttime(2019)
+  wrappers <- list(
+    impute_time_min, impute_time_max, impute_time_mid,
+    impute_date_min, impute_date_max, impute_date_mid
+  )
+  for (f in wrappers) {
+    expect_error(f(x, time = "2019-05-05"), "^`time` cannot be given", class = "parttime_invalid_argument")
+    expect_error(f(x, fit = "earlier"), "^`fit` cannot be given", class = "parttime_invalid_argument")
+    expect_error(f(vctrs::field(x, "pttm_mat"), fit = "later"), class = "parttime_invalid_argument")
+  }
+  # `tz` and `res` are still their own arguments
+  expect_identical(
+    unname(vctrs::field(impute_time_min(x, tz = "+0100", res = "month"), "pttm_mat")[1, 1:6]),
+    c(2019, 1, NA, NA, NA, NA)
+  )
+  expect_identical(
+    unname(vctrs::field(impute_date_max(x, tz = "Z"), "pttm_mat")[1, 1:3]),
+    c(2019, 12, 31)
+  )
+})

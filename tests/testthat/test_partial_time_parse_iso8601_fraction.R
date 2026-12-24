@@ -194,3 +194,30 @@ test_that("a value that reached its unit is put a nanosecond below it", {
   expect_identical(cap_below(NA_real_, 60), NA_real_)
   expect_identical(cap_below(60, 60), 60 - 1e-9)
 })
+
+test_that("basic ISO 8601 fraction does not backtrack into seconds", {
+  withr::local_options(parttime.assume_tz_offset = NULL)
+
+  expect_warning(
+    bad <- as.parttime("20190101T1230.545.12"),
+    "Values could not be parsed"
+  )
+  expect_identical(is.na(bad), TRUE)
+
+  valid <- c(
+    "20190101T123045.12",
+    "20190101T1230.5",
+    "20190101T123045,5",
+    "2019-01-01T12:30.5"
+  )
+  expect_silent(parsed <- as.parttime(valid))
+  expect_identical(
+    as.character(parsed),
+    c(
+      "2019-01-01T12:30:45.12",
+      "2019-01-01T12:30:30",
+      "2019-01-01T12:30:45.5",
+      "2019-01-01T12:30:30"
+    )
+  )
+})

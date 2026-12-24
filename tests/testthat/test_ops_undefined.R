@@ -92,7 +92,9 @@ test_that("an operator a timespan does not define stops once and names it", {
 
   withr::local_options(warn = 2)
   for (type in names(others)) {
-    for (op in c(arith_and_logic_ops, "==", "!=")) {
+    # two timespans have `==` and `!=`; anything else beside a timespan does not
+    ops <- c(arith_and_logic_ops, if (type != "timespan") c("==", "!="))
+    for (op in ops) {
       expect_error(
         do.call(op, list(ts, others[[type]])),
         undefined_op_message(op, "timespan", type),

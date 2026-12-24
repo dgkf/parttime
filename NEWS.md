@@ -226,10 +226,11 @@
   otherwise a text column would be read as dates, and a join would match text
   that does not parse to a missing key.  Convert text with `as.parttime()`
   first.
-* parttime requires vctrs 0.4.0 or later, where it asked for 0.2.0.  Assignment
+* parttime requires vctrs 0.5.0 or later, where it asked for 0.2.0.  Assignment
   with `x[i] <- value` needs `vctrs::vec_as_location(missing = "error")` to
-  refuse every form of `NA` index, and ordering needs `vctrs::vec_order()` to
-  use the comparison proxy of the class.
+  refuse every form of `NA` index, ordering needs `vctrs::vec_order()` to
+  use the comparison proxy of the class, and the tests use
+  `vctrs::vec_detect_missing()`.  The tests need testthat 3.1.5 or later.
 * `as.POSIXct()`, `as.POSIXlt()`, `as.Date()`, `as.double()` and `as.numeric()`
   warn when a value is partial, as they were written to: the warning never
   fired.  It names the missing fields and says what the conversion does with
@@ -281,6 +282,296 @@
   `NA`.  Assigning to a field (`x[, "month"] <- 13`) still carries over into the next
   field.  The warning or error for a refused value, and the one for text that
   did not parse, no longer name the internal call the value passed through.
+* The header printed above a `partial_time` vector shows the UTC offset when
+  every element that is not missing has the same known one: `Z` for UTC, and
+  otherwise the offset as `format()` writes it, such as `+05:30`.  It shows
+  `+tz` when the offsets differ or any is unknown.  It showed `+tz` always.
+* `format()` writes or leaves out the UTC offset of an element on that
+  element's own value.  A vector whose offsets were all zero was written
+  without them even when zero was not the assumed offset, so the text read
+  back as a different value.  A value with no time of day that is written with
+  its offset is not read back at all: `as.parttime()` gives `NA` for a year, a
+  month or a date such as `"2020+05:30"` or `"2020-03-04+00:00"`, because
+  ISO 8601 has an offset only after a time.  `?format.partial_time` says so.
+* `format()` and printing show the second a value is in: 59.9996 seconds is
+  written as `59.999`, truncated to the milliseconds shown, where it was written
+  as `59.000`.  A year before 0000 is written with its sign and four digits as
+  ISO 8601 has it, `-0044`, where it was `-044`; `as.parttime()` reads that text
+  back as the same year.
+* `timespan(inclusive = )` reads a matrix with one row for each timespan and a
+  column for the start and for the end, as its help says.  It read the matrix
+  by column, so two timespans given `(TRUE, FALSE)` each came out closed at
+  both ends and open at both ends.  A matrix arranged with one column for each
+  timespan, which gave the intended result before, must now be transposed.
+  `inclusive` of any other shape, or with a missing value, is an error.
+* `as.timespan()` accepts the `format` argument in its help, which was refused
+  as an unused argument, and its help now describes it: a function that reads
+  text as timespans.  `as.timespan(NA)` is a missing timespan where it was a
+  malformed object, a timespan is returned as it is where that was an error,
+  no elements give an empty timespan where character input stopped, and a
+  number that is not the array inside a timespan is refused where it made an
+  object that could not be printed.
+* `as.timespan()` casts a `Date`, a `POSIXct` and a `POSIXlt`, by way of
+  `as.parttime()`: a `Date` is the whole of its day and a date-time is the one
+  time it names.  They were refused.
+* `as.timespan()` warns when text cannot be read, as `as.parttime()` does and
+  with the same message, and takes the same `on.na` argument to make that an
+  error or to silence it.  Such text, for example the interval
+  `"2003-12-15T10:00/2003-12-15T10:30"` or an empty string, became a missing
+  timespan without a word.  An `on.na` that is not one of the documented
+  values is now an error in both functions whether or not a value fails.
+* `timespan()` refuses an end that is before its start, such as
+  `timespan("2020", "2019")`, which it accepted.  The two are compared as
+  partial times are with `<`, so only an end that is before the start for every
+  time the two can denote is refused: `timespan("2019-06", "2019")` and a
+  timespan with a missing start or end are kept.
+* A `partial_time` cannot be cast to a logical: `vctrs::vec_cast(x, logical())`
+  and `as.logical(x)` are errors.  They returned `is.na(x)`, so a partial time
+  given where `TRUE` or `FALSE` was wanted was taken as `FALSE`.  `ifelse()`
+  with a partial time as its test is an error for that reason, where it chose
+  by which values were missing; write `ifelse(is.na(x), ...)` for that.
+* Printing a `partial_time` or a `timespan` vector longer than
+  `getOption("max.print")` stops at that many elements.  It printed every
+  element and then said that some had been left out.  The line that says how
+  many were left out ends with a newline, so what is printed next starts on
+  its own line.
+* The methods of the internal generic `minimally_increment()` for a
+  `partial_time` and for a matrix are registered as S3 methods.  They were
+  found only because the generic is called from inside the package, and
+  roxygen2 warned of them on every run.  Nothing that a user calls changes.
+* `as.parttime(NA)`, and assigning `NA` into a `partial_time`, give a missing
+  value with no UTC offset, as `c(x, NA)`, `vctrs::vec_init()` and
+  `dplyr::bind_rows()` already did.  It carried the assumed offset.
+* The package states that it needs lubridate 1.7.0, the first version whose
+  `wday()` takes the `week_start` that reading an ISO 8601 week date uses.
+* Attaching `parttime` no longer exports its own `start()` or `end()` generics
+  and therefore no longer masks `stats::start()` and `stats::end()` for `ts`
+  and other objects; `start()` and `end()` methods for `timespan` objects are
+  registered directly on `stats::start` and `stats::end`.
+* `impute_time()` and the functions beside it no longer erase recorded fields
+  when `tz = NA` is supplied.
+* Assigning a `partial_time` cast from an unnamed matrix into another
+  `partial_time` (`x[i] <- v`, `x[[i]] <- v`, `pmax()`, `pmin()`) no longer
+  errors with `"replacement has length zero"`.
+* Parse-failure warnings with strings longer than the console width no longer
+  crash when formatting examples.
+* `to_gmt()` computes offset shifts in whole minutes rather than floating-point
+  hour remainders, avoiding off-by-one-minute results for offsets such as
+  `+05:10`.
+* `parttime(NA)` and any `partial_time` row with no date or time field carry no
+  UTC offset, making them identical to `as.parttime(NA_character_)` and
+  recognized as missing by `vctrs::vec_detect_missing()`, `dplyr::coalesce()`,
+  and `includes()`.
+* `impute_time()` with named field arguments in `...` now honors `tz` when
+  `tzhour` is omitted, and validates those field arguments for type and range
+  with a classed error naming the offending field.
+* `impute_time()` on a matrix now delegates to the `partial_time` method,
+  handling multi-row `time`, `res`, named field arguments, month-end day
+  normalization, and preserving all-`NA` rows.
+* `vctrs::vec_cast()`, `vctrs::vec_ptype2()`, `vctrs::vec_c()`, and `c()` now
+  support `POSIXlt` alongside `Date` and `POSIXct`.
+* `reflow_fields()` and replacement accessors such as `second(x) <- ...` keep
+  seconds in `[0, 60)` instead of producing `60` for tiny negative
+  floating-point values near zero.
+* Basic-format ISO 8601 parsing no longer allows fractional time digits to
+  backtrack into seconds, refusing strings such as `"20190101T1230.545.12"`.
+* `format.timespan()` now forwards `verbose` and `...` (including `tz`) to the
+  bound formatter.
+* `as.parttime()` now honors `on.na` for `POSIXct`, `POSIXlt`, and `Date`
+  inputs as well as character and matrix inputs.
+* `parttime()` now rejects non-numeric field arguments (such as factors,
+  non-`NA` logicals, `Date` objects, lists, and character vectors) with a
+  classed error naming the field.
+* ISO 8601 parsing now requires whitespace separating date and time to be
+  followed by a digit, refusing strings such as `"2019-01-01 +05:00"`,
+  `"2019-01-01 Z"`, `"2019-01-01 "`, and `"2005-W13 "` consistently in
+  `as.parttime()` and `as.timespan()`.
+* Field assignment `x[i, j] <- value` (with `reflow = TRUE` or `FALSE`) now
+  rejects non-numeric `value` with a classed error instead of coercing the
+  internal field matrix to character.
+* Replacement accessors (`year(x) <- value`, etc.) now use the same numeric
+  field check as `parttime()` and `x[i, j] <- value`, raising
+  `parttime_invalid_field_type` for non-numeric inputs while accepting numeric
+  objects such as `I(2019)`.
+* Assigning `NA` to the last remaining date or time field via a replacement
+  accessor (`year(x) <- NA`) or matrix field assignment (`x[1, "year"] <- NA`)
+  now clears `tzhour` so the resulting value is wholly missing and detected by
+  `vctrs::vec_detect_missing()`.
+* `tz()` now converts stored UTC offsets to whole minutes consistently with
+  `to_gmt()` and formatting, avoiding floating-point drift for fractional-hour
+  offsets such as `+05:10`.
+* `year()`, `month()`, `mday()`, `day()`, `hour()`, `minute()`, `second()`,
+  `tz()`, `mday<-` and `tz<-` pass any object other than a partial time to the
+  lubridate function of the same name, so `year(Sys.Date())` works when
+  parttime is attached after lubridate, where it stopped with "no applicable
+  method".  Arguments such as `month(x, label = TRUE)` are passed on for
+  those objects; for a partial time an argument beyond `x` is an error of class
+  `parttime_invalid_argument`.  A timespan still has no accessor, to read or to
+  replace a field, and now says so with an error of class
+  `parttime_timespan_unsupported`.
+* `format(x, tz = )` takes a single `TRUE` or `FALSE`, and stops with an error
+  of class `parttime_invalid_argument` for anything else, where `NA` stopped
+  with an unrelated error, text wrote `"NA"` in place of every offset, and a
+  vector was matched to the elements out of step where `x` had a missing value.
+* `as.POSIXct()`, `as.POSIXlt()`, `as.Date()` and `as.double()` convert a value
+  in a year before 0000 or after 9999 to its instant, where it gave `NA` with
+  no warning.  The `...` of these conversions is documented as ignored: it was
+  passed to `strptime()`, which takes no further arguments.
+* `impute_time()` keeps 29 February of an unknown year, where it changed the
+  day to the 28th, as in `impute_time(parttime(NA, 2, 29), hour = 10)`.
+* Adding or subtracting a missing lubridate period gives a value that is wholly
+  missing, its UTC offset included, so `vctrs::vec_detect_missing()` and
+  `dplyr::coalesce()` treat it as missing.  It kept the offset.
+* `definitely()`, `possibly()` and `as.logical()` of a comparison take one
+  resolution, a field name or a whole column number, and stop with an error of
+  class `parttime_invalid_argument` for anything else.  Two names or none
+  stopped with an unrelated error, and `by = 1.5` was read as column 1.
+* `as.parttime()` and `as.timespan()` refuse a list, as they refused
+  `list("2019")`, where `list(NA)` and `list()` became a missing or an empty
+  value.
+* `as.POSIXct()`, `as.POSIXlt()`, `as.Date()` and `as.double()` keep the
+  whole fraction of a second, where they rounded it to the millisecond.
+  `"2024-03-10T23:59:59.9996Z"` converts to the last millisecond of 10 March
+  and `as.Date()` gives `2024-03-10`, where both were in 11 March.
+* `as.Date()` of a value with a date and no time of day gives the date
+  written, whatever its UTC offset and whether or not it has one, without a
+  warning.  It gave the date of midnight at that offset, which was the day
+  before for an offset ahead of `tz` (`"2019-03-04"` at +05:30 gave
+  `2019-03-03`), and `NA` with a warning for a value with no offset.
+* An open end of a timespan prints as `..`, as ISO 8601-2 writes it:
+  `timespan("2019", NA)` prints `[2019 — ..)`, where it printed
+  `[2019 — ????-??-?? ??:??:??)` even with `verbose = FALSE`.
+* `is.timespan()` is deprecated and will be removed in a future release: use
+  `is_timespan()`.  It masks `lubridate::is.timespan()`, which asks whether an
+  object is a lubridate duration, period or interval, so its answer depended on
+  which package was attached last.  Each call now warns with a warning of
+  class `parttime_deprecated`.
+* `sort()`, `order()`, `xtfrm()`, `rank()`, `is.unsorted()`, `min()`,
+  `max()` and `range()` of a `timespan` vector are errors of class `parttime_timespan_unsupported`,
+  as is `vctrs::vec_compare()`.  Timespans can overlap and have no one order;
+  `sort()` returned an empty vector and `min()` an arbitrary element.  Order
+  timespans by `start()` or `end()`.
+* Timespans have `==` and `!=`: two timespans are equal when they are the
+  same interval, with the same start and end, each included or excluded
+  alike, and an open end equal only to another open end.  The answer is `NA`
+  where an unknown UTC offset or year decides it, and `definitely()` and
+  `possibly()` read it at each field with `by`.  As with `<`, both sides must
+  be timespans.  `unique()`, `duplicated()`, `match()`, `%in%` and
+  `vctrs::vec_equal()` find identical records instead, and vctrs orders the
+  records by their start and then their end, so dplyr's `distinct()`, joins
+  and `arrange()` work on a timespan column; `?timespan_identity` and
+  `?timespan_order` say how these differ from `==` and `<`.
+* An operator that a class does not define stops with an error of class
+  `parttime_undefined_op`.
+* An empty timespan, such as `timespan(t, t)` with its end excluded, compares
+  at its one bound: `<` with `timespan(t, t, c(TRUE, TRUE))` is `FALSE` at
+  every resolution, where it could be `TRUE` by year.
+* The `impute_time_min()`, `impute_time_max()` and `impute_time_mid()`
+  families stop with an error of class `parttime_invalid_argument` when given
+  a `time`, as they impute from their own.
+* `to_gmt()` of a vector in which a value of unknown year carries into
+  another day no longer stops with "row names contain missing values".
+* `to_gmt()` leaves a value that stops before the fields its offset moves at
+  its own offset, as it leaves a value whose offset is unknown.
+  `"2020-01-01T10+05:30"` lies between 04:30 and 05:30 in UTC and has no single
+  UTC hour; it was given hour 05.  A date with an offset other than zero has no
+  single UTC date, and was given offset zero with its date unchanged.
+  `sort()`, `order()`, `min()`, `max()` and `range()` place such values as
+  before.
+* Imputation never changes a recorded day.  `impute_time_max()` of 29 February
+  of an unknown year gives 9996-02-29, where it gave 9999-02-28, and
+  `impute_date_mid()` of the 31st of an unknown month gives 31 July, where it
+  gave 30 June.  An imputation from any other `time`, or from fields given in
+  `...`, that would leave a recorded day in a month without it is an error of
+  class `parttime_impute_day_conflict`, where the day was clamped to the end of
+  the month.  The end of the timespan of 29 February of an unknown year is in
+  9996, where it was 9999-03-02.
+* In `<`, `<=`, `>`, `>=` and `==`, an unknown year can be any year and an
+  open end of a timespan reaches before or after any time.  They stood for the
+  years 0000 and 9999, so `parttime(month = 3) < parttime(-1, 1, 1)` was
+  `FALSE`, and `as.timespan("-0044-03-15") < timespan(NA, "2015")` was `TRUE`
+  where `includes()` finds it inside; both are now `NA`.  An end given
+  explicitly is a bound whatever its year, so `timespan(NA, "9999")` is
+  before year 10001; only the end that `as.timespan()` gives a value whose
+  year is unknown is open, which a timespan records in its new
+  `tmspn_open_end` field.
+* `includes()` treats the ends of a timespan as the comparisons do: a start
+  or end whose year is unknown, and the end of the timespan of a value whose
+  year is unknown, are unbounded.  `timespan(parttime(NA, 3, 1), "2020")`
+  includes `"-0044-03-15"`, and `timespan("2000", "9999")` does not include
+  `parttime(NA, 3, 1)`; an unknown year stood for 0000 to 9999.
+* `==` and `!=` at a field resolution (`definitely(x == y, by = "year")`) treat
+  as uncertain every field that an unknown UTC offset, anything from -12:00 to
+  +14:00, can change.  Only the last known field was, so 1 January 2019 with
+  an unknown offset was definitely in the same year as itself while 2019 was
+  not; both are now uncertain, and 15 June 2019 is still definitely in June.
+* `<`, `<=`, `>` and `>=` answer at a field resolution
+  (`definitely(x < y, by = "year")`) by comparing the two values truncated to
+  that field.  `"2019" < "2020"` was `NA` by year and is now `TRUE`, and
+  `"2019-05" < "2019-06"` was `NA` by month and is now `TRUE` (and `FALSE` by
+  year).  The help of `definitely()` says what `by` means for each operator.
+* `coarsest_unknown()` gives the coarsest date or time field of each value
+  that is not known, the field an imputation starts from.  Its help shows how
+  to derive the CDISC date and time imputation flags (--DTF, --TMF) from it.
+* Every `impute_*()` function takes `up_to`, the coarsest field it imputes:
+  `impute_date_min(x, up_to = "day")` imputes the day only, and gives `NA`
+  where the year or the month is unknown.  The default, `"year"`, imputes
+  every field, as before.
+* `impute_time_min()` and `impute_date_min()` take `not_before`, and
+  `impute_time_max()` and `impute_date_max()` take `not_after`: the earliest
+  (latest) time the known fields allow that is not before (after) the bound,
+  such as an event imputed to no earlier than a first dose.  A bound never
+  changes a known field, is set aside where the value cannot meet it, and
+  gives an unknown year.  It is a `POSIXct`, a `Date` or a `partial_time`
+  known to the second.
+* `impute_time_mid()` and `impute_date_mid()` changed: they now give the time
+  nearest the middle of the timespan a value denotes, where they gave the
+  fields of 15 June at 12:30:30.  `"2019"` was 15 June 2019 at 12:30:30 and
+  is now 2 July 2019 at 12:00:00; `"2019-02"` was 15 February at 12:30:30
+  and is now 15 February at 00:00:00; `"2019-04"` is now 16 April at
+  00:00:00; a known date was imputed 12:30:30 and is now 12:00:00.  A known
+  day of an unknown month moves too: the 30th of an unknown month of 2020
+  was 30 June and is now 30 July, as the 30ths of 2020 run from 30 January
+  to 30 December, whose middle is 16 July.  They take `not_before` and
+  `not_after`, which move the middle into the bounds and supply an unknown
+  year.  A `not_before` later than `not_after` is an error; a bound the value
+  cannot meet is set aside, and both are where each is met alone but not
+  together.
+* `impute_time_min()`, `impute_time_max()`, `impute_time_mid()` and their
+  `impute_date_*()` forms warn, with class `parttime_impute_unknown_year`,
+  when they give an unknown year its placeholder (0000 or 9999), once per
+  call with the number of values.  The new option `parttime.as_error`, a
+  character vector of condition classes, raises such warnings as errors of
+  the same class.  It may name only parttime's warning classes; anything else
+  is an error of class `parttime_invalid_argument` from `as.parttime()`,
+  `as.timespan()` and the imputation functions.
+* The warning that values could not be parsed is now two classed warnings:
+  `parttime_impossible_date` for a value read and judged to name no real
+  date-time (`"2021-02-29"`, a week its year does not have, an offset with
+  no time), which `parttime()` and the casts from fields raise too, and
+  `parttime_parse_failure` for text no parser read, including a component
+  out of its range such as `"2020-13"` or `"T25:00"`.  `on.na = "error"`
+  raises them as errors of the same class, and `parttime.as_error` can too.
+  The parsers mark the values they judged impossible in the attribute
+  `impossible` of the matrix they return.
+* `parse_cdisc_datetime()`, and so `as.parttime(format = parse_cdisc_datetime)`,
+  no longer warns that "Missing-in-the-middle datetime handling is
+  experimental" for a value with an unknown field before a known one, such as
+  `"2019---07"` or `"2003-12-15T13:-:17"`.  Such values are read, written,
+  printed and read back as any other.
+* `format()` and `print()` of partial times that are all missing no longer
+  fail with `verbose = TRUE` (or the option `parttime.print_verbose`).
+* The `tz` of `impute_time()` and every `impute_*()` function takes a time
+  zone name from `OlsonNames()`, one for all values or one for each, mixed
+  with offsets and `NA`.  Each value takes the offset its zone has at the
+  value's imputed local date-time, so daylight saving time and historical
+  changes come out right: `"America/New_York"` gives -04:00 in June 2001
+  and -05:00 in January, and `"Pacific/Apia"` +13:00 in 2026.  A local time
+  a zone skips takes the offset after the change, and one it shows twice an
+  unknown offset.  An unknown name is an error of class
+  `parttime_invalid_argument`, as is now every refused `tz` and
+  `parttime.assume_tz_offset`.  The option still refuses zone names: they
+  work for the `tz` of imputation only (thanks to @M-Colley, #92).
 
 # parttime 0.1.2
 

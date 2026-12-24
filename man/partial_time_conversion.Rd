@@ -19,7 +19,7 @@
 \arguments{
 \item{x}{A \code{partial_time} vector.}
 
-\item{...}{Further arguments passed to \code{\link[=strptime]{strptime()}}.}
+\item{...}{Ignored.}
 
 \item{warn}{\code{TRUE} (the default) to warn when a value is partial.}
 
@@ -52,15 +52,24 @@ has no offset only when it was made while the option
 
 A conversion that meets one of these gives one warning.  \code{as.Date()} reads
 the time of day only to place the instant, so it warns for a missing year,
-month, day or offset and not for a missing time.  To choose the missing
+month, day or offset and not for a missing time.  A value with a date and
+no time of day names a date, not an instant: \code{as.Date()} gives the date
+written, whatever its offset and whether or not it has one, with no
+warning.  To choose the missing
 values, fill them in with \code{\link[=impute_time]{impute_time()}} before converting.  A value that
 is wholly missing converts to \code{NA} without a warning.
 
 The UTC offset is taken out, so two values that name the same instant with
-different offsets convert to the same result.  \code{as.Date()} gives the date of
-the instant on the clock of \code{tz}, which is not always the date that was
-written: \code{"2019-03-04T23:30-05:00"} is 04:30 UTC on 5 March, and converts to
-\code{2019-03-05}.
+different offsets convert to the same result.  For a value with a time of
+day, \code{as.Date()} gives the date of the instant on the clock of \code{tz}, which
+is not always the date that was written: \code{"2019-03-04T23:30-05:00"} is
+04:30 UTC on 5 March, and converts to \code{2019-03-05}.
+
+The second is converted with its whole fraction, as far as a double holds
+it (about a microsecond for a date in this century), and is not rounded:
+\code{"2024-03-10T23:59:59.9996Z"} converts to a time in the last millisecond of
+10 March and to the date \code{2024-03-10}.  \link[=format.partial_time]{format()} shows
+it truncated to the millisecond, as \code{23:59:59.999}.
 }
 \examples{
 x <- as.parttime(c("2019-03-04T10:30:00", "2019-03-04T10:30:00+05:30"))

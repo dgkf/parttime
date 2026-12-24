@@ -119,12 +119,12 @@ test_that("a refused week is reported once, through `on.na`", {
   for (x in c("2019-W53-1", "2019-W00-1", "2019-W53", "2019-W00")) {
     reported <- capture_warnings(out <- as.parttime(x))
     expect_identical(length(reported), 1L)
-    expect_match(reported, "could not be parsed")
+    expect_match(reported, "name no real date-time")
     expect_true(is.na(out))
 
     expect_silent(out <- as.parttime(x, on.na = "suppress"))
     expect_true(is.na(out))
-    expect_error(as.parttime(x, on.na = "error"), "could not be parsed")
+    expect_error(as.parttime(x, on.na = "error"), class = "parttime_impossible_date")
     expect_silent(m <- parse_iso8601_datetime(x))
     expect_true(all(is.na(m)))
   }
@@ -176,10 +176,15 @@ test_that("week dates among other values keep their places", {
 
 test_that("a week with no weekday is the span of its seven days", {
   withr::local_options(parttime.assume_tz_offset = 0)
-  x <- as.timespan(c(
-    "2005-W13", "2004-W13", "2009-W01", "2020-W53", "2005W13", "2019-W53",
-    "2019-W00"
-  ))
+  # 2019 has 52 weeks and no year has a week 00
+  expect_warning(
+    x <- as.timespan(c(
+      "2005-W13", "2004-W13", "2009-W01", "2020-W53", "2005W13", "2019-W53",
+      "2019-W00"
+    )),
+    "Values that name no real date-time were made NA (2 of 7 (28.6%))",
+    fixed = TRUE
+  )
   expect_identical(unname(is.na(x)), c(rep(FALSE, 5), TRUE, TRUE))
   expect_identical(
     crayon::strip_style(format(x[1:5], quote = FALSE)),

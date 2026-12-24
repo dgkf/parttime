@@ -18,15 +18,37 @@ impute_time(x, time, tz, ...)
 
 impute_date(x, time, ..., res = "day")
 
-impute_time_min(x, tz = "+1400", ...)
+impute_time_min(
+  x,
+  tz = "+1400",
+  ...,
+  res = NULL,
+  up_to = "year",
+  not_before = NULL
+)
 
 impute_date_min(x, ..., res = "day")
 
-impute_time_max(x, tz = "-1200", ...)
+impute_time_max(
+  x,
+  tz = "-1200",
+  ...,
+  res = NULL,
+  up_to = "year",
+  not_after = NULL
+)
 
 impute_date_max(x, ..., res = "day")
 
-impute_time_mid(x, tz = "GMT", ...)
+impute_time_mid(
+  x,
+  tz = "GMT",
+  ...,
+  res = NULL,
+  up_to = "year",
+  not_before = NULL,
+  not_after = NULL
+)
 
 impute_date_mid(x, ..., res = "day")
 
@@ -34,7 +56,7 @@ impute_date_mid(x, ..., res = "day")
 
 \method{impute_time}{POSIXt}(x, time, tz = "GMT", ...)
 
-\method{impute_time}{partial_time}(x, time, tz = "GMT", ..., res = NULL)
+\method{impute_time}{partial_time}(x, time, tz = "GMT", ..., res = NULL, up_to = "year")
 }
 \arguments{
 \item{x}{a datetime-like object to impute}
@@ -47,19 +69,63 @@ value read from text does (see \link{parttime_options}).}
 
 \item{tz}{the UTC offset to impute where neither \code{x} nor \code{time} has one: a
 number of minutes, text among \code{"UTC"}, \code{"GMT"}, \code{"Z"}, \code{"+HHMM"},
-\code{"+HH:MM"} and \code{"+HH"}, or \code{NA} to leave the offset unknown.  It is read
-as the option \code{parttime.assume_tz_offset} is (see \link{parttime_options}), so
-a time zone name is an error.  When \code{res} stops before the offset, the
-offset of \code{time} is set aside and \code{tz} is imputed in its place.}
+\code{"+HH:MM"} and \code{"+HH"}, a time zone name among \code{\link[=OlsonNames]{OlsonNames()}}, or \code{NA}
+to leave the offset unknown; one value, or one for each value of \code{x},
+in which names, offsets and \code{NA} may be mixed.  An offset is read as the
+option \code{parttime.assume_tz_offset} is (see \link{parttime_options}).  A value
+given a zone takes the offset that the zone has at the value's imputed
+local date-time, so that New York gives -04:00 in June 2001 and -05:00
+in January.  A value read from text has the assumed offset, UTC by
+default, so it takes a zone only where that option is \code{NA}.  A local
+time that the zone skips, as its clocks are put
+forward, takes the offset after the change; one it shows twice, as they
+are put back, gets an unknown offset, since either is possible.  The
+zone is read to the second and the offset written to the minute,
+truncated, so a local time shown twice by offsets a few seconds apart,
+as in a change of local mean time, gets an unknown offset too.  Text or
+numbers of another class, such as \code{I("+0530")}, are read as their
+values; a factor, a date or a date-time is an error.  Text that is neither an offset nor a
+zone name, such as a misspelt name, is an error of class
+\code{parttime_invalid_argument}.  When \code{res} stops before the offset, the
+offset of \code{time} is set aside and \code{tz} is imputed in its place.  An offset
+is imputed only into a value that imputation leaves complete to the
+second: a value left with an unknown field, as \code{impute_date()} leaves the
+time of day, keeps an unknown offset unknown.  A recorded offset is
+always kept.}
 
 \item{...}{additional individual named fields to impute. Can be one of
-"year", "month", "day", "hour", "min", "sec", "tzhour"}
+"year", "month", "day", "hour", "min", "sec", "tzhour".  The
+\code{impute_time_min()}, \code{impute_time_max()} and \code{impute_time_mid()} families
+impute from their own time, so a \code{time} given to them is an error of class
+\code{parttime_invalid_argument}.}
 
 \item{res}{the last field to impute: one of \code{"year"}, \code{"month"}, \code{"day"},
 \code{"hour"}, \code{"min"}, \code{"sec"} and \code{"tzhour"}, or \code{NULL} to impute every
 field, which \code{"tzhour"} does too.  Anything else is an error.  For the
 \code{impute_date} family of functions, defaults to \code{"day"}, or \code{NULL}
 otherwise.}
+
+\item{up_to}{the coarsest field to impute: one of \code{"year"} (the default,
+which imputes every field), \code{"month"}, \code{"day"}, \code{"hour"}, \code{"minute"} and
+\code{"second"}.  A value with an unknown field coarser than \code{up_to} is not
+imputed and gives \code{NA}: \code{impute_date_min(x, up_to = "day")} imputes only
+the day, and gives \code{NA} where the year or the month is unknown.
+\code{\link[=coarsest_unknown]{coarsest_unknown()}} says which field each value would be imputed from.}
+
+\item{not_before, not_after}{bounds on the time imputed: \code{impute_time_min()}
+gives the earliest time that the known fields of a value allow and that is
+not before \code{not_before}, \code{impute_time_max()} the latest that is not after
+\code{not_after}, and \code{impute_time_mid()} takes both (see Details).  A bound never changes a known field: where no time the
+value allows meets it, the bound is set aside and the value is imputed as
+without one.  Each is a \code{POSIXct}, a \code{Date} or a \code{partial_time} known to
+the second, recycled to the length of \code{x}, and \code{NA} (or \code{NULL}, the
+default) is no bound; anything else is an error of class
+\code{parttime_invalid_argument}.  A bound with a UTC offset is a moment, met
+at the offset the result has: its own, or \code{tz} where it has none.  A bound
+with no offset, such as a \code{Date}, is a clock time at that offset; a \code{Date}
+is the start of its day as \code{not_before} and its last second as
+\code{not_after}.  A bound that is not finite is an error of class
+\code{parttime_invalid_argument}.}
 }
 \value{
 a new \code{partial_time} with specified fields imputed by values provided
@@ -73,4 +139,76 @@ Impute a partial time object with a timestamp or specific fields
 time a value can denote.  Where the offset of a value is unknown they impute
 the offset at which a clock time comes first, +14:00, and last, -12:00.
 \code{impute_time_mid()} imputes UTC there.
+
+\code{impute_time_mid()} gives the time nearest the middle of the timespan a
+value denotes (\code{\link[=as.timespan]{as.timespan()}}) that has every field the value knows, the
+earlier of two that are as near: \code{"2019"} gives 2 July 2019 at 12:00,
+\code{"2019-02"} 15 February at 00:00, and a known date its noon.  An unknown
+year is the year 0000, as for \code{impute_time_min()}, and the middle is taken
+within it.  With \code{not_before} or \code{not_after}, the middle is first moved
+into the bounds, and the result is the time nearest it that the value
+allows within them.  A bound supplies an unknown year to the middle as it
+does to the minimum and the maximum, and the middle is then taken in that
+year: 1 March of an unknown year, not before 10 February 2020, is 1 March
+2020 at 12:00.
+
+Where both bounds are given:
+\itemize{
+\item a \code{not_before} later than the \code{not_after} of the same value, both read
+at the value's offset, is an error of class \code{parttime_invalid_argument}.
+With a time zone name in \code{tz}, bounds with an offset are compared as
+instants; where both fall in an hour the zone shows twice, the later
+instant may read the earlier clock time, and the value is then imputed
+between the two clock times, the earlier first;
+\item a bound that no time the value allows meets on its own is set aside, and
+the other is kept;
+\item where each is met on its own but no time the value allows meets both,
+such as \code{"2019---07"} (the 7th of an unknown month of 2019) between 10
+and 20 May 2019, both are set aside and the middle is imputed as without
+them.
+}
+
+A recorded day is never changed.  Where the year or month that would be
+imputed does not have it, \code{impute_time_min()} and \code{impute_time_max()} take
+the earliest and the latest that does: the maximum of 29 February of an
+unknown year is in 9996, as 9999 is not a leap year.  The middle of the
+31st of an unknown month is 31 July, as the middle of a year is 2 July.
+With any other
+\code{time}, or fields given in \code{...}, the imputation names a date that does not
+exist, which is an error of class \code{parttime_impute_day_conflict}.  A day that
+is imputed is still the last of its month where the month is shorter.
+
+With a bound, the imputation takes what the bound says where the value
+allows it: \code{"2020-11"} imputed with \code{impute_time_min()} and \code{not_before} at
+10:00 on 11 November 2020 gives that time, and with \code{not_before} on 6
+December gives 1 November, as no time in November is after it.  A bound
+gives an unknown year: 1 March of an unknown year, not before 10 February
+2020, is 1 March 2020.
+
+An unknown year that no bound supplies is given a placeholder: 0000 by
+\code{impute_time_min()} and \code{impute_time_mid()}, and 9999 (9996 for 29
+February) by \code{impute_time_max()}.  These functions then raise one warning of
+class \code{parttime_impute_unknown_year} that counts the values; the option
+\code{parttime.as_error} makes it an error (see \link{parttime_options}).  A value
+that \code{up_to} leaves \code{NA}, and \code{impute_time()} with a \code{time} of its own, give
+no warning.
+}
+\examples{
+x <- as.parttime(c("2020-11", "2020-11-20"))
+impute_time_min(x)
+# a first dose given on 11 November: an event in November was not before it
+impute_time_min(x, not_before = as.POSIXct("2020-11-11 10:00", tz = "UTC"))
+impute_date_max(x, not_after = as.Date("2020-11-15"))
+
+# an unknown year takes its year from the bound
+impute_date_min(parttime(NA, 3, 1), not_before = as.Date("2020-02-10"))
+
+# impute the day only, leaving NA where the month is unknown
+impute_date_min(as.parttime(c("2020-11", "2020")), up_to = "day")
+
+# a time zone name: each value with no offset takes the offset the zone
+# has then (a value read from text takes the assumed offset, UTC unless
+# the option parttime.assume_tz_offset says otherwise)
+impute_time_mid(parttime(2001, c(6, 1), tzhour = NA), tz = "America/New_York")
+
 }

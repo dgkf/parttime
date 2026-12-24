@@ -14,7 +14,8 @@ test_that("imputing the date keeps the offset a value recorded", {
       pttm_fields(impute_date_min(x), "year", "month", "day", "hour", "tzhour"),
       c(2015, 4, 1, NA, 2)
     )
-    expect_equal(pttm_fields(impute_date_mid(x), "day", "hour", "tzhour"), c(15, NA, 2))
+    # the middle of April's 30 days is the start of the 16th
+    expect_equal(pttm_fields(impute_date_mid(x), "day", "hour", "tzhour"), c(16, NA, 2))
     expect_equal(pttm_fields(impute_date_max(x), "day", "hour", "tzhour"), c(30, NA, 2))
     expect_equal(pttm_fields(impute_date(x, "2000-06-20"), "day", "hour", "tzhour"), c(20, NA, 2))
     expect_equal(pttm_fields(impute_time(x, day = 7), "day", "hour", "tzhour"), c(7, NA, 2))
@@ -54,6 +55,12 @@ test_that("a value with no offset is not given one while its time is unknown", {
 
   expect_equal(pttm_fields(impute_date_min(x), "day", "tzhour"), c(1, NA))
   expect_equal(pttm_fields(impute_date_max(x), "day", "tzhour"), c(30, NA))
+
+  # the rule is completeness to the second, not the date: a known hour and
+  # minute with the second left unknown still get no offset
+  y <- as.parttime("2015-04-03T10:20")
+  expect_equal(pttm_fields(impute_time(y, "2000-01-01T00:00:00", tz = 60, res = "min"), "sec", "tzhour"), c(NA_real_, NA_real_))
+  expect_equal(pttm_fields(impute_time(y, "2000-01-01T00:00:00", tz = 60), "sec", "tzhour"), c(0, 1))
 })
 
 test_that("keeping the offset does not change what else imputation returns", {
@@ -109,4 +116,47 @@ test_that("a value left with no date and no time carries no offset", {
     expect_equal(empty[2], FALSE)
     expect_equal(pttm_fields(out, "tzhour")[2], 2)
   }
+})
+
+test_that("impute_time() with tz = NA preserves recorded fields", {
+  withr::local_options(parttime.assume_tz_offset = NULL)
+
+  d <- impute_date_min(parttime(2019, 3, 15, tzhour = NA), tz = NA)
+  expect_identical(
+    fields_of(d),
+    matrix(c(2019, 3, 15, NA, NA, NA, NA), nrow = 1, dimnames = list(NULL, field_names))
+  )
+
+  t <- impute_time_min(parttime(2019, 3, 15, 10, 20, 30, tzhour = NA), tz = NA)
+  expect_identical(
+    fields_of(t),
+    matrix(c(2019, 3, 15, 10, 20, 30, NA), nrow = 1, dimnames = list(NULL, field_names))
+  )
+})
+
+test_that("impute_time() with field arguments respects tz and tzhour", {
+  withr::local_options(parttime.assume_tz_offset = NULL)
+  x <- parttime(2019, tzhour = NA)
+
+  out_offset <- impute_time(x, month = 6, day = 1, hour = 0, min = 0, sec = 0, tz = "+0500")
+  expect_identical(
+    fields_of(out_offset),
+    matrix(c(2019, 6, 1, 0, 0, 0, 5), nrow = 1, dimnames = list(NULL, field_names))
+  )
+
+  # With tz = NA, propagate_na() shifts missingness one field left from the
+  # unknown offset, wiping the imputed sec field just as the `time =` path does.
+  out_na <- impute_time(x, month = 6, day = 1, hour = 0, min = 0, sec = 0, tz = NA)
+  ref_na <- impute_time(x, time = parttime(2000, 6, 1, 0, 0, 0, tzhour = NA), tz = NA)
+  expect_identical(
+    fields_of(out_na),
+    matrix(c(2019, 6, 1, 0, 0, NA, NA), nrow = 1, dimnames = list(NULL, field_names))
+  )
+  expect_identical(fields_of(out_na), fields_of(ref_na))
+
+  out_tzhour <- impute_time(x, month = 6, day = 1, hour = 0, min = 0, sec = 0, tzhour = 3)
+  expect_identical(
+    fields_of(out_tzhour),
+    matrix(c(2019, 6, 1, 0, 0, 0, 3), nrow = 1, dimnames = list(NULL, field_names))
+  )
 })

@@ -3,6 +3,12 @@
 \name{parttime_access_and_assign}
 \alias{parttime_access_and_assign}
 \alias{year}
+\alias{year<-,timespan-method}
+\alias{month<-,timespan-method}
+\alias{day<-,timespan-method}
+\alias{hour<-,timespan-method}
+\alias{minute<-,timespan-method}
+\alias{second<-,timespan-method}
 \alias{year<-}
 \alias{month}
 \alias{month<-}
@@ -41,51 +47,51 @@
 \alias{tz<-.partial_time}
 \title{Datetime component access and assignment functions}
 \usage{
-year(x)
+year(x, ...)
 
 year(x) <- value
 
-month(x)
+month(x, ...)
 
 month(x) <- value
 
-mday(x)
+mday(x, ...)
 
 mday(x) <- value
 
-day(x)
+day(x, ...)
 
 day(x) <- value
 
-hour(x)
+hour(x, ...)
 
 hour(x) <- value
 
-minute(x)
+minute(x, ...)
 
 minute(x) <- value
 
-second(x)
+second(x, ...)
 
 second(x) <- value
 
-tz(x)
+tz(x, ...)
 
 tz(x) <- value
 
-\method{year}{partial_time}(x)
+\method{year}{partial_time}(x, ...)
 
 \method{year}{partial_time}(x) <- value
 
 \S4method{year}{partial_time}(x) <- value
 
-\method{month}{partial_time}(x)
+\method{month}{partial_time}(x, ...)
 
 \method{month}{partial_time}(x) <- value
 
 \S4method{month}{partial_time}(x) <- value
 
-\method{mday}{partial_time}(x)
+\method{mday}{partial_time}(x, ...)
 
 \method{mday}{partial_time}(x) <- value
 
@@ -93,30 +99,35 @@ tz(x) <- value
 
 \S4method{day}{partial_time}(x) <- value
 
-\method{hour}{partial_time}(x)
+\method{hour}{partial_time}(x, ...)
 
 \method{hour}{partial_time}(x) <- value
 
 \S4method{hour}{partial_time}(x) <- value
 
-\method{minute}{partial_time}(x)
+\method{minute}{partial_time}(x, ...)
 
 \method{minute}{partial_time}(x) <- value
 
 \S4method{minute}{partial_time}(x) <- value
 
-\method{second}{partial_time}(x)
+\method{second}{partial_time}(x, ...)
 
 \method{second}{partial_time}(x) <- value
 
 \S4method{second}{partial_time}(x) <- value
 
-\method{tz}{partial_time}(x)
+\method{tz}{partial_time}(x, ...)
 
 \method{tz}{partial_time}(x) <- value
 }
 \arguments{
 \item{x}{A time-like object to access or assign to}
+
+\item{...}{For an object other than a \code{partial_time}, passed to the
+lubridate function of the same name, such as the \code{label} argument of
+\code{\link[lubridate:month]{lubridate::month()}}.  A \code{partial_time} takes none: any is an error of
+class \code{parttime_invalid_argument}.}
 
 \item{value}{For assignment, a value to assign}
 }
@@ -156,14 +167,20 @@ number; the second may have a fraction.  A value that cannot be carried
 exactly is an error: one beyond \code{2^52} (about 4.5e15) in size, or one that
 leads to a count of days from 1970-01-01 beyond \code{2^52}.
 
-\code{tz()} gives the UTC offset in minutes, such as 330 for +05:30, and \code{NA}
-where no offset is known.  This differs from \code{lubridate::tz()}, which gives
-the name of a time zone; a \code{partial_time} records an offset and no zone.
-\code{tz(x) <- value} likewise takes minutes, which may have a fraction, and
-stops for a time zone name.  The size of the offset is not checked, as for
-the option \code{parttime.assume_tz_offset} (see \link{parttime_options}).  The
+\code{tz()} gives the UTC offset in whole minutes, such as 330 for +05:30, and
+\code{NA} where no offset is known.  This differs from \code{lubridate::tz()}, which
+gives the name of a time zone; a \code{partial_time} records an offset and no
+zone.  \code{tz(x) <- value} likewise takes minutes, which may have a fraction,
+and stops for a time zone name.  The size of the offset is not checked, as
+for the option \code{parttime.assume_tz_offset} (see \link{parttime_options}).  The
 assignment replaces the offset and leaves the date and the time of day as
 they are, so the value then denotes another instant.
+
+Any other object, such as a \code{Date} or a \code{POSIXct}, is passed to the
+lubridate function of the same name, so \code{year(Sys.Date())} and
+\code{tz(x) <- "UTC"} work as in lubridate whichever of the two packages was
+attached last.  A timespan has no accessors, to read or to replace a field:
+they stop with an error of class \code{parttime_timespan_unsupported}.
 }
 \note{
 Care is taken to make these functions as compatible as possible with similar

@@ -20,7 +20,13 @@ definitely <- function(x, ...) {
 #' Determine whether a partial_time logical matrix is definitely TRUE
 #'
 #' @param x a partial_time_logical matrix for coersion
-#' @param by the resolution of assessment, a column or index
+#' @param by the resolution of assessment: a field name (`"year"`, `"month"`,
+#'   `"day"`, `"hour"`, `"min"` or `"sec"`) or a column number.  For `<`, `<=`,
+#'   `>` and `>=`, a field compares the two values truncated to it, as whole
+#'   years, months and so on, in UTC: `"2019" < "2020"` is `TRUE` by year, and
+#'   `"2019-05" < "2019-06"` is `FALSE` by year, both being in 2019, and `TRUE`
+#'   by month.  `"sec"`, the default, compares the times themselves.  For `==`
+#'   and `!=`, a field compares the fields from the year down to it.
 #' @param ... additional arguments unused
 #'
 #' @return A logical vector indicating whether the partial time comparison is

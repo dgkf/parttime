@@ -100,13 +100,30 @@ test_that("a value with no UTC offset warns and has no instant", {
     expect_match(warned, "missing \"tzhour\" (1 of 2 values)", fixed = TRUE, info = name)
     expect_identical(out, midnight_2019_03_04 + c(NA, 10.5 * 3600 + 15), info = name)
   }
-  # a date alone has no instant either, so `as.Date()` has no date to give
+  # a date alone names a date, not an instant, so `as.Date()` gives it
+  # without an offset; a time with no offset still has no date to give
   warned <- one_line(capture_warnings(
-    out <- as.Date(as.parttime(c("2019-03-04", "2019-03-04T10:30:15Z")))
+    out <- as.Date(as.parttime(c("2019-03-04", "2019-03-04T10:30:15", "2019-03-04T10:30:15Z")))
   ))
   expect_length(warned, 1L)
-  expect_match(warned, "missing \"tzhour\" (1 of 2 values)", fixed = TRUE)
-  expect_identical(out, as.Date(c(NA, "2019-03-04")))
+  expect_match(warned, "missing \"tzhour\" (1 of 3 values)", fixed = TRUE)
+  expect_identical(out, as.Date(c("2019-03-04", NA, "2019-03-04")))
+})
+
+test_that("as.Date() of a date with no time of day gives the date written", {
+  x <- parttime(
+    year = c(2019, 2019, -44, 2019), month = 3, day = c(4, 4, 15, 4),
+    hour = c(NA, NA, NA, 0), tzhour = c(5.5, -12, 14, 5.5)
+  )
+  expect_silent(out <- as.Date(x, tz = "UTC"))
+  # with a time of day the date is that of the instant: 2019-03-03T18:30Z
+  expect_identical(
+    out,
+    c(
+      as.Date("2019-03-04"), as.Date("2019-03-04"),
+      lubridate::make_date(-44, 3, 15), as.Date("2019-03-03")
+    )
+  )
 })
 
 test_that("the warning counts the partial values and names each missing field once", {

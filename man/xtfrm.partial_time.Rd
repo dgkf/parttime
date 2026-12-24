@@ -30,7 +30,7 @@ same order.  \code{\link[=min]{min()}}, \code{\link[=max]{max()}} and \code{\lin
 The key is the date and time of each value as it reads in UTC, compared
 field by field from the year down.
 \itemize{
-\item A value recorded with a UTC offset is converted with \code{\link[=to_gmt]{to_gmt()}}, so
+\item A value recorded with a UTC offset is converted to UTC, so
 \code{10:00+05:00}, which is 05:00 in UTC, comes before \verb{08:00Z}.  \code{<} makes the
 same conversion, so for values with every field known the order agrees
 with \code{<}.  Only the key is converted: the values keep the offset they were

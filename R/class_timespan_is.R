@@ -1,10 +1,10 @@
-#' Check if elements of a partial time vector is NA
+#' Check if elements of a timespan vector are NA
 #'
-#' @param x partial_time vector to test
+#' @param x timespan vector to test
 #' @param ... additional arguments unused
 #'
 #' @return A logical vector indicating whether each element in the
-#'   `partial_timespan` vector is `NA`.
+#'   `timespan` vector is `NA`.
 #'
 #' @export
 is.na.timespan <- function(x, ...) {
@@ -20,7 +20,7 @@ is.na.timespan <- function(x, ...) {
 #'
 #' @param x object to test
 #'
-#' @return A logical scalar indicating whether an object is a `partial_timespan`
+#' @return A logical scalar indicating whether an object is a `timespan`
 #'   object.
 #'
 #' @export
@@ -30,6 +30,28 @@ is_timespan <- function(x) {
 
 
 
-#' @inherit is_timespan
+#' Deprecated: check for a parttime timespan
+#'
+#' `is.timespan()` is deprecated and will be removed in a future release: use
+#' [is_timespan()].  It masks [lubridate::is.timespan()], which asks whether an
+#' object is a lubridate duration, period or interval, so the answer for the
+#' same object depended on which package was attached last.
+#'
+#' @inheritParams is_timespan
+#' @return As [is_timespan()], with a warning of class
+#'   `"parttime_deprecated"` (and `"deprecatedWarning"`, as
+#'   [.Deprecated()] gives) on each call.
+#'
 #' @export
-is.timespan <- is_timespan
+is.timespan <- function(x) {
+  warning(warningCondition(
+    paste0(
+      "`is.timespan()` is deprecated and will be removed in a future release; ",
+      "use `is_timespan()`.  It masks `lubridate::is.timespan()`, which asks ",
+      "whether an object is a lubridate duration, period or interval."
+    ),
+    class = c("parttime_deprecated", "deprecatedWarning"),
+    call = sys.call()
+  ))
+  is_timespan(x)
+}

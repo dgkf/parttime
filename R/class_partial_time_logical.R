@@ -33,12 +33,23 @@ missing_parttime_logical <- function(x, na) {
 
 
 
+# The column of the comparison matrix that `res` names: one column name, or
+# one whole-number column index.
 validate_res <- function(x, res) {
-  if (is.character(res))
-    res <- match(res, colnames(attr(x, "pttm_lgl")))
+  cols <- colnames(attr(x, "pttm_lgl"))
+  if (is.character(res) && length(res) == 1L)
+    res <- match(res, cols)
 
-  if (!is.finite(res) || res < 1 || res > ncol(attr(x, "pttm_lgl")))
-    stop("res must be a valid pttm_lgl matrix column index")
+  if (!is.numeric(res) || length(res) != 1L || !is.finite(res) ||
+      res %% 1 != 0 || res < 1 || res > length(cols)) {
+    stop(errorCondition(
+      paste0(
+        "The resolution must be one of ", spoken_list(cols, quote = TRUE),
+        ", or a whole number from 1 to ", length(cols), "."
+      ),
+      class = c("parttime_invalid_argument", "parttime_error")
+    ))
+  }
 
   res
 }

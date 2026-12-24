@@ -1,7 +1,7 @@
 #' Options that parttime reads
 #'
 #' @description
-#' parttime reads two options.  Neither is set when the package loads: an
+#' parttime reads three options.  None is set when the package loads: an
 #' option that is unset takes the default given here.
 #'
 #' @section `parttime.assume_tz_offset`:
@@ -33,15 +33,43 @@
 #' The `tz` argument of [impute_time()] and the functions beside it is read in
 #' the same way.
 #'
-#' A time zone name such as `"America/New_York"` is an error.  One offset per
-#' value cannot follow a zone through its clock changes, and a partial value
-#' may span one.  Handling of time zones, including local time and the
-#' uncertainty of an offset that was not recorded, is planned for a later
-#' version.
+#' A time zone name such as `"America/New_York"` is an error of class
+#' `parttime_invalid_argument` here.  An assumed offset is read whenever a
+#' value is made, and a zone's offset depends on the date-time, which a
+#' partial value may not settle.  A zone name is accepted by the `tz` of
+#' [impute_time()] and the functions beside it, which find the zone's offset
+#' at each value they complete.  Handling of time zones in comparisons and
+#' conversions, including local time and the uncertainty of an offset that
+#' was not recorded, is planned for a later version.
 #'
 #' @section `parttime.print_verbose`:
 #' `TRUE` or `FALSE` (the default): whether a value is printed with the fields
 #' that are unknown, shown as `?`, where they are otherwise left out.
+#'
+#' @section `parttime.as_error`:
+#' A character vector of the classes of parttime's warnings to raise as errors
+#' instead, with the same class, so that a script stops where data would
+#' otherwise pass with a warning.  The default, unset or `character(0)`, raises
+#' them all as warnings.  The classes are:
+#'
+#' * `parttime_impute_unknown_year`: an imputation gave an unknown year its
+#'   placeholder, 0000 or 9999 (see [impute_time()]).
+#' * `parttime_impossible_date`: a value was read, as text or as fields, and
+#'   names no real date-time, so it was made `NA`: a day past the end of its
+#'   month (`"2021-02-29"`, `"2020-02-31"`), a week its year does not have, day
+#'   366 of a year that is not a leap year, or a UTC offset with no time.
+#' * `parttime_parse_failure`: text that no parser read, so it was made `NA`.
+#'   This includes a component out of its range, such as month 13
+#'   (`"2020-13"`) or hour 25 (`"T25:00"`), which the formats do not accept.
+#'
+#' The last two come from `as.parttime()` and `as.timespan()` with
+#' `on.na = "warning"`, the default, where `on.na = "error"` raises them as
+#' errors of the same classes.
+#'
+#' Anything other than a character vector of these classes is an error of
+#' class `parttime_invalid_argument`, raised by [as.parttime()],
+#' [as.timespan()] and the imputation functions whether or not a warning
+#' would be raised.
 #'
 #' @examples
 #' as.parttime("2019-07-01T10:00") < as.parttime("2019-07-01T11:00+02:00")
@@ -51,9 +79,54 @@
 #' as.parttime("2019-07-01T10:00") < as.parttime("2019-07-01T11:00+02:00")
 #' options(old)
 #'
+#' # stop on an unknown year imputed to its placeholder
+#' old <- options(parttime.as_error = "parttime_impute_unknown_year")
+#' try(impute_date_min(parttime(NA, 3, 1)))
+#' options(old)
+#'
 #' @name parttime_options
-#' @aliases parttime.assume_tz_offset parttime.print_verbose
+#' @aliases parttime.assume_tz_offset parttime.print_verbose parttime.as_error
 NULL
+
+
+
+# The classes of the warnings that the option parttime.as_error can raise as
+# errors
+parttime_warning_classes <- c(
+  "parttime_impute_unknown_year", "parttime_impossible_date",
+  "parttime_parse_failure"
+)
+
+# The classes the option parttime.as_error names, checked: anything but a
+# character vector of parttime_warning_classes is an error
+as_error_classes <- function() {
+  as_error <- getOption("parttime.as_error")
+  if (is.null(as_error)) return(character(0))
+  unknown <- if (is.character(as_error)) setdiff(as_error, parttime_warning_classes)
+  if (!is.character(as_error) || anyNA(as_error) || length(unknown)) {
+    stop(errorCondition(
+      paste0(
+        "The option `parttime.as_error` must be a character vector of ",
+        "the classes ", spoken_list(parttime_warning_classes, quote = TRUE),
+        if (length(unknown) && !anyNA(unknown)) {
+          paste0("; it names ", spoken_list(unknown, quote = TRUE))
+        },
+        "."
+      ),
+      class = c("parttime_invalid_argument", "parttime_error")
+    ))
+  }
+  as_error
+}
+
+# Raise a warning of class `class`, or an error of that class where the option
+# parttime.as_error names it
+signal_parttime <- function(message, class) {
+  if (class %in% as_error_classes()) {
+    stop(errorCondition(message, class = c(class, "parttime_error"), call = NULL))
+  }
+  warning(warningCondition(message, class = c(class, "parttime_warning"), call = NULL))
+}
 
 
 
@@ -73,17 +146,24 @@ assumed_tz_offset <- function() {
 as_offset_minutes <- function(x, what) {
   one_value <- is.atomic(x) && length(x) == 1
   if (!one_value || !(is.numeric(x) || is.character(x) || is.na(x))) {
-    stop(
-      what, " must be one number of minutes, one offset as text such as ",
-      "\"+0530\", or NA. See `?parttime_options`.",
-      call. = FALSE
-    )
+    stop(errorCondition(
+      paste0(
+        what, " must be one number of minutes, one offset as text such as ",
+        "\"+0530\", or NA. See `?parttime_options`."
+      ),
+      class = c("parttime_invalid_argument", "parttime_error"),
+      call = NULL
+    ))
   }
 
   if (is.na(x)) return(NA_real_)
   if (is.numeric(x)) {
     if (!is.finite(x)) {
-      stop(what, " must be a finite number of minutes.", call. = FALSE)
+      stop(errorCondition(
+        paste0(what, " must be a finite number of minutes."),
+        class = c("parttime_invalid_argument", "parttime_error"),
+        call = NULL
+      ))
     }
     return(as.numeric(x))
   }
@@ -108,6 +188,25 @@ offset_text_forms <- c(
 # The minutes of UTC offsets written as text, `NA` where the text is `NA`.
 # Text that is not an offset is an error, which begins with `what`.
 offset_text_minutes <- function(txt, what) {
+  read <- read_offset_text(txt)
+  if (any(read$not_offset)) {
+    stop(errorCondition(
+      paste0(
+        what, " is \"", txt[read$not_offset][1], "\", which is not \"UTC\", ",
+        "\"GMT\", \"Z\" or a \"+HHMM\", \"+HH:MM\" or \"+HH\" offset. ",
+        "A time zone name is supported only by the `tz` of the imputation ",
+        "functions. See `?parttime_options`."
+      ),
+      class = c("parttime_invalid_argument", "parttime_error"),
+      call = NULL
+    ))
+  }
+  read$minutes
+}
+
+# The minutes of UTC offsets written as text (`NA` where the text is `NA`),
+# and `not_offset`, whether each text is something other than an offset
+read_offset_text <- function(txt) {
   minutes <- rep(NA_real_, length(txt))
   minutes[txt %in% c("UTC", "GMT", "Z")] <- 0
 
@@ -119,14 +218,5 @@ offset_text_minutes <- function(txt, what) {
     minutes[i] <- ifelse(sub(form, "\\1", txt[i]) == "-", 0 - size, size)
   }
 
-  not_offset <- !is.na(txt) & is.na(minutes)
-  if (any(not_offset)) {
-    stop(
-      what, " is \"", txt[not_offset][1], "\", which is not \"UTC\", ",
-      "\"GMT\", \"Z\" or a \"+HHMM\", \"+HH:MM\" or \"+HH\" offset. ",
-      "A time zone name is not supported. See `?parttime_options`.",
-      call. = FALSE
-    )
-  }
-  minutes
+  list(minutes = minutes, not_offset = !is.na(txt) & is.na(minutes))
 }

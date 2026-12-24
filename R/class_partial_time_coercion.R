@@ -48,6 +48,7 @@
 #'
 #' @export
 as.parttime <- function(x, ..., format = parse_iso8601_datetime, on.na = "warning") {
+  as_error_classes()
   # spoof a parttime class object for dispatch to prevent recursion since
   # parttime()  function uses as.parttime.matrix
   pttm <- structure(0L, class = "partial_time")
@@ -82,10 +83,14 @@ vec_cast.partial_time <- function(x, to, ...) {
 #' @importFrom vctrs stop_incompatible_cast
 #' @exportS3Method vec_cast.partial_time default
 vec_cast.partial_time.default <- function(x, to, ...) {
-  if (!all(is.na(x) | is.null(x))) {
+  # Only missing values convert: `is.na()` of a list is TRUE for an element
+  # that is NA, which says nothing of what the list holds.
+  if (!is.null(x) && !(is.atomic(x) && all(is.na(x)))) {
     vctrs::stop_incompatible_cast(x, to, x_arg = "x", to_arg = "to")
   }
-  vctrs::vec_recycle(parttime(NA), size = length(x))
+  # A missing value takes no assumed offset, as `vctrs::vec_init()` and a
+  # missing `Date` give none.
+  vctrs::vec_recycle(parttime(NA, tzhour = NA), size = length(x))
 }
 
 
@@ -104,6 +109,7 @@ vec_cast.partial_time.default <- function(x, to, ...) {
 #' mixture of precisions can be restored to the partial values it came from.
 #'
 #' @inheritParams vctrs::vec_cast
+#' @inheritParams as.parttime
 #' @param missing_year,missing_month,missing_day a logical vector, recycled to
 #'   the length of `x`, marking the elements whose component was never
 #'   collected.  A `Date` carries no time of day and names no instant, so the
@@ -124,19 +130,24 @@ vec_cast.partial_time.default <- function(x, to, ...) {
 #' @exportS3Method vec_cast.partial_time Date
 vec_cast.partial_time.Date <- function(
     x, to, ...,
-    missing_year = FALSE, missing_month = FALSE, missing_day = FALSE) {
+    missing_year = FALSE, missing_month = FALSE, missing_day = FALSE,
+    on.na = "warning") {
   lt <- as.POSIXlt(x, tz = "UTC")
   assumed <- assumed_tz_offset() / 60
   size <- length(x)
-  parttime(
+  fields <- field_matrix_of(
     year = drop_component(lt$year + 1900L, missing_year, size, "missing_year"),
     month = drop_component(lt$mon + 1L, missing_month, size, "missing_month"),
     day = drop_component(lt$mday, missing_day, size, "missing_day"),
+    hour = NA_real_,
+    min = NA_real_,
+    sec = NA_real_,
     # A missing date takes no assumed offset.  That would leave a value with no
     # date but an offset, which `is.na()` reads as present, where the character
     # cast gives `NA` throughout.
     tzhour = ifelse(is.na(lt$year), NA_real_, assumed)
   )
+  checked_partial_time(fields, on.na = on.na)
 }
 
 
@@ -183,6 +194,7 @@ drop_component <- function(observed, drop, size, arg) {
 #' from.
 #'
 #' @inheritParams vctrs::vec_cast
+#' @inheritParams as.parttime
 #' @param missing_year,missing_month,missing_day,missing_hour,missing_minute,missing_second,missing_tz
 #'   a logical vector, recycled to the length of `x`, marking the elements whose
 #'   component was never collected.
@@ -204,7 +216,7 @@ vec_cast.partial_time.POSIXt <- function(
     x, to, ...,
     missing_year = FALSE, missing_month = FALSE, missing_day = FALSE,
     missing_hour = FALSE, missing_minute = FALSE, missing_second = FALSE,
-    missing_tz = FALSE) {
+    missing_tz = FALSE, on.na = "warning") {
   lt <- as.POSIXlt(x)
   size <- length(x)
   fields <- field_matrix_of(
@@ -226,7 +238,7 @@ vec_cast.partial_time.POSIXt <- function(
   # The offset is what the time zone database gives for the date-time, so its
   # range is not judged: a zone's local mean time can be outside the range a
   # written offset is held to.
-  checked_partial_time(fields, judge_offset = FALSE)
+  checked_partial_time(fields, on.na = on.na, judge_offset = FALSE)
 }
 
 
@@ -282,13 +294,12 @@ vec_cast.partial_time.character <- function(
 
   # a value the format read that names no real date-time is made `NA` by the
   # matrix cast, and reported below with the values that did not parse
+  impossible <- attr(pttm_mat, "impossible")
   pttm_mat <- clean_parsed_parttime_matrix(pttm_mat)
   res <- as.parttime(pttm_mat, on.na = "suppress")
 
-  # if NAs are introduced during coercion, emit on.na callback
-  if (any(is.na(res) & !is.na(x))) {
-    on.na(parse_failure_message(x, res))
-  }
+  known <- rowSums(!is.na(pttm_mat[, setdiff(datetime_parts, "tzhour"), drop = FALSE])) > 0L
+  report_unparsed(on.na, x, res, known, impossible)
 
   res
 }
@@ -327,48 +338,24 @@ vec_cast.partial_time.matrix <- function(x, to, ..., on.na = "warning") {
 
 
 
-#' Cast partial time to logical
-#'
-#' @inheritParams vctrs::vec_cast
-#'
-#' @return A `partial_time` vector
-#'
-#' @importFrom vctrs vec_cast.logical
-#' @exportS3Method vec_cast.logical partial_time
-vec_cast.logical.partial_time <- function(x, to, ...) {
-  unname(is.na(x))
-}
-
-
-
 coerce_partial_time_to_POSIXlt <- function(x, tz = "GMT", ..., warn = TRUE) {
   if (warn) warn_partial(x)
   m <- vctrs::field(x, "pttm_mat")
-  # The seconds are written whole and fraction together.  Formatted apart, the
-  # whole part rounds on its own: 0.7 gives "01" beside its ".700".
-  clock <- strptime(
-    sprintf(
-      "%04.f-%02.f-%02.fT%02.f:%02.f:%06.3f",
-      m[, "year"] %|NA|% 0,
-      m[, "month"] %|NA|% 0,
-      m[, "day"] %|NA|% 0,
-      m[, "hour"] %|NA|% 0,
-      m[, "min"] %|NA|% 0,
-      m[, "sec"] %|NA|% 0
-    ),
-    format = "%Y-%m-%dT%H:%M:%OS",
-    tz = "UTC",
-    ...
-  )
 
-  # The clock time is read as UTC and the offset then taken out by arithmetic,
-  # in whole minutes.  `strptime()` reads an offset through `%z` only within 14
-  # hours of UTC, and the local mean time of some zones is further from it.
-  offset_seconds <- unname(round((m[, "tzhour"] %|NA|% 0) * 60) * 60)
-  out <- as.POSIXlt(as.POSIXct(clock) - offset_seconds, tz = tz)
+  # The instant is counted in seconds from 1970-01-01 00:00 UTC by arithmetic
+  # on the fields, not by reading them as text, which `strptime()` reads only
+  # for years 0 to 9999.  The second is kept whole, fraction and all.
+  days <- civil_to_days(m[, "year"] %|NA|% 0, m[, "month"] %|NA|% 1) +
+    (m[, "day"] %|NA|% 1) - 1
+  seconds <- days * 86400 +
+    (m[, "hour"] %|NA|% 0) * 3600 +
+    (m[, "min"] %|NA|% 0) * 60 +
+    (m[, "sec"] %|NA|% 0) -
+    offset_minutes(m[, "tzhour"] %|NA|% 0) * 60
+  out <- as.POSIXlt(.POSIXct(unname(seconds), tz = "UTC"), tz = tz)
 
-  # A value with no year, month, day or offset names no instant.  The zero
-  # written for it above is not read: `strptime()` takes year 0 as a year.
+  # A value with no year, month, day or offset names no instant.  The zero put
+  # in above for a missing year would otherwise be read as year 0.
   # Parsing leaves the offset missing when `parttime.assume_tz_offset` is `NA`,
   # which asks that none be assumed.
   instant <- c("year", "month", "day", "tzhour")
@@ -460,7 +447,7 @@ iso8601_text <- function(m) {
 
   fields <- m[, c(whole, "sec"), drop = FALSE]
   text <- cbind(
-    year = sprintf("%s%04.f", ifelse(m[, "year"] < 0, "-", ""), abs(m[, "year"])),
+    year = year_text(m[, "year"]),
     month = sprintf("%02.f", m[, "month"]),
     day = sprintf("%02.f", m[, "day"]),
     hour = sprintf("%02.f", m[, "hour"]),
@@ -509,7 +496,7 @@ second_text <- function(sec) {
 # in whole minutes, the precision the text holds.
 tz_offset_is_written <- function(tzhour) {
   assumed <- assumed_tz_offset()
-  !is.na(tzhour) & (is.na(assumed) | round(tzhour * 60) != round(assumed))
+  !is.na(tzhour) & (is.na(assumed) | offset_minutes(tzhour) != round(assumed))
 }
 
 
@@ -518,13 +505,18 @@ tz_offset_is_written <- function(tzhour) {
 # and minutes are taken from the magnitude, because `%/%` and `%%` round
 # towards minus infinity: -5.5 gives -6 and 0.5, which would read as -06:30.
 # The sign is read after rounding to whole minutes, so an offset that rounds to
-# zero takes `+` whichever side of zero it is on.
+# zero takes `+` whichever side of zero it is on.  An unknown offset has no
+# text and gives `NA`: a caller that chooses with `ifelse()` hands over every
+# offset, the unknown ones among them.  `sprintf()` gives no text for no
+# offsets, where `paste0()` would give `sep`.
 tz_offset_text <- function(tzhour, sep) {
-  minutes <- round(tzhour * 60)
-  sprintf(
+  minutes <- offset_minutes(tzhour)
+  text <- sprintf(
     "%s%02.f%s%02.f",
     ifelse(minutes < 0, "-", "+"), abs(minutes) %/% 60, sep, abs(minutes) %% 60
   )
+  text[is.na(minutes)] <- NA_character_
+  text
 }
 
 
@@ -555,21 +547,30 @@ as.matrix.partial_time <- function(x, ...) {
 #'
 #' A conversion that meets one of these gives one warning.  `as.Date()` reads
 #' the time of day only to place the instant, so it warns for a missing year,
-#' month, day or offset and not for a missing time.  To choose the missing
+#' month, day or offset and not for a missing time.  A value with a date and
+#' no time of day names a date, not an instant: `as.Date()` gives the date
+#' written, whatever its offset and whether or not it has one, with no
+#' warning.  To choose the missing
 #' values, fill them in with [impute_time()] before converting.  A value that
 #' is wholly missing converts to `NA` without a warning.
 #'
 #' The UTC offset is taken out, so two values that name the same instant with
-#' different offsets convert to the same result.  `as.Date()` gives the date of
-#' the instant on the clock of `tz`, which is not always the date that was
-#' written: `"2019-03-04T23:30-05:00"` is 04:30 UTC on 5 March, and converts to
-#' `2019-03-05`.
+#' different offsets convert to the same result.  For a value with a time of
+#' day, `as.Date()` gives the date of the instant on the clock of `tz`, which
+#' is not always the date that was written: `"2019-03-04T23:30-05:00"` is
+#' 04:30 UTC on 5 March, and converts to `2019-03-05`.
+#'
+#' The second is converted with its whole fraction, as far as a double holds
+#' it (about a microsecond for a date in this century), and is not rounded:
+#' `"2024-03-10T23:59:59.9996Z"` converts to a time in the last millisecond of
+#' 10 March and to the date `2024-03-10`.  [format()][format.partial_time] shows
+#' it truncated to the millisecond, as `23:59:59.999`.
 #'
 #' @param x A `partial_time` vector.
 #' @param tz The time zone whose clock the result is shown on.  It does not
 #'   change the instant.  `as.POSIXct()`, `as.POSIXlt()` and `as.double()` take
 #'   it through `...`.
-#' @param ... Further arguments passed to [strptime()].
+#' @param ... Ignored.
 #' @param warn `TRUE` (the default) to warn when a value is partial.
 #'
 #' @return `as.POSIXct()` gives a `POSIXct` vector, `as.POSIXlt()` a `POSIXlt`
@@ -596,8 +597,17 @@ as.POSIXlt.partial_time <- function(x, ..., warn = TRUE) {
 #' @rdname partial_time_conversion
 #' @export
 as.Date.partial_time <- function(x, tz = "GMT", ..., warn = TRUE) {
-  if (warn) warn_partial(x, "year", "month", "day", "tzhour")
-  as.Date(as.POSIXlt(x, tz = tz, ..., warn = FALSE))
+  m <- vctrs::field(x, "pttm_mat")
+  # A date with no time of day names a date, not an instant: it converts to
+  # the date written, whatever its offset, known or not.
+  written <- is.na(m[, "hour"]) &
+    rowSums(is.na(m[, c("year", "month", "day"), drop = FALSE])) == 0
+  if (warn) warn_partial(x, "year", "month", "day", "tzhour", skip = written)
+  out <- as.Date(as.POSIXlt(x, tz = tz, ..., warn = FALSE))
+  out[written] <- as.Date(
+    civil_to_days(m[written, "year"], m[written, "month"]) + m[written, "day"] - 1
+  )
+  out
 }
 
 
@@ -616,4 +626,11 @@ as.double.partial_time <- function(x, ..., warn = TRUE) {
 as.POSIXct.partial_time <- function(x, ..., warn = TRUE) {
   if (warn) warn_partial(x)
   as.POSIXct(as.POSIXlt(x, ..., warn = FALSE))
+}
+
+
+
+# A year as ISO 8601 writes it: four digits at least, and a sign when negative
+year_text <- function(year) {
+  sprintf("%s%04.f", ifelse(year < 0, "-", ""), abs(year))
 }

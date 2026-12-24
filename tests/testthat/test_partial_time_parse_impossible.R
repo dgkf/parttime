@@ -58,14 +58,19 @@ test_that("an impossible value is reported through `on.na`", {
   withr::with_options(list(parttime.assume_tz_offset = 0), {
     expect_warning(
       x <- as.parttime(c("2015-02-28", "2015-02-30", NA)),
-      "could not be parsed (1 of 3", fixed = TRUE
+      "Values that name no real date-time were made NA (1 of 3", fixed = TRUE
     )
+    expect_warning(as.parttime("2015-02-30"), class = "parttime_impossible_date")
     expect_equal(unname(is.na(x)), c(FALSE, TRUE, TRUE))
     expect_warning(as.parttime("2015-02-30"), "'2015-02-30'", fixed = TRUE)
-    expect_error(as.parttime("2015-02-30", on.na = "error"), "could not be parsed")
+    expect_error(
+      as.parttime("2015-02-30", on.na = "error"),
+      "^Values name no real date-time", class = "parttime_impossible_date"
+    )
+    # an hour of 24 is not read, so it is a parse failure
     expect_error(
       as.parttime("2015-04-13T24:00", format = parse_cdisc_datetime, on.na = "error"),
-      "could not be parsed"
+      "could not be parsed", class = "parttime_parse_failure"
     )
     # nothing is reported for values that are real, or were missing already
     expect_silent(as.parttime(c("2016-02-29", NA), on.na = "error"))
@@ -94,11 +99,11 @@ test_that("day 366 of a common year is reported once, through `on.na`", {
   withr::with_options(list(parttime.assume_tz_offset = 0), {
     reported <- capture_warnings(x <- as.parttime("2015-366"))
     expect_equal(length(reported), 1L)
-    expect_match(reported, "could not be parsed")
+    expect_match(reported, "name no real date-time")
     expect_true(is.na(x))
 
     reported <- capture_warnings(
-      expect_error(as.parttime("2015-366", on.na = "error"), "could not be parsed")
+      expect_error(as.parttime("2015-366", on.na = "error"), class = "parttime_impossible_date")
     )
     expect_equal(length(reported), 0L)
 
@@ -326,7 +331,7 @@ test_that("a vector mixing real, impossible and missing values keeps its length"
 
 test_that("a timespan is not built from an impossible value", {
   withr::with_options(list(parttime.assume_tz_offset = 0), {
-    x <- as.timespan(c("2015-02-28", "2015-02-30", "2015-04-13T"))
+    x <- as.timespan(c("2015-02-28", "2015-02-30", "2015-04-13T"), on.na = "suppress")
     expect_equal(unname(is.na(x)), c(FALSE, TRUE, TRUE))
     expect_equal(
       crayon::strip_style(format(x[1], quote = FALSE)),

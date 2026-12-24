@@ -1,4 +1,4 @@
-withr::local_options(parttime.assume_tz_offset = 0, .local_envir = teardown_env())
+withr::local_options(parttime.assume_tz_offset = 0)
 
 test_that("a Date casts to the same value its date string does", {
   # The components a Date carries are known; the time of day is missing rather
@@ -166,4 +166,65 @@ test_that("a type that cannot convert says which", {
   cnd <- expect_error(as.parttime(list(1, 2)), class = "vctrs_error_cast")
   expect_match(conditionMessage(cnd), "<list>")
   expect_match(conditionMessage(cnd), "<partial_time>")
+})
+
+test_that("as.parttime() honors on.na across character, matrix, Date and POSIXt inputs", {
+  withr::local_options(parttime.assume_tz_offset = NULL)
+
+  lt_bad <- as.POSIXlt("2016-12-31 23:59:59", tz = "UTC")
+  lt_bad$sec <- 60
+
+  mat_bad <- cbind(
+    year = 2019, month = 13, day = 1,
+    hour = NA, min = NA, sec = NA, tzhour = 0
+  )
+
+  bad_inputs <- list(
+    character = list(x = "not-a-date", pattern = "Values could not be parsed"),
+    matrix = list(x = mat_bad, pattern = "month 13 is not from 1 to 12"),
+    POSIXlt = list(x = lt_bad, pattern = "sec 60 is not from 0 to under 60")
+  )
+
+  for (nm in names(bad_inputs)) {
+    item <- bad_inputs[[nm]]
+
+    expect_error(
+      as.parttime(item$x, on.na = "error"),
+      regexp = item$pattern,
+      info = nm
+    )
+
+    expect_warning(
+      w <- as.parttime(item$x, on.na = "warning"),
+      regexp = item$pattern,
+      info = nm
+    )
+    expect_identical(is.na(w), TRUE, info = nm)
+
+    expect_silent(s <- as.parttime(item$x, on.na = "suppress"))
+    expect_identical(is.na(s), TRUE, info = nm)
+  }
+
+  # Valid inputs still validate on.na across every class
+  valid_inputs <- list(
+    character = "2020-01-01",
+    matrix = cbind(year = 2020, month = 1, day = 1, hour = NA, min = NA, sec = NA, tzhour = 0),
+    Date = as.Date("2020-01-01"),
+    POSIXct = as.POSIXct("2020-01-01 00:00:00", tz = "UTC"),
+    POSIXlt = as.POSIXlt("2020-01-01 00:00:00", tz = "UTC")
+  )
+
+  for (nm in names(valid_inputs)) {
+    val <- valid_inputs[[nm]]
+    for (mode in c("error", "warning", "suppress")) {
+      expect_silent(res <- as.parttime(val, on.na = mode))
+      expect_identical(is.na(res), FALSE, info = paste(nm, mode))
+    }
+    expect_error(
+      as.parttime(val, on.na = "bogus"),
+      "Invalid argument passed to `on.na`",
+      fixed = TRUE,
+      info = nm
+    )
+  }
 })

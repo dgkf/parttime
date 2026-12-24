@@ -33,7 +33,10 @@
 #' With `days` given, the fields are held to that size, and the count of days
 #' and a fraction in the year or the month are not checked.
 #'
-#' @param fmat a fields matrix as part of a partial_time or partial_difftime
+#' @param fmat the field matrix of a `partial_time`, or the difference of two
+#'   such matrices: a numeric matrix with a column for each of `year`, `month`,
+#'   `day`, `hour`, `min` and `sec`.  Any other column, such as `tzhour`, is
+#'   returned as it is.
 #' @param days a logical indicating whether year and month should be consolidated
 #'   into total days. If an integer is provided, days should represent the
 #'   "leap-time" to add on top of non-leap conversion.
@@ -42,7 +45,8 @@
 #'
 #' @examples
 #'
-#' # example with difftimes (when you only care about days of change)
+#' # the difference of the fields of two values (when you only care about days
+#' # of change)
 #'
 #' x <- as.parttime("2019-06-23 04:33:21.123")
 #' y <- as.parttime("2018-02-08 12:59:28.987")
@@ -65,16 +69,20 @@ reflow_fields <- function(fmat, days) {
     fmat[, "hour"] <- fmat[, "hour"] + fmat[, "year"] * 6
 
   # flow decimal places down to subsequent fields
-  fmat[, "hour"] <- fmat[, "hour"] + known_or_zero(fmat[, "day"] %% 1) * 24
-  fmat[, "day"] <- fmat[, "day"] %/% 1
-  fmat[, "min"] <- fmat[, "min"] + known_or_zero(fmat[, "hour"] %% 1) * 60
-  fmat[, "hour"] <- fmat[, "hour"] %/% 1
-  fmat[, "sec"] <- fmat[, "sec"] + known_or_zero(fmat[, "min"] %% 1) * 60
-  fmat[, "min"] <- fmat[, "min"] %/% 1
+  day <- floor_divmod(fmat[, "day"], 1)
+  fmat[, "hour"] <- fmat[, "hour"] + known_or_zero(day$remainder) * 24
+  fmat[, "day"] <- day$quotient
+  hour <- floor_divmod(fmat[, "hour"], 1)
+  fmat[, "min"] <- fmat[, "min"] + known_or_zero(hour$remainder) * 60
+  fmat[, "hour"] <- hour$quotient
+  min <- floor_divmod(fmat[, "min"], 1)
+  fmat[, "sec"] <- fmat[, "sec"] + known_or_zero(min$remainder) * 60
+  fmat[, "min"] <- min$quotient
 
   # flow overflow back up to parent fields
-  fmat[, "min"] <- fmat[, "min"] + known_or_zero(fmat[, "sec"] %/% 60)
-  fmat[, "sec"] <- fmat[, "sec"] %% 60
+  sec <- floor_divmod(fmat[, "sec"], 60)
+  fmat[, "min"] <- fmat[, "min"] + known_or_zero(sec$quotient)
+  fmat[, "sec"] <- sec$remainder
   fmat[, "hour"] <- fmat[, "hour"] + known_or_zero(fmat[, "min"] %/% 60)
   fmat[, "min"] <- fmat[, "min"] %% 60
   fmat[, "day"] <- fmat[, "day"] + known_or_zero(fmat[, "hour"] %/% 24)
@@ -100,6 +108,25 @@ reflow_fields <- function(fmat, days) {
   }
 
   fmat
+}
+
+
+# The floor quotient of `x` by `m` and its remainder in [0, m), taken
+# together so that `quotient * m + remainder` is `x`.  R's `%/%` and `%%` are
+# each correct alone, but `%%` is computed in long double where the platform
+# has one: for a tiny negative `x`, `x %/% 60` is -1 everywhere while `x %% 60`
+# is 60 on x86 Linux and 0 on macOS (arm64), so the pair loses a minute there.
+# A remainder that rounds to `m` is carried into the quotient.
+floor_divmod <- function(x, m) {
+  quotient <- floor(x / m)
+  remainder <- x - quotient * m
+  up <- which(remainder >= m)
+  quotient[up] <- quotient[up] + 1
+  remainder[up] <- remainder[up] - m
+  down <- which(remainder < 0)
+  quotient[down] <- quotient[down] - 1
+  remainder[down] <- remainder[down] + m
+  list(quotient = quotient, remainder = remainder)
 }
 
 
@@ -165,7 +192,9 @@ reflow_date <- function(fmat) {
 # day that every year agrees on, and NA for one that depends on the year.  The
 # leap years repeat every 400 years, so one such cycle holds every case.
 carry_day_any_year <- function(month, day) {
-  given <- data.frame(month = month, day = day)
+  # unnamed: the row names of a field matrix, and so these names, are NA for
+  # an unnamed value, which a data frame refuses
+  given <- data.frame(month = unname(month), day = unname(day))
   cases <- vctrs::vec_unique(given)
   cycle <- 2000:2399
 
@@ -228,7 +257,13 @@ days_to_civil <- function(count) {
 
 
 
+# The days in each month of the matrix `x` (columns `year` and `month`), with
+# the month taken modulo 12; February of an unknown year may be in a leap year
+# and so has 29.
 month_days <- function(x) {
-  ifelse(lubridate::leap_year(x[, "year"]) & x[, "month"] %% 12 == 2, 1, 0) +
-    lubridate::days_in_month((x[, "month"] - 1) %% 12 + 1)
+  leap <- is.na(x[, "year"]) | lubridate::leap_year(x[, "year"])
+  unname(
+    ifelse(leap & x[, "month"] %% 12 == 2, 1, 0) +
+      lubridate::days_in_month((x[, "month"] - 1) %% 12 + 1)
+  )
 }

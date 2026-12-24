@@ -28,7 +28,13 @@ get_field <- function(x, field) {
 set_field <- function(x, field, value) {
   fmat <- vctrs::field(x, "pttm_mat")
   fmat[, field] <- field_value(value, field, nrow(fmat))
-  vctrs::field(x, "pttm_mat") <- reflow_fields(fmat)
+  fmat <- reflow_fields(fmat)
+  # Assigning the offset itself keeps it, even on a value with no date or
+  # time field; emptying the last date or time field clears the offset.
+  if (field != "tzhour") {
+    fmat <- clear_empty_tz(fmat)
+  }
+  vctrs::field(x, "pttm_mat") <- fmat
   x
 }
 
@@ -36,23 +42,51 @@ set_field <- function(x, field, value) {
 # only the seconds may have a fraction; the offset is stored in hours, so it
 # may have one as well.
 field_value <- function(value, field, size) {
-  if (!is.numeric(value) && !(is.logical(value) && all(is.na(value)))) {
-    stop("`value` must be numeric or NA, not <", class(value)[[1]], ">.")
-  }
+  check_numeric_field(value, "value")
+  value <- as.double(value)
   if (any(is.infinite(value) | is.nan(value))) {
     stop("`value` must be finite or NA.")
   }
   if (!field %in% c("sec", "tzhour") && any(value %% 1 != 0, na.rm = TRUE)) {
     stop("`value` must be a whole number for every field but the seconds.")
   }
-  vctrs::vec_recycle(as.numeric(value), size, x_arg = "value")
+  vctrs::vec_recycle(value, size, x_arg = "value")
 }
 
-gen_get_field_fn <- function(field) {
-  f <- function(x) {}
-  body(f) <- bquote(get_field(x, .(field)))
+# The getter of `field`, as the accessor `name`.  The generics take `...` for
+# lubridate's arguments, such as `label` of `month()`, which a partial_time
+# has no use for, so one given for a partial_time is an error.
+gen_get_field_fn <- function(field, name = field) {
+  f <- function(x, ...) {}
+  body(f) <- bquote({
+    assert_no_dots(.(name), ...)
+    get_field(x, .(field))
+  })
   environment(f) <- parent.env(environment())
   f
+}
+
+assert_no_dots <- function(fn, ...) {
+  if (...length() > 0L) {
+    stop(errorCondition(
+      paste0(
+        "`", fn, "()` takes no argument but `x` for a partial_time; ",
+        "arguments such as `label` are for lubridate's dates and date-times."
+      ),
+      class = c("parttime_invalid_argument", "parttime_error")
+    ))
+  }
+  invisible()
+}
+
+stop_timespan_unsupported <- function(fn) {
+  stop(errorCondition(
+    paste0(
+      "`", fn, "()` has no method for a timespan; use `start()` or `end()` ",
+      "for the partial time at either end."
+    ),
+    class = c("parttime_timespan_unsupported", "parttime_error")
+  ))
 }
 
 gen_set_field_fn <- function(field) {
@@ -98,14 +132,20 @@ gen_set_field_fn <- function(field) {
 #' exactly is an error: one beyond `2^52` (about 4.5e15) in size, or one that
 #' leads to a count of days from 1970-01-01 beyond `2^52`.
 #'
-#' `tz()` gives the UTC offset in minutes, such as 330 for +05:30, and `NA`
-#' where no offset is known.  This differs from `lubridate::tz()`, which gives
-#' the name of a time zone; a `partial_time` records an offset and no zone.
-#' `tz(x) <- value` likewise takes minutes, which may have a fraction, and
-#' stops for a time zone name.  The size of the offset is not checked, as for
-#' the option `parttime.assume_tz_offset` (see [parttime_options]).  The
+#' `tz()` gives the UTC offset in whole minutes, such as 330 for +05:30, and
+#' `NA` where no offset is known.  This differs from `lubridate::tz()`, which
+#' gives the name of a time zone; a `partial_time` records an offset and no
+#' zone.  `tz(x) <- value` likewise takes minutes, which may have a fraction,
+#' and stops for a time zone name.  The size of the offset is not checked, as
+#' for the option `parttime.assume_tz_offset` (see [parttime_options]).  The
 #' assignment replaces the offset and leaves the date and the time of day as
 #' they are, so the value then denotes another instant.
+#'
+#' Any other object, such as a `Date` or a `POSIXct`, is passed to the
+#' lubridate function of the same name, so `year(Sys.Date())` and
+#' `tz(x) <- "UTC"` work as in lubridate whichever of the two packages was
+#' attached last.  A timespan has no accessors, to read or to replace a field:
+#' they stop with an error of class `parttime_timespan_unsupported`.
 #'
 #' @note
 #' Care is taken to make these functions as compatible as possible with similar
@@ -114,6 +154,10 @@ gen_set_field_fn <- function(field) {
 #'
 #' @param x A time-like object to access or assign to
 #' @param value For assignment, a value to assign
+#' @param ... For an object other than a `partial_time`, passed to the
+#'   lubridate function of the same name, such as the `label` argument of
+#'   [lubridate::month()].  A `partial_time` takes none: any is an error of
+#'   class `parttime_invalid_argument`.
 #'
 #' @return The numeric vector associated with the accessor field.  A
 #'   replacement gives `x` with the field replaced.
@@ -130,10 +174,13 @@ gen_set_field_fn <- function(field) {
 #' x
 #'
 #' @name parttime_access_and_assign
+#' @aliases year<-,timespan-method month<-,timespan-method
+#' @aliases day<-,timespan-method hour<-,timespan-method
+#' @aliases minute<-,timespan-method second<-,timespan-method
 #' @rdname parttime_access_and_assign
 #'
 #' @export
-year <- function(x) UseMethod("year")
+year <- function(x, ...) UseMethod("year")
 
 #' @rdname parttime_access_and_assign
 #' @export
@@ -141,7 +188,7 @@ year <- function(x) UseMethod("year")
 
 #' @rdname parttime_access_and_assign
 #' @export
-month <- function(x) UseMethod("month")
+month <- function(x, ...) UseMethod("month")
 
 #' @rdname parttime_access_and_assign
 #' @export
@@ -149,7 +196,7 @@ month <- function(x) UseMethod("month")
 
 #' @rdname parttime_access_and_assign
 #' @export
-mday <- function(x) UseMethod("mday")
+mday <- function(x, ...) UseMethod("mday")
 
 #' @rdname parttime_access_and_assign
 #' @export
@@ -165,7 +212,7 @@ day <- mday
 
 #' @rdname parttime_access_and_assign
 #' @export
-hour <- function(x) UseMethod("hour")
+hour <- function(x, ...) UseMethod("hour")
 
 #' @rdname parttime_access_and_assign
 #' @export
@@ -173,7 +220,7 @@ hour <- function(x) UseMethod("hour")
 
 #' @rdname parttime_access_and_assign
 #' @export
-minute <- function(x) UseMethod("minute")
+minute <- function(x, ...) UseMethod("minute")
 
 #' @rdname parttime_access_and_assign
 #' @export
@@ -181,7 +228,7 @@ minute <- function(x) UseMethod("minute")
 
 #' @rdname parttime_access_and_assign
 #' @export
-second <- function(x) UseMethod("second")
+second <- function(x, ...) UseMethod("second")
 
 #' @rdname parttime_access_and_assign
 #' @export
@@ -189,11 +236,63 @@ second <- function(x) UseMethod("second")
 
 #' @rdname parttime_access_and_assign
 #' @export
-tz <- function(x) UseMethod("tz")
+tz <- function(x, ...) UseMethod("tz")
 
 #' @rdname parttime_access_and_assign
 #' @export
 `tz<-` <- function(x, value) UseMethod("tz<-")
+
+
+
+# Objects other than a partial_time go to lubridate, whose functions these
+# generics mask once parttime is attached after it.  The replacement functions
+# for the year, month, day, hour, minute and second are S4 generics extended
+# from lubridate's, so they reach lubridate's methods without a default here.
+#
+# `UseMethod()` looks for a method first where its generic was called from, so
+# a call to `lubridate::year()` made here would find `year.default()` below
+# again and recurse.  The call is made from lubridate's namespace instead.
+# A timespan has no single year or hour to give, and lubridate would answer
+# for it with a warning and a wrong value, so it stops here.
+lubridate_call <- function(fn, x, ...) {
+  if (is_timespan(x)) stop_timespan_unsupported(fn)
+  do.call(
+    getExportedValue("lubridate", fn),
+    list(x, ...),
+    envir = asNamespace("lubridate")
+  )
+}
+
+#' @export
+year.default <- function(x, ...) lubridate_call("year", x, ...)
+
+#' @export
+month.default <- function(x, ...) lubridate_call("month", x, ...)
+
+#' @export
+mday.default <- function(x, ...) lubridate_call("mday", x, ...)
+
+#' @export
+hour.default <- function(x, ...) lubridate_call("hour", x, ...)
+
+#' @export
+minute.default <- function(x, ...) lubridate_call("minute", x, ...)
+
+#' @export
+second.default <- function(x, ...) lubridate_call("second", x, ...)
+
+#' @export
+tz.default <- function(x, ...) lubridate_call("tz", x, ...)
+
+#' @export
+`mday<-.default` <- function(x, value) {
+  lubridate_call("mday<-", x, value = value)
+}
+
+#' @export
+`tz<-.default` <- function(x, value) {
+  lubridate_call("tz<-", x, value = value)
+}
 
 
 
@@ -244,7 +343,7 @@ methods::setMethod(
 #' @rdname parttime_access_and_assign
 #' @rawNamespace S3method(lubridate::mday,partial_time)
 #' @export
-mday.partial_time <- gen_get_field_fn("day")
+mday.partial_time <- gen_get_field_fn("day", "mday")
 
 #' @rdname parttime_access_and_assign
 #' @usage \method{mday}{partial_time}(x) <- value
@@ -293,7 +392,7 @@ methods::setMethod(
 #' @rdname parttime_access_and_assign
 #' @rawNamespace S3method(lubridate::minute,partial_time)
 #' @export
-minute.partial_time <- gen_get_field_fn("min")
+minute.partial_time <- gen_get_field_fn("min", "minute")
 
 #' @rdname parttime_access_and_assign
 #' @usage \method{minute}{partial_time}(x) <- value
@@ -315,7 +414,7 @@ methods::setMethod(
 #' @rdname parttime_access_and_assign
 #' @rawNamespace S3method(lubridate::second,partial_time)
 #' @export
-second.partial_time <- gen_get_field_fn("sec")
+second.partial_time <- gen_get_field_fn("sec", "second")
 
 #' @rdname parttime_access_and_assign
 #' @usage \method{second}{partial_time}(x) <- value
@@ -339,8 +438,9 @@ methods::setMethod(
 #' @rdname parttime_access_and_assign
 #' @rawNamespace S3method(lubridate::tz,partial_time)
 #' @export
-tz.partial_time <- function(x) {
-  get_field(x, "tzhour") * 60
+tz.partial_time <- function(x, ...) {
+  assert_no_dots("tz", ...)
+  offset_minutes(get_field(x, "tzhour"))
 }
 
 #' @rdname parttime_access_and_assign
@@ -348,10 +448,14 @@ tz.partial_time <- function(x) {
 #' @export
 `tz<-.partial_time` <- function(x, value) {
   if (is.character(value)) {
-    stop(
-      "`tz(x) <- value` takes a UTC offset in minutes, such as 330 for ",
-      "+05:30. A time zone name or an offset as text is not supported."
-    )
+    stop(errorCondition(
+      paste0(
+        "`tz(x) <- value` takes a UTC offset in minutes, such as 330 for ",
+        "+05:30. A time zone name or an offset as text is not supported."
+      ),
+      class = c("parttime_invalid_argument", "parttime_error"),
+      call = NULL
+    ))
   }
   set_field(x, "tzhour", field_value(value, "tzhour", length(x)) / 60)
 }
@@ -391,7 +495,9 @@ add_period <- function(x, per, sign = 1) {
 
   fmat <- vctrs::field(x, "pttm_mat")
   fmat[, colnames(added)] <- fmat[, colnames(added)] + sign * added
-  vctrs::field(x, "pttm_mat") <- reflow_fields(fmat)
+  # A missing period, or a day carried out of an unknown month, can leave a
+  # row with no date or time field, which then carries no offset either.
+  vctrs::field(x, "pttm_mat") <- clear_empty_tz(reflow_fields(fmat))
   x
 }
 
