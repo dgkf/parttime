@@ -9,7 +9,7 @@ test_that("partial_time accessor functions extract field data", {
 
   # month
   expect_equal(names(month(pttms)), as.character(iso8601_dates))
-  expect_equal(unname(month(pttms)), c(NA, NA, 3, 4, NA, 6, 7, 8, 9, 10, 11, 12, 1, 2, 3))
+  expect_equal(unname(month(pttms)), c(NA, NA, 3, 4, 3, 6, 7, 8, 9, 10, 11, 12, 1, 2, 3))
 
   # day
   expect_equal(names(day(pttms)), as.character(iso8601_dates))

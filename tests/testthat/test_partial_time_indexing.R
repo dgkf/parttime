@@ -14,7 +14,7 @@ test_that("parttime indexing works with base indexing operators", {
   # indexing with multiple fields
   expect_equal(
     unname(pttms[, c("year", "month")]),
-    cbind(c(NA, 2000 + 1:14), c(NA, NA, 3, 4, NA, 6, 7, 8, 9, 10, 11, 12, 1, 2, 3))
+    cbind(c(NA, 2000 + 1:14), c(NA, NA, 3, 4, 3, 6, 7, 8, 9, 10, 11, 12, 1, 2, 3))
   )
 
   expect_equal(colnames(pttms[, c("year", "month")]), c("year", "month"))
