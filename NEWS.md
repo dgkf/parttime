@@ -589,6 +589,17 @@
   printed and read back as any other.
 * `format()` and `print()` of partial times that are all missing no longer
   fail with `verbose = TRUE` (or the option `parttime.print_verbose`).
+* The `tz` of `impute_time()` and every `impute_*()` function takes a time
+  zone name from `OlsonNames()`, one for all values or one for each, mixed
+  with offsets and `NA`.  Each value takes the offset its zone has at the
+  value's imputed local date-time, so daylight saving time and historical
+  changes come out right: `"America/New_York"` gives -04:00 in June 2001
+  and -05:00 in January, and `"Pacific/Apia"` +13:00 in 2026.  A local time
+  a zone skips takes the offset after the change, and one it shows twice an
+  unknown offset.  An unknown name is an error of class
+  `parttime_invalid_argument`, as is now every refused `tz` and
+  `parttime.assume_tz_offset`.  The option still refuses zone names: they
+  work for the `tz` of imputation only (thanks to @M-Colley, #92).
 
 # parttime 0.1.2
 

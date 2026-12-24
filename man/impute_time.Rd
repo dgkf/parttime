@@ -69,9 +69,24 @@ value read from text does (see \link{parttime_options}).}
 
 \item{tz}{the UTC offset to impute where neither \code{x} nor \code{time} has one: a
 number of minutes, text among \code{"UTC"}, \code{"GMT"}, \code{"Z"}, \code{"+HHMM"},
-\code{"+HH:MM"} and \code{"+HH"}, or \code{NA} to leave the offset unknown.  It is read
-as the option \code{parttime.assume_tz_offset} is (see \link{parttime_options}), so
-a time zone name is an error.  When \code{res} stops before the offset, the
+\code{"+HH:MM"} and \code{"+HH"}, a time zone name among \code{\link[=OlsonNames]{OlsonNames()}}, or \code{NA}
+to leave the offset unknown; one value, or one for each value of \code{x},
+in which names, offsets and \code{NA} may be mixed.  An offset is read as the
+option \code{parttime.assume_tz_offset} is (see \link{parttime_options}).  A value
+given a zone takes the offset that the zone has at the value's imputed
+local date-time, so that New York gives -04:00 in June 2001 and -05:00
+in January.  A value read from text has the assumed offset, UTC by
+default, so it takes a zone only where that option is \code{NA}.  A local
+time that the zone skips, as its clocks are put
+forward, takes the offset after the change; one it shows twice, as they
+are put back, gets an unknown offset, since either is possible.  The
+zone is read to the second and the offset written to the minute,
+truncated, so a local time shown twice by offsets a few seconds apart,
+as in a change of local mean time, gets an unknown offset too.  Text or
+numbers of another class, such as \code{I("+0530")}, are read as their
+values; a factor, a date or a date-time is an error.  Text that is neither an offset nor a
+zone name, such as a misspelt name, is an error of class
+\code{parttime_invalid_argument}.  When \code{res} stops before the offset, the
 offset of \code{time} is set aside and \code{tz} is imputed in its place.  An offset
 is imputed only into a value that imputation leaves complete to the
 second: a value left with an unknown field, as \code{impute_date()} leaves the
@@ -140,7 +155,11 @@ year: 1 March of an unknown year, not before 10 February 2020, is 1 March
 Where both bounds are given:
 \itemize{
 \item a \code{not_before} later than the \code{not_after} of the same value, both read
-at the value's offset, is an error of class \code{parttime_invalid_argument};
+at the value's offset, is an error of class \code{parttime_invalid_argument}.
+With a time zone name in \code{tz}, bounds with an offset are compared as
+instants; where both fall in an hour the zone shows twice, the later
+instant may read the earlier clock time, and the value is then imputed
+between the two clock times, the earlier first;
 \item a bound that no time the value allows meets on its own is set aside, and
 the other is kept;
 \item where each is met on its own but no time the value allows meets both,
@@ -186,5 +205,10 @@ impute_date_min(parttime(NA, 3, 1), not_before = as.Date("2020-02-10"))
 
 # impute the day only, leaving NA where the month is unknown
 impute_date_min(as.parttime(c("2020-11", "2020")), up_to = "day")
+
+# a time zone name: each value with no offset takes the offset the zone
+# has then (a value read from text takes the assumed offset, UTC unless
+# the option parttime.assume_tz_offset says otherwise)
+impute_time_mid(parttime(2001, c(6, 1), tzhour = NA), tz = "America/New_York")
 
 }
