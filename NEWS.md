@@ -24,6 +24,9 @@
 * Answer NA when a comparison has a missing value (#72).
 * Keep a recorded UTC offset when imputation leaves a value partial (#73).
 * Impute the latest time as a whole second (#74).
+* The parsers have a "Parsers" section on the reference page, and the
+  `format` argument of `as.parttime()` names them and says how to give a
+  regular expression of your own (#46).
 * A value recorded without a UTC offset is assumed to be in UTC without the
   package setting an option or printing a message when it loads, so a script
   gives the same result in any time zone.  The option

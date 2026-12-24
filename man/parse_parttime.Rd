@@ -4,15 +4,12 @@
 \name{parse_cdisc_datetime}
 \alias{parse_cdisc_datetime}
 \alias{parse_iso8601_datetime}
-\alias{parse_iso8601_datetime_as_timespan}
 \alias{parse_to_parttime_matrix}
-\title{Parse cdisc datetime strings as parttime matrix}
+\title{Parse date-time text to a matrix of partial time fields}
 \usage{
 parse_cdisc_datetime(x, warn = TRUE, ...)
 
 parse_iso8601_datetime(x, warn = TRUE, ...)
-
-parse_iso8601_datetime_as_timespan(x, ...)
 
 parse_to_parttime_matrix(dates, regex = re_iso8601)
 }
@@ -39,22 +36,18 @@ A matrix of capture fields discovered while parsing CDISC-style
 datetimes.
 
 A matrix of capture fields discovered while parsing ISO8601-style
-datetimes.  The matrices of \code{parse_iso8601_datetime()},
-\code{parse_cdisc_datetime()} and the array of
-\code{parse_iso8601_datetime_as_timespan()} have the attribute \code{impossible},
-which is \code{TRUE} for each value read and judged to name no real date-time.
+datetimes.  The matrices of \code{parse_iso8601_datetime()} and
+\code{parse_cdisc_datetime()} have the attribute \code{impossible}, which is \code{TRUE}
+for each value read and judged to name no real date-time.
 
 A character matrix of capture fields provided by the provided regular
 expression
 }
 \description{
-Parse cdisc datetime strings as parttime matrix
-
-Parse iso8601 datetime strings as parttime matrix
-
-Parse iso8601 datetime strings as timespan array
-
-Parse a character vector to create a matrix of datetime fields
+These are the parsers that \code{\link[=as.parttime]{as.parttime()}} can use as its \code{format}: the
+default \code{parse_iso8601_datetime()} reads ISO 8601, \code{parse_cdisc_datetime()}
+reads the CDISC SDTM form, and \code{parse_to_parttime_matrix()} reads text with
+a regular expression of your own.
 }
 \details{
 \code{parse_cdisc_datetime()} reads the form the SDTMIG gives for a \code{--DTC}
@@ -118,16 +111,8 @@ each of the seven datetime fields:
 \item{\code{tzhour}}
 }
 }
-\note{
-A timespan array is an internal data structure used as the backend
-representation of timespan objects. It consists of two parttime-like matrices
-(with the addition of an "inclusive" column), one for the lower- and
-upper-bounds of the timespan. Collectively, this amounts to a three
-dimensional array.
-}
 \references{
 \href{https://www.cdisc.org/system/files/members/standard/foundational/SDTMIG_v3.4.pdf}{CDISC SDTMIG v3.4}
 
 \href{https://en.wikipedia.org/wiki/ISO_8601}{"ISO_8601" on Wikipedia}
 }
-\keyword{internal}

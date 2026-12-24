@@ -6,12 +6,23 @@
 #' `format` read it; the Details of [parttime()] list what is refused.
 #'
 #' @param x an object for coersion
-#' @param format a `function` or `character` value. If a
-#'   `function`, it should accept a character vector and return a matrix of
-#'   parttime components. If a `character` it should provide a regular
-#'   exprssion which contains capture groups for each of the parttime
-#'   components.  See [parse_to_parttime_matrix]'s `regex` parameter
-#'   for more details.
+#' @param format a `function` or `character` value that reads a character
+#'   `x`.  The parsers of the package, listed in the
+#'   [Parsers](https://humanpred.github.io/parttime/reference/index.html#parsers)
+#'   section of the reference index, are:
+#'
+#'   * [parse_iso8601_datetime()], the default, which reads ISO 8601;
+#'   * [parse_cdisc_datetime()], which reads the CDISC SDTM form, with `-`
+#'     for a component that is unknown before a known one (`"2003---15"`);
+#'   * [parse_to_parttime_matrix()], which reads text with a regular
+#'     expression.
+#'
+#'   A `function` should accept a character vector and return a matrix of
+#'   parttime components.  A `character` value is a Perl regular expression,
+#'   read by [parse_to_parttime_matrix()], whose named capture groups give
+#'   the components: `year`, `month`, `day`, `hour`, `min`, `sec` and
+#'   `tzhour`, for example `format = "(?<year>\\d{4})"`.  See
+#'   [parse_to_parttime_matrix()] for more details.
 #' @param on.na a `function` used to signal a condition for new `NA` values
 #'   introduced by coercion, a `character` value among `"error"`, `"warning"` or
 #'   `"suppress"` (for silencing messages) or `NULL` equivalent to `"suppress"`.

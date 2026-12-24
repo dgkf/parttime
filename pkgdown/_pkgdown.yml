@@ -10,6 +10,13 @@ reference:
   - timespan
   - as.parttime
   - as.timespan
+- title: Parsers
+  desc: >
+    Functions that read text, for the `format` argument of `as.parttime()`
+  contents:
+  - parse_iso8601_datetime
+  - parse_cdisc_datetime
+  - parse_to_parttime_matrix
 - title: Options
   contents:
   - parttime_options

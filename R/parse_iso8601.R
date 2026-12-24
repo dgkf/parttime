@@ -106,10 +106,9 @@ re_iso8601 <- paste0(
 #' as the seven days from its Monday.
 #'
 #' @return A matrix of capture fields discovered while parsing ISO8601-style
-#'   datetimes.  The matrices of `parse_iso8601_datetime()`,
-#'   `parse_cdisc_datetime()` and the array of
-#'   `parse_iso8601_datetime_as_timespan()` have the attribute `impossible`,
-#'   which is `TRUE` for each value read and judged to name no real date-time.
+#'   datetimes.  The matrices of `parse_iso8601_datetime()` and
+#'   `parse_cdisc_datetime()` have the attribute `impossible`, which is `TRUE`
+#'   for each value read and judged to name no real date-time.
 #'
 #' @references
 #' ["ISO_8601" on Wikipedia](https://en.wikipedia.org/wiki/ISO_8601)
@@ -167,8 +166,12 @@ parse_iso8601_datetime <- function(x, warn = TRUE, ...) {
 #' upper-bounds of the timespan. Collectively, this amounts to a three
 #' dimensional array.
 #'
+#' @inheritParams parse_iso8601_datetime
+#' @return An array of the lower and upper bounds, with the attribute
+#'   `impossible`, which is `TRUE` for each value read and judged to name no
+#'   real date-time.
+#'
 #' @keywords internal
-#' @rdname parse_parttime
 #'
 parse_iso8601_datetime_as_timespan <- function(x, ...) {
   tmspn_arr <- array(

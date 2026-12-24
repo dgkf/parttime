@@ -51,7 +51,12 @@ re_cdisc_datetime <- paste0(
 #   these are currently valid
 
 
-#' Parse cdisc datetime strings as parttime matrix
+#' Parse date-time text to a matrix of partial time fields
+#'
+#' These are the parsers that [as.parttime()] can use as its `format`: the
+#' default `parse_iso8601_datetime()` reads ISO 8601, `parse_cdisc_datetime()`
+#' reads the CDISC SDTM form, and `parse_to_parttime_matrix()` reads text with
+#' a regular expression of your own.
 #'
 #' @param x A \code{character} vector of iso8601 datetime strings
 #' @param warn A `logical`: whether to warn of a value that is parsed but that
