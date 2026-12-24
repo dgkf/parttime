@@ -177,6 +177,7 @@ gen_set_field_fn <- function(field) {
 #' @aliases year<-,timespan-method month<-,timespan-method
 #' @aliases day<-,timespan-method hour<-,timespan-method
 #' @aliases minute<-,timespan-method second<-,timespan-method
+#' @aliases year<- month<- hour<- minute<- second<-
 #' @rdname parttime_access_and_assign
 #'
 #' @export
@@ -184,15 +185,7 @@ year <- function(x, ...) UseMethod("year")
 
 #' @rdname parttime_access_and_assign
 #' @export
-`year<-` <- function(x, value) UseMethod("year<-")
-
-#' @rdname parttime_access_and_assign
-#' @export
 month <- function(x, ...) UseMethod("month")
-
-#' @rdname parttime_access_and_assign
-#' @export
-`month<-` <- function(x, value) UseMethod("month<-")
 
 #' @rdname parttime_access_and_assign
 #' @export
@@ -216,23 +209,11 @@ hour <- function(x, ...) UseMethod("hour")
 
 #' @rdname parttime_access_and_assign
 #' @export
-`hour<-` <- function(x, value) UseMethod("hour<-")
-
-#' @rdname parttime_access_and_assign
-#' @export
 minute <- function(x, ...) UseMethod("minute")
 
 #' @rdname parttime_access_and_assign
 #' @export
-`minute<-` <- function(x, value) UseMethod("minute<-")
-
-#' @rdname parttime_access_and_assign
-#' @export
 second <- function(x, ...) UseMethod("second")
-
-#' @rdname parttime_access_and_assign
-#' @export
-`second<-` <- function(x, value) UseMethod("second<-")
 
 #' @rdname parttime_access_and_assign
 #' @export
@@ -244,6 +225,9 @@ tz <- function(x, ...) UseMethod("tz")
 
 
 
+# The replacement functions for the year, month, hour, minute and second are
+# lubridate's S4 generics, imported and exported with the methods below.
+#
 # Objects other than a partial_time go to lubridate, whose functions these
 # generics mask once parttime is attached after it.  The replacement functions
 # for the year, month, day, hour, minute and second are S4 generics extended

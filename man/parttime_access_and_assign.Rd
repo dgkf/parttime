@@ -10,18 +10,18 @@
 \alias{minute<-,timespan-method}
 \alias{second<-,timespan-method}
 \alias{year<-}
-\alias{month}
 \alias{month<-}
+\alias{hour<-}
+\alias{minute<-}
+\alias{second<-}
+\alias{month}
 \alias{mday}
 \alias{mday<-}
 \alias{day}
 \alias{day<-}
 \alias{hour}
-\alias{hour<-}
 \alias{minute}
-\alias{minute<-}
 \alias{second}
-\alias{second<-}
 \alias{tz}
 \alias{tz<-}
 \alias{year.partial_time}
@@ -49,11 +49,7 @@
 \usage{
 year(x, ...)
 
-year(x) <- value
-
 month(x, ...)
-
-month(x) <- value
 
 mday(x, ...)
 
@@ -65,15 +61,9 @@ day(x) <- value
 
 hour(x, ...)
 
-hour(x) <- value
-
 minute(x, ...)
 
-minute(x) <- value
-
 second(x, ...)
-
-second(x) <- value
 
 tz(x, ...)
 

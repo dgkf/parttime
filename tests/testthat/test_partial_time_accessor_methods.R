@@ -42,8 +42,15 @@ test_that("NAMESPACE registers the replacement methods and exports none by name"
 })
 
 test_that("the accessor table lists every accessor the package exports", {
-  exported <- parttime_namespace_file()$exports
+  ns <- parttime_namespace_file()
+  # the year, month, hour, minute and second setters are lubridate's S4
+  # generics, exported with their methods
+  exported <- unique(c(ns$exports, ns$exportMethods))
   setters <- grep("<-$", exported, value = TRUE)
+  expect_identical(
+    sort(grep("<-$", getNamespaceExports("parttime"), value = TRUE)),
+    sort(paste0(c("year", "month", "mday", "day", "hour", "minute", "second", "tz"), "<-"))
+  )
   expect_identical(sort(sub("<-$", "", setters)), sort(accessors$name))
   expect_identical(setdiff(accessors$name, exported), character(0))
 })
