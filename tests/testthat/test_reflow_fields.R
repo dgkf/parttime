@@ -441,3 +441,23 @@ test_that("reflow_fields() keeps seconds in [0, 60) for tiny negative values", {
   expect_silent(roundtrip <- as.parttime(as.matrix(grid)))
   expect_identical(is.na(roundtrip), rep(FALSE, length(tiny)))
 })
+
+test_that("floor_divmod() gives a quotient and a remainder in [0, m) that agree", {
+  x <- c(-1e-16, 0.3 - 0.1 - 0.2, -4e-15, 0, 59.5, 60, 60 - 7.105427357601002e-15,
+         -60, -61.25, 125, 1e9 + 0.5, NA)
+  out <- floor_divmod(x, 60)
+  expect_identical(out$quotient, c(0, 0, -1, 0, 0, 1, 0, -1, -2, 2, 16666666, NA))
+  expect_identical(
+    out$remainder,
+    c(0, 0, 60 - 4e-15, 0, 59.5, 0, 60 - 7.105427357601002e-15, 0, 58.75, 5, 40.5, NA)
+  )
+  ok <- !is.na(x)
+  expect_true(all(out$remainder[ok] >= 0 & out$remainder[ok] < 60))
+  # exact up to the rounding of a remainder next to 0 or 60
+  expect_equal(out$quotient[ok] * 60 + out$remainder[ok], x[ok], tolerance = 1e-14)
+
+  # -1e-16 + 1 rounds to the largest double below 1, which is in [0, 1)
+  frac <- floor_divmod(c(-1e-16, 2.75, -2.75), 1)
+  expect_identical(frac$quotient, c(-1, 2, -3))
+  expect_identical(frac$remainder, c(1 - 2^-53, 0.75, 0.25))
+})
