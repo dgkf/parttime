@@ -52,6 +52,11 @@ parse_to_parttime_matrix <- function(dates, regex = re_iso8601) {
 
 
 clean_parsed_parttime_matrix <- function(m) {
+  # a `format` function of as.parttime() may give a partial_time
+  if (is.parttime(m)) {
+    return(m)
+  }
+
   if (!all(datetime_parts %in% colnames(m))) {
     m <- complete_parsed_parttime_matrix(m)
   }

@@ -81,3 +81,17 @@ test_that("the pattern the error suggests is anchored, and reads no part of the 
   )
   expect_identical(unname(is.na(x)), c(TRUE, TRUE, TRUE))
 })
+
+test_that("a format function may give a partial_time, which is kept as it is", {
+  withr::local_options(parttime.assume_tz_offset = NA)
+  given <- parttime(c(2001, 2002), c(6, NA), tzhour = c(-4, NA))
+  out <- as.parttime(c("a", "b"), format = function(x) given)
+  expect_identical(
+    unname(vctrs::field(out, "pttm_mat")),
+    unname(vctrs::field(given, "pttm_mat"))
+  )
+  # the example of `?as.parttime`: text read by a function of the user's
+  shifted <- function(x) intToUtf8(utf8ToInt(x) - 16)
+  out <- as.parttime("B@BB", format = function(x) as.parttime(shifted(x)))
+  expect_identical(unname(vctrs::field(out, "pttm_mat")[, 1:6]), c(2022, NA, NA, NA, NA, NA))
+})
