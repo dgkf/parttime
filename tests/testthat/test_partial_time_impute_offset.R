@@ -14,7 +14,8 @@ test_that("imputing the date keeps the offset a value recorded", {
       pttm_fields(impute_date_min(x), "year", "month", "day", "hour", "tzhour"),
       c(2015, 4, 1, NA, 2)
     )
-    expect_equal(pttm_fields(impute_date_mid(x), "day", "hour", "tzhour"), c(15, NA, 2))
+    # the middle of April's 30 days is the start of the 16th
+    expect_equal(pttm_fields(impute_date_mid(x), "day", "hour", "tzhour"), c(16, NA, 2))
     expect_equal(pttm_fields(impute_date_max(x), "day", "hour", "tzhour"), c(30, NA, 2))
     expect_equal(pttm_fields(impute_date(x, "2000-06-20"), "day", "hour", "tzhour"), c(20, NA, 2))
     expect_equal(pttm_fields(impute_time(x, day = 7), "day", "hour", "tzhour"), c(7, NA, 2))

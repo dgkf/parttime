@@ -1,7 +1,7 @@
 #' Options that parttime reads
 #'
 #' @description
-#' parttime reads two options.  Neither is set when the package loads: an
+#' parttime reads three options.  None is set when the package loads: an
 #' option that is unset takes the default given here.
 #'
 #' @section `parttime.assume_tz_offset`:
@@ -43,6 +43,31 @@
 #' `TRUE` or `FALSE` (the default): whether a value is printed with the fields
 #' that are unknown, shown as `?`, where they are otherwise left out.
 #'
+#' @section `parttime.as_error`:
+#' A character vector of the classes of parttime's warnings to raise as errors
+#' instead, with the same class, so that a script stops where data would
+#' otherwise pass with a warning.  The default, unset or `character(0)`, raises
+#' them all as warnings.  The classes are:
+#'
+#' * `parttime_impute_unknown_year`: an imputation gave an unknown year its
+#'   placeholder, 0000 or 9999 (see [impute_time()]).
+#' * `parttime_impossible_date`: a value was read, as text or as fields, and
+#'   names no real date-time, so it was made `NA`: a day past the end of its
+#'   month (`"2021-02-29"`, `"2020-02-31"`), a week its year does not have, day
+#'   366 of a year that is not a leap year, or a UTC offset with no time.
+#' * `parttime_parse_failure`: text that no parser read, so it was made `NA`.
+#'   This includes a component out of its range, such as month 13
+#'   (`"2020-13"`) or hour 25 (`"T25:00"`), which the formats do not accept.
+#'
+#' The last two come from `as.parttime()` and `as.timespan()` with
+#' `on.na = "warning"`, the default, where `on.na = "error"` raises them as
+#' errors of the same classes.
+#'
+#' Anything other than a character vector of these classes is an error of
+#' class `parttime_invalid_argument`, raised by [as.parttime()],
+#' [as.timespan()] and the imputation functions whether or not a warning
+#' would be raised.
+#'
 #' @examples
 #' as.parttime("2019-07-01T10:00") < as.parttime("2019-07-01T11:00+02:00")
 #'
@@ -51,9 +76,54 @@
 #' as.parttime("2019-07-01T10:00") < as.parttime("2019-07-01T11:00+02:00")
 #' options(old)
 #'
+#' # stop on an unknown year imputed to its placeholder
+#' old <- options(parttime.as_error = "parttime_impute_unknown_year")
+#' try(impute_date_min(parttime(NA, 3, 1)))
+#' options(old)
+#'
 #' @name parttime_options
-#' @aliases parttime.assume_tz_offset parttime.print_verbose
+#' @aliases parttime.assume_tz_offset parttime.print_verbose parttime.as_error
 NULL
+
+
+
+# The classes of the warnings that the option parttime.as_error can raise as
+# errors
+parttime_warning_classes <- c(
+  "parttime_impute_unknown_year", "parttime_impossible_date",
+  "parttime_parse_failure"
+)
+
+# The classes the option parttime.as_error names, checked: anything but a
+# character vector of parttime_warning_classes is an error
+as_error_classes <- function() {
+  as_error <- getOption("parttime.as_error")
+  if (is.null(as_error)) return(character(0))
+  unknown <- if (is.character(as_error)) setdiff(as_error, parttime_warning_classes)
+  if (!is.character(as_error) || anyNA(as_error) || length(unknown)) {
+    stop(errorCondition(
+      paste0(
+        "The option `parttime.as_error` must be a character vector of ",
+        "the classes ", spoken_list(parttime_warning_classes, quote = TRUE),
+        if (length(unknown) && !anyNA(unknown)) {
+          paste0("; it names ", spoken_list(unknown, quote = TRUE))
+        },
+        "."
+      ),
+      class = c("parttime_invalid_argument", "parttime_error")
+    ))
+  }
+  as_error
+}
+
+# Raise a warning of class `class`, or an error of that class where the option
+# parttime.as_error names it
+signal_parttime <- function(message, class) {
+  if (class %in% as_error_classes()) {
+    stop(errorCondition(message, class = c(class, "parttime_error"), call = NULL))
+  }
+  warning(warningCondition(message, class = c(class, "parttime_warning"), call = NULL))
+}
 
 
 

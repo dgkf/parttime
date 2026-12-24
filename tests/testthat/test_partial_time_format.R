@@ -187,3 +187,14 @@ test_that("a value with no time of day that format() writes with an offset is no
     unname(as.matrix(timed))
   )
 })
+
+test_that("values that are all missing format verbosely, as otherwise", {
+  for (verbose in c(TRUE, FALSE)) {
+    expect_identical(format(parttime(NA), verbose = verbose), "NA")
+    expect_identical(format(parttime(c(NA, NA)), verbose = verbose), c("NA", "NA"))
+    expect_identical(format(parttime(NA)[FALSE], verbose = verbose), character(0))
+  }
+  withr::local_options(parttime.print_verbose = TRUE)
+  expect_identical(utils::capture.output(print(as.parttime(NA)))[[2L]], "[1] NA ")
+  expect_identical(format(as.timespan(NA)), format(as.timespan(NA), verbose = FALSE))
+})

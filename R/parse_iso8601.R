@@ -58,21 +58,28 @@ re_iso8601 <- paste0(
 #'
 #' @param x A \code{character} vector of iso8601 datetime strings
 #' @param warn A `logical`: whether to warn of a value that is parsed but that
-#'   a partial time holds only in part, or handles only experimentally.
-#'   `parse_iso8601_datetime()` warns of a week with no weekday, of which only
-#'   the year is kept, and `parse_cdisc_datetime()` of an unknown component
-#'   before a known one.  A value that cannot be parsed is reported by
-#'   [as.parttime()] through `on.na`, whatever `warn` is.
+#'   a partial time holds only in part.  `parse_iso8601_datetime()` warns of a
+#'   week with no weekday, of which only the year is kept;
+#'   `parse_cdisc_datetime()` gives no such warning, and takes `warn` so that
+#'   the parsers are called alike.  A value that cannot be parsed is reported
+#'   by [as.parttime()] through `on.na`, whatever `warn` is.
 #' @param ... Additional arguments unused
 #'
 #' @details
 #' A value that names no real date-time is not parsed: its row is `NA`
-#' throughout, as for text that does not fit the format, so [as.parttime()]
-#' reports it through `on.na`.  That covers a day past the end of its month
+#' throughout, and the parser marks it in the attribute `impossible` of the
+#' matrix, so that [as.parttime()] reports it through `on.na` with the class
+#' `parttime_impossible_date`.  That covers a day past the end of its month
 #' (`"2015-02-30"`, or `"2015-02-29"` and `"2015-366"` in a year that is not a
-#' leap year), a UTC offset written in the text that is outside -12:00 to
-#' +14:00, and a `T` with no time after it.  Neither parser reads an hour of
-#' 24.  A component that is unknown allows whatever it could be: `"--02-29"`
+#' leap year), a week its year does not have, a UTC offset written in the text
+#' that is outside -12:00 to +14:00, and an offset with no time.  A `format`
+#' function of your own may set the attribute too, a logical vector with one
+#' element for each value.
+#'
+#' Text that does not fit the format is also `NA` but is not marked, and is
+#' reported with the class `parttime_parse_failure`.  So is a component out of
+#' its range, such as month 13 or hour 25, which neither format reads, and a
+#' `T` with no time after it.  Neither parser reads an hour of 24.  A component that is unknown allows whatever it could be: `"--02-29"`
 #' is kept because the year may be a leap year, and `"2015---31"` because the
 #' month may have 31 days.  The offset assumed from
 #' `parttime.assume_tz_offset` (see [parttime_options]) is the user's choice and
@@ -99,7 +106,10 @@ re_iso8601 <- paste0(
 #' as the seven days from its Monday.
 #'
 #' @return A matrix of capture fields discovered while parsing ISO8601-style
-#'   datetimes.
+#'   datetimes.  The matrices of `parse_iso8601_datetime()`,
+#'   `parse_cdisc_datetime()` and the array of
+#'   `parse_iso8601_datetime_as_timespan()` have the attribute `impossible`,
+#'   which is `TRUE` for each value read and judged to name no real date-time.
 #'
 #' @references
 #' ["ISO_8601" on Wikipedia](https://en.wikipedia.org/wiki/ISO_8601)
@@ -139,10 +149,12 @@ parse_iso8601_datetime <- function(x, warn = TRUE, ...) {
   i <- is_iso8601_frac(x)
   x[i, c("min", "sec")] <- recalc_ms_from_frac(x[i, , drop = FALSE])
 
-  x[no_week | no_yearday | is_impossible_datetime(x), ] <- NA
+  impossible <- no_week | no_yearday | is_impossible_datetime(x)
+  x[impossible, ] <- NA
 
-  # drop iso8601-specific columns
-  x[, datetime_parts, drop = FALSE]
+  # drop iso8601-specific columns, noting the rows read and judged impossible
+  # (see mark_impossible())
+  mark_impossible(x[, datetime_parts, drop = FALSE], impossible)
 }
 
 
@@ -166,13 +178,18 @@ parse_iso8601_datetime_as_timespan <- function(x, ...) {
   )
 
   m <- parse_iso8601_matrix(x)
+  impossible <- rep(FALSE, length(x))
 
   # user parttime handler where possible, uniquely handle yearweek format
   i <- matrix_field_cond(m, includes = "week", excludes = "weekday")
-  m[!i, datetime_parts] <- parse_iso8601_datetime(m[!i, , drop = FALSE])
+  parsed <- parse_iso8601_datetime(m[!i, , drop = FALSE])
+  impossible[!i] <- attr(parsed, "impossible")
+  m[!i, datetime_parts] <- parsed
 
   # impute yearweek + weekday with first day of the week for start
-  m[i, datetime_parts] <- parse_iso8601_datetime(paste0(x[i], "-1"))
+  parsed <- parse_iso8601_datetime(paste0(x[i], "-1"))
+  impossible[i] <- attr(parsed, "impossible")
+  m[i, datetime_parts] <- parsed
   tmspn_arr[, datetime_parts, "lb"] <- clean_parsed_parttime_matrix(m)
   tmspn_arr[, "inclusive", "lb"] <- 1
 
@@ -181,7 +198,7 @@ parse_iso8601_datetime_as_timespan <- function(x, ...) {
   tmspn_arr[, datetime_parts, "ub"] <- minimally_increment(clean_parsed_parttime_matrix(m))
   tmspn_arr[, "inclusive", "ub"] <- !is.na(tmspn_arr[, "sec", "ub"])
 
-  tmspn_arr
+  mark_impossible(tmspn_arr, impossible)
 }
 
 

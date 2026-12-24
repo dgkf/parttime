@@ -365,7 +365,7 @@ checked_partial_time <- function(fields, on.na = "warning", judge_offset = TRUE)
   if (any(invalid)) {
     fields[invalid, ] <- NA
     stops <- identical(signal, stop_user) || identical(signal, stop)
-    signal(invalid_datetime_message(reason, made_na = !stops))
+    report_na(signal, invalid_datetime_message(reason, made_na = !stops), "parttime_impossible_date")
   }
 
   new_partial_time(fields)
@@ -435,6 +435,20 @@ on_na_handler <- function(on.na) {
 # name no call: the call would be the internal cast the values went through.
 warn_user <- function(...) {
   warning(..., call. = FALSE)
+}
+
+# Signal `message` through `on.na` (from on_na_handler()): the warning and the
+# error of `on.na` carry `class`, the warning becoming an error where the
+# option parttime.as_error names it, and any other function is given the
+# message alone
+report_na <- function(on.na, message, class) {
+  if (identical(on.na, warn_user) || identical(on.na, warning)) {
+    signal_parttime(message, class)
+  } else if (identical(on.na, stop_user) || identical(on.na, stop)) {
+    stop(errorCondition(message, class = c(class, "parttime_error"), call = NULL))
+  } else {
+    on.na(message)
+  }
 }
 
 stop_user <- function(...) {

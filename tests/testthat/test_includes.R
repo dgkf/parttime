@@ -19,9 +19,8 @@ test_that("a partial time includes one that agrees on every field it knows", {
 })
 
 test_that("a value with an unknown field in the middle includes by its known fields", {
-  expect_warning(
-    day_15 <- as.parttime("2019---15", format = parse_cdisc_datetime),
-    "experimental"
+  expect_silent(
+    day_15 <- as.parttime("2019---15", format = parse_cdisc_datetime)
   )
   expect_identical(
     includes(day_15, as.parttime(c("2019-03-15", "2019-03-16", "2019-03-15T10:00", "2019-03"))),

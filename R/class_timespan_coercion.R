@@ -44,6 +44,7 @@
 as.timespan <- function(
     x, ...,
     format = parse_iso8601_datetime_as_timespan, on.na = "warning") {
+  as_error_classes()
   UseMethod("as.timespan")
 }
 
@@ -117,7 +118,10 @@ vec_cast.timespan.character <- function(
     return(vec_cast.timespan.default(x, to))
   }
 
-  res <- vec_cast.timespan(format(x, ...), to)
+  parsed <- format(x, ...)
+  impossible <- attr(parsed, "impossible")
+  attr(parsed, "impossible") <- NULL
+  res <- vec_cast.timespan(parsed, to)
   if (length(res) != length(x)) {
     stop(
       "`format` returned ", length(res), " timespans for ", length(x),
@@ -125,9 +129,7 @@ vec_cast.timespan.character <- function(
     )
   }
 
-  if (any(is.na(res) & !is.na(x))) {
-    on.na(parse_failure_message(x, res))
-  }
+  report_unparsed(on.na, x, res, FALSE, impossible)
 
   res
 }

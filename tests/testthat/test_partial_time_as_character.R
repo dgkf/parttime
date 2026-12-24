@@ -98,8 +98,7 @@ assumed_settings <- list(
 
 read_text <- function(text, parser) {
   format <- switch(parser, iso8601 = parse_iso8601_datetime, cdisc = parse_cdisc_datetime)
-  # the CDISC parser warns that a missing middle field is experimental
-  suppressWarnings(as.parttime(text, format = format, on.na = "error"))
+  as.parttime(text, format = format, on.na = "error")
 }
 
 # The offset each text ends with, or "" where it has none.
@@ -264,7 +263,8 @@ test_that("a value no parser has a form for is written in full and read back as 
       expect_identical(is.na(back), TRUE, info = info)
       expect_true(all(is.na(fields_of(back))), info = info)
     }
-    expect_warning(as.parttime(written), "could not be parsed", info = info)
+    # read with an offset that is out of range, and so judged impossible
+    expect_warning(as.parttime(written), class = "parttime_impossible_date")
   }
 })
 

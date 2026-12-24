@@ -82,7 +82,7 @@ test_that("the minimum and the maximum are unchanged when UTC is assumed", {
     expect_identical(fields_of(impute_time_mid(x), "tzhour"), c(rep(0, 7), 2, 2, -5.5))
     expect_identical(
       fields_of(impute_time_mid(x[1]), "year", "month", "day", "hour", "min", "sec"),
-      c(2019, 6, 15, 12, 30, 30)
+      c(2019, 7, 2, 12, 0, 0)
     )
   }
 })
@@ -94,7 +94,7 @@ test_that("an unknown offset is imputed from `tz` whatever offset is assumed", {
 
     expect_identical(instant_utc(impute_time_min(x)), "2019-06-14 10:00:00")
     expect_identical(instant_utc(impute_time_max(x)), "2019-06-16 11:59:59")
-    expect_identical(instant_utc(impute_time_mid(x)), "2019-06-15 12:30:30")
+    expect_identical(instant_utc(impute_time_mid(x)), "2019-06-15 12:00:00")
     expect_identical(fields_of(impute_time_min(x), "tzhour"), 14)
     expect_identical(fields_of(impute_time_max(x), "tzhour"), -12)
     expect_identical(fields_of(impute_time_mid(x), "tzhour"), 0)

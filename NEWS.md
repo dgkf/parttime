@@ -510,6 +510,57 @@
   that field.  `"2019" < "2020"` was `NA` by year and is now `TRUE`, and
   `"2019-05" < "2019-06"` was `NA` by month and is now `TRUE` (and `FALSE` by
   year).  The help of `definitely()` says what `by` means for each operator.
+* `coarsest_unknown()` gives the coarsest date or time field of each value
+  that is not known, the field an imputation starts from.  Its help shows how
+  to derive the CDISC date and time imputation flags (--DTF, --TMF) from it.
+* Every `impute_*()` function takes `up_to`, the coarsest field it imputes:
+  `impute_date_min(x, up_to = "day")` imputes the day only, and gives `NA`
+  where the year or the month is unknown.  The default, `"year"`, imputes
+  every field, as before.
+* `impute_time_min()` and `impute_date_min()` take `not_before`, and
+  `impute_time_max()` and `impute_date_max()` take `not_after`: the earliest
+  (latest) time the known fields allow that is not before (after) the bound,
+  such as an event imputed to no earlier than a first dose.  A bound never
+  changes a known field, is set aside where the value cannot meet it, and
+  gives an unknown year.  It is a `POSIXct`, a `Date` or a `partial_time`
+  known to the second.
+* `impute_time_mid()` and `impute_date_mid()` changed: they now give the time
+  nearest the middle of the timespan a value denotes, where they gave the
+  fields of 15 June at 12:30:30.  `"2019"` was 15 June 2019 at 12:30:30 and
+  is now 2 July 2019 at 12:00:00; `"2019-02"` was 15 February at 12:30:30
+  and is now 15 February at 00:00:00; `"2019-04"` is now 16 April at
+  00:00:00; a known date was imputed 12:30:30 and is now 12:00:00.  A known
+  day of an unknown month moves too: the 30th of an unknown month of 2020
+  was 30 June and is now 30 July, as the 30ths of 2020 run from 30 January
+  to 30 December, whose middle is 16 July.  They take `not_before` and
+  `not_after`, which move the middle into the bounds and supply an unknown
+  year.  A `not_before` later than `not_after` is an error; a bound the value
+  cannot meet is set aside, and both are where each is met alone but not
+  together.
+* `impute_time_min()`, `impute_time_max()`, `impute_time_mid()` and their
+  `impute_date_*()` forms warn, with class `parttime_impute_unknown_year`,
+  when they give an unknown year its placeholder (0000 or 9999), once per
+  call with the number of values.  The new option `parttime.as_error`, a
+  character vector of condition classes, raises such warnings as errors of
+  the same class.  It may name only parttime's warning classes; anything else
+  is an error of class `parttime_invalid_argument` from `as.parttime()`,
+  `as.timespan()` and the imputation functions.
+* The warning that values could not be parsed is now two classed warnings:
+  `parttime_impossible_date` for a value read and judged to name no real
+  date-time (`"2021-02-29"`, a week its year does not have, an offset with
+  no time), which `parttime()` and the casts from fields raise too, and
+  `parttime_parse_failure` for text no parser read, including a component
+  out of its range such as `"2020-13"` or `"T25:00"`.  `on.na = "error"`
+  raises them as errors of the same class, and `parttime.as_error` can too.
+  The parsers mark the values they judged impossible in the attribute
+  `impossible` of the matrix they return.
+* `parse_cdisc_datetime()`, and so `as.parttime(format = parse_cdisc_datetime)`,
+  no longer warns that "Missing-in-the-middle datetime handling is
+  experimental" for a value with an unknown field before a known one, such as
+  `"2019---07"` or `"2003-12-15T13:-:17"`.  Such values are read, written,
+  printed and read back as any other.
+* `format()` and `print()` of partial times that are all missing no longer
+  fail with `verbose = TRUE` (or the option `parttime.print_verbose`).
 
 # parttime 0.1.2
 

@@ -129,7 +129,7 @@ test_that("every way of making a partial time refuses a value that names no real
       expect_match(
         warned,
         if (reads_text[e]) {
-          "Values could not be parsed (1 of 1 (100.0%)). "
+          "Values that name no real date-time were made NA (1 of 1 (100.0%)). "
         } else {
           paste0(
             "Values that name no real date-time were made NA (1 of 1 (100.0%)). ",
@@ -299,10 +299,11 @@ test_that("`on.na` chooses how a refused value is reported", {
   expect_warning(as.parttime(m), "were made NA")
   expect_error(as.parttime(m, on.na = "loudly"), "Invalid argument passed to `on.na`")
 
-  # text in a custom format is reported as the parsers report it
+  # text in a custom format that is read and judged impossible is reported
+  # as the parsers report it
   expect_error(
     as.parttime(bar_text(value(2019, 2, 30)), format = bar_pattern, on.na = "error"),
-    "could not be parsed"
+    "^Values name no real date-time", class = "parttime_impossible_date"
   )
   expect_silent(
     x <- as.parttime(bar_text(value(2019, 2, 30)), format = bar_pattern, on.na = "suppress")

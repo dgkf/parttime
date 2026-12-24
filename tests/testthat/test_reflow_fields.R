@@ -359,12 +359,11 @@ test_that("with the year unknown, a day keeps what every year agrees on", {
 })
 
 test_that("to_gmt() keeps the known fields of a value with an unknown field above them", {
-  expect_warning(
+  expect_silent(
     x <- as.parttime(
       c("2003-12--T13:15:17", "2003-12-15T13:-:17", "-----T07:15", "--12-31T23:15", "2003---15T01:30"),
       format = parse_cdisc_datetime
-    ),
-    "experimental"
+    )
   )
 
   tz(x) <- 120

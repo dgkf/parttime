@@ -62,17 +62,17 @@ year(pttms[1])
 
 month(pttms[2]) <- 3
 pttms
-## <partial_time<YMDhms+tz>[2]> 
+## <partial_time<YMDhmsZ>[2]> 
 ## [1] "2026"    "2026-03"
 
 month(pttms[1]) <- 3
 pttms
-## <partial_time<YMDhms+tz>[2]> 
+## <partial_time<YMDhmsZ>[2]> 
 ## [1] "2026-03" "2026-03"
 
 month(pttms) <- NA
 pttms
-## <partial_time<YMDhms+tz>[2]> 
+## <partial_time<YMDhmsZ>[2]> 
 ## [1] "2026" "2026"
 ```
 
@@ -114,12 +114,32 @@ performed.
 
 ``` r
 impute_date_max(pttms[2])  # resolve date fields with maximum value
-## <partial_time<YMDhms+tz>[1]> 
+## <partial_time<YMDhmsZ>[1]> 
 ## [1] "2026-02-28"
 
 impute_time(pttms[1], "1999-06-05T04:03:02")  # arbitrary imputation
-## <partial_time<YMDhms+tz>[1]> 
+## <partial_time<YMDhmsZ>[1]> 
 ## [1] "2026-06-05 04:03:02"
+```
+
+An imputation can be bounded, so that an event recorded as `"2020-11"`
+is imputed to no earlier than a first dose on 11 November, and can be
+limited to the finer fields, leaving `NA` where a coarser one is
+unknown. `coarsest_unknown()` says which field each value is imputed
+from, from which the CDISC imputation flags follow.
+
+``` r
+events <- as.parttime(c("2020-11", "2020-11-20", "2020"))
+impute_date_min(events, not_before = as.Date("2020-11-11"))
+## <partial_time<YMDhmsZ>[3]> 
+## [1] "2020-11-11" "2020-11-20" "2020-11-11"
+
+impute_date_min(events, up_to = "day")  # impute the day only
+## <partial_time<YMDhmsZ>[3]> 
+## [1] "2020-11-01" "2020-11-20" NA
+
+coarsest_unknown(events)
+## [1] "day"   "hour"  "month"
 ```
 
 ## The `partial_time` class
@@ -165,13 +185,13 @@ iso8601_dates <- c(
 )
 
 as.parttime(iso8601_dates)
-## Warning in warn_repr_data_loss(x, includes = "week", excludes = "weekday"): Date strings including week and excluding weekday can not be fully
+## Warning in warn_repr_data_loss(x[!no_week, , drop = FALSE], includes = "week", : Date strings including week and excluding weekday can not be fully
 ## represented. To avoid loss of datetime resolution, such partial dates
 ## are best represented as timespans. See `?timespan`.
 ## <partial_time<YMDhms+tz>[15]> 
 ##  [1] NA                              "2001"                         
 ##  [3] "2002-01-01"                    "2004-09-01"                   
-##  [5] "2005"                          "2006-01-12"                   
+##  [5] "2005"                          "2006-01-13"                   
 ##  [7] "2007-10-01 08"                 "2008-09-20 08:35"             
 ##  [9] "2009-08-12 08:35:02.880"       "2010-07-22 08:35:32"          
 ## [11] "2011-06-13 08:35:32.123"       "2012-05-23 08:35:32.123"      
@@ -183,7 +203,7 @@ as.parttime(iso8601_dates)
 
 ``` r
 impute_time("2019", "2000-01-02T03:04:05.006+07:30")
-## <partial_time<YMDhms+tz>[1]> 
+## <partial_time<YMDhmsZ>[1]> 
 ## [1] "2019-01-02 03:04:05.006"
 ```
 
@@ -276,23 +296,23 @@ tibble(dates = iso8601_dates) %>%
 ## represented. To avoid loss of datetime resolution, such partial dates
 ## are best represented as timespans. See `?timespan`.
 ## # A tibble: 15 × 3
-##    dates            parttimes                     imputed_times                 
-##    <chr>            <pttm>                        <pttm>                        
-##  1 <NA>             NA                            NA                            
-##  2 2001             2001                          2001-01-01 00:00:00+-12:00    
-##  3 2002-01-01       2002-01-01                    2002-01-01 00:00:00+-12:00    
-##  4 2004-245         2004-09-01                    2004-09-01 00:00:00+-12:00    
-##  5 2005-W13         2005                          2005-01-01 00:00:00+-12:00    
-##  6 2006-W02-5       2006-01-12                    2006-01-12 00:00:00+-12:00    
-##  7 2007-10-01T08    2007-10-01 08                 2007-10-01 08:00:00+-12:00    
-##  8 2008-09-20T08:35 2008-09-20 08:35              2008-09-20 08:35:00+-12:00    
-##  9 2009-08-12T08:3… 2009-08-12 08:35:02.880       2009-08-12 08:35:02.880+-12:00
-## 10 2010-07-22T08:3… 2010-07-22 08:35:32           2010-07-22 08:35:32+-12:00    
-## 11 2011-06-13T08:3… 2011-06-13 08:35:32.123       2011-06-13 08:35:32.123+-12:00
-## 12 2012-05-23T08:3… 2012-05-23 08:35:32.123-00:00 2012-05-23 08:35:32.123-00:00 
-## 13 2013-04-14T08:3… 2013-04-14 08:35:32.123+05:00 2013-04-14 08:35:32.123+05:00 
-## 14 2014-03-24T08:3… 2014-03-24 08:35:32.123+05:30 2014-03-24 08:35:32.123+05:30 
-## 15 20150101T083532… 2015-01-01 08:35:32.123+05:30 2015-01-01 08:35:32.123+05:30
+##    dates             parttimes                     imputed_times                
+##    <chr>             <pttm>                        <pttm>                       
+##  1 <NA>              NA                            NA                           
+##  2 2001              2001                          2001-01-01 00:00:00+14:00    
+##  3 2002-01-01        2002-01-01                    2002-01-01 00:00:00+14:00    
+##  4 2004-245          2004-09-01                    2004-09-01 00:00:00+14:00    
+##  5 2005-W13          2005                          2005-01-01 00:00:00+14:00    
+##  6 2006-W02-5        2006-01-13                    2006-01-13 00:00:00+14:00    
+##  7 2007-10-01T08     2007-10-01 08                 2007-10-01 08:00:00+14:00    
+##  8 2008-09-20T08:35  2008-09-20 08:35              2008-09-20 08:35:00+14:00    
+##  9 2009-08-12T08:35… 2009-08-12 08:35:02.880       2009-08-12 08:35:02.880+14:00
+## 10 2010-07-22T08:35… 2010-07-22 08:35:32           2010-07-22 08:35:32+14:00    
+## 11 2011-06-13T08:35… 2011-06-13 08:35:32.123       2011-06-13 08:35:32.123+14:00
+## 12 2012-05-23T08:35… 2012-05-23 08:35:32.123+00:00 2012-05-23 08:35:32.123+00:00
+## 13 2013-04-14T08:35… 2013-04-14 08:35:32.123+05:00 2013-04-14 08:35:32.123+05:00
+## 14 2014-03-24T08:35… 2014-03-24 08:35:32.123+05:30 2014-03-24 08:35:32.123+05:30
+## 15 20150101T083532.… 2015-01-01 08:35:32.123+05:30 2015-01-01 08:35:32.123+05:30
 ```
 
 # Roadmap

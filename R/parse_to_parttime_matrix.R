@@ -118,6 +118,54 @@ is_impossible_datetime <- function(x) {
 
 
 
+# `parsed`, what a parser returns, marked with the rows of text it read and
+# judged impossible, which it has made `NA`.  The casts from text report those
+# with the class `parttime_impossible_date`, apart from the text no parser read
+# (see report_unparsed()).
+mark_impossible <- function(parsed, impossible) {
+  attr(parsed, "impossible") <- unname(impossible)
+  parsed
+}
+
+# Report through `on.na` the values of the text `x` that `res` holds as `NA`:
+# as `parttime_impossible_date` those a parser read and judged impossible,
+# which it marked (mark_impossible()) or returned with a known field that the
+# cast then refused, and as `parttime_parse_failure` the rest
+report_unparsed <- function(on.na, x, res, parsed_known, impossible = NULL) {
+  if (!is.null(impossible) &&
+      (!is.logical(impossible) || length(impossible) != length(x) || anyNA(impossible))) {
+    stop(errorCondition(
+      paste0(
+        "The attribute `impossible` that `format` gave must be TRUE or FALSE ",
+        "for each of the ", length(x), " values; it is ",
+        if (is.logical(impossible)) paste0("of length ", length(impossible), if (anyNA(impossible)) " with NA") else class(impossible)[[1L]],
+        "."
+      ),
+      class = c("parttime_invalid_argument", "parttime_error")
+    ))
+  }
+  failed <- is.na(res) & !is.na(x)
+  if (!any(failed)) return(invisible())
+  if (is.null(impossible)) impossible <- FALSE
+  read <- failed & (impossible | parsed_known)
+  unread <- failed & !read
+  if (any(read)) {
+    stops <- identical(on.na, stop_user) || identical(on.na, stop)
+    header <- if (stops) {
+      "Values name no real date-time "
+    } else {
+      "Values that name no real date-time were made NA "
+    }
+    report_na(
+      on.na, parse_failure_message(x, res, read, header), "parttime_impossible_date"
+    )
+  }
+  if (any(unread)) {
+    report_na(on.na, parse_failure_message(x, res, unread), "parttime_parse_failure")
+  }
+  invisible()
+}
+
 #' Format a message communicating parse failure information
 #'
 #' @param input The input provided to the parser
@@ -127,8 +175,9 @@ is_impossible_datetime <- function(x) {
 #'
 #' @keywords internal
 #'
-parse_failure_message <- function(input, output) {
-  mask_fail <- is.na(output) & !is.na(input)
+parse_failure_message <- function(input, output,
+                                  mask_fail = is.na(output) & !is.na(input),
+                                  header = "Values could not be parsed ") {
   styles <- sample_date_string_styles(input[mask_fail])
 
   n <- sum(mask_fail)
@@ -136,7 +185,7 @@ parse_failure_message <- function(input, output) {
 
   paste0(
     wrap(
-      "Values could not be parsed ",
+      header,
       sprintf("(%.f of %.f (%.1f%%)). ", n, length(input), perc),
       "Examples of unique failing formats:"
     ),
