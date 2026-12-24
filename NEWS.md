@@ -281,6 +281,63 @@
   `NA`.  Assigning to a field (`x[, "month"] <- 13`) still carries over into the next
   field.  The warning or error for a refused value, and the one for text that
   did not parse, no longer name the internal call the value passed through.
+* The header printed above a `partial_time` vector shows the UTC offset when
+  every element that is not missing has the same known one: `Z` for UTC, and
+  otherwise the offset as `format()` writes it, such as `+05:30`.  It shows
+  `+tz` when the offsets differ or any is unknown.  It showed `+tz` always.
+* `format()` writes or leaves out the UTC offset of an element on that
+  element's own value.  A vector whose offsets were all zero was written
+  without them even when zero was not the assumed offset, so the text read
+  back as a different value.  A value with no time of day that is written with
+  its offset is not read back at all: `as.parttime()` gives `NA` for a year, a
+  month or a date such as `"2020+05:30"` or `"2020-03-04+00:00"`, because
+  ISO 8601 has an offset only after a time.  `?format.partial_time` says so.
+* `format()` and printing show the second a value is in: 59.9996 seconds is
+  written as `59.999`, truncated to the milliseconds shown, where it was written
+  as `59.000`.  A year before 0000 is written with its sign and four digits as
+  ISO 8601 has it, `-0044`, where it was `-044`; `as.parttime()` reads that text
+  back as the same year.
+* `timespan(inclusive = )` reads a matrix with one row for each timespan and a
+  column for the start and for the end, as its help says.  It read the matrix
+  by column, so two timespans given `(TRUE, FALSE)` each came out closed at
+  both ends and open at both ends.  A matrix arranged with one column for each
+  timespan, which gave the intended result before, must now be transposed.
+  `inclusive` of any other shape, or with a missing value, is an error.
+* `as.timespan()` accepts the `format` argument in its help, which was refused
+  as an unused argument, and its help now describes it: a function that reads
+  text as timespans.  `as.timespan(NA)` is a missing timespan where it was a
+  malformed object, a timespan is returned as it is where that was an error,
+  no elements give an empty timespan where character input stopped, and a
+  number that is not the array inside a timespan is refused where it made an
+  object that could not be printed.
+* `as.timespan()` casts a `Date`, a `POSIXct` and a `POSIXlt`, by way of
+  `as.parttime()`: a `Date` is the whole of its day and a date-time is the one
+  time it names.  They were refused.
+* `as.timespan()` warns when text cannot be read, as `as.parttime()` does and
+  with the same message, and takes the same `on.na` argument to make that an
+  error or to silence it.  Such text, for example the interval
+  `"2003-12-15T10:00/2003-12-15T10:30"` or an empty string, became a missing
+  timespan without a word.  An `on.na` that is not one of the documented
+  values is now an error in both functions whether or not a value fails.
+* `timespan()` refuses an end that is before its start, such as
+  `timespan("2020", "2019")`, which it accepted.  The two are compared as
+  partial times are with `<`, so only an end that is before the start for every
+  time the two can denote is refused: `timespan("2019-06", "2019")` and a
+  timespan with a missing start or end are kept.
+* A `partial_time` cannot be cast to a logical: `vctrs::vec_cast(x, logical())`
+  and `as.logical(x)` are errors.  They returned `is.na(x)`, so a partial time
+  given where `TRUE` or `FALSE` was wanted was taken as `FALSE`.  `ifelse()`
+  with a partial time as its test is an error for that reason, where it chose
+  by which values were missing; write `ifelse(is.na(x), ...)` for that.
+* Printing a `partial_time` or a `timespan` vector longer than
+  `getOption("max.print")` stops at that many elements.  It printed every
+  element and then said that some had been left out.  The line that says how
+  many were left out ends with a newline, so what is printed next starts on
+  its own line.
+* The methods of the internal generic `minimally_increment()` for a
+  `partial_time` and for a matrix are registered as S3 methods.  They were
+  found only because the generic is called from inside the package, and
+  roxygen2 warned of them on every run.  Nothing that a user calls changes.
 
 # parttime 0.1.2
 

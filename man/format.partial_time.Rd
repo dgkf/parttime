@@ -20,3 +20,14 @@ A \code{character} vector representation of a \code{partial_time} vector
 \description{
 Format a parttime object
 }
+\details{
+The text is for a reader: a space between the date and the time, seconds
+truncated to the millisecond, and the UTC offset where it is known and is
+not the assumed one (see \link{parttime_options}).  For text to store and read
+back, use \link[=as.character.partial_time]{as.character()}.
+
+A value with no time of day that is written with its offset is not read
+back: a year, a month or a date such as \code{"2020+05:30"}, \code{"2020-03+05:30"} or
+\code{"2020-03-04+00:00"}.  ISO 8601 has an offset only after a time, so
+\code{\link[=as.parttime]{as.parttime()}} gives \code{NA} for that text, with its warning.
+}

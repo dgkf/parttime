@@ -327,20 +327,6 @@ vec_cast.partial_time.matrix <- function(x, to, ..., on.na = "warning") {
 
 
 
-#' Cast partial time to logical
-#'
-#' @inheritParams vctrs::vec_cast
-#'
-#' @return A `partial_time` vector
-#'
-#' @importFrom vctrs vec_cast.logical
-#' @exportS3Method vec_cast.logical partial_time
-vec_cast.logical.partial_time <- function(x, to, ...) {
-  unname(is.na(x))
-}
-
-
-
 coerce_partial_time_to_POSIXlt <- function(x, tz = "GMT", ..., warn = TRUE) {
   if (warn) warn_partial(x)
   m <- vctrs::field(x, "pttm_mat")
@@ -518,13 +504,18 @@ tz_offset_is_written <- function(tzhour) {
 # and minutes are taken from the magnitude, because `%/%` and `%%` round
 # towards minus infinity: -5.5 gives -6 and 0.5, which would read as -06:30.
 # The sign is read after rounding to whole minutes, so an offset that rounds to
-# zero takes `+` whichever side of zero it is on.
+# zero takes `+` whichever side of zero it is on.  An unknown offset has no
+# text and gives `NA`: a caller that chooses with `ifelse()` hands over every
+# offset, the unknown ones among them.  `sprintf()` gives no text for no
+# offsets, where `paste0()` would give `sep`.
 tz_offset_text <- function(tzhour, sep) {
   minutes <- round(tzhour * 60)
-  sprintf(
+  text <- sprintf(
     "%s%02.f%s%02.f",
     ifelse(minutes < 0, "-", "+"), abs(minutes) %/% 60, sep, abs(minutes) %% 60
   )
+  text[is.na(minutes)] <- NA_character_
+  text
 }
 
 
