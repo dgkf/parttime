@@ -326,11 +326,12 @@ vec_cast.partial_time.character <- function(
   # a value the format read that names no real date-time is made `NA` by the
   # matrix cast, and reported below with the values that did not parse
   impossible <- attr(pttm_mat, "impossible")
+  unresolved_week <- attr(pttm_mat, "unresolved_week")
   pttm_mat <- clean_parsed_parttime_matrix(pttm_mat)
   res <- as.parttime(pttm_mat, on.na = "suppress")
 
   known <- rowSums(!is.na(pttm_mat[, setdiff(datetime_parts, "tzhour"), drop = FALSE])) > 0L
-  report_unparsed(on.na, x, res, known, impossible)
+  report_unparsed(on.na, x, res, known, impossible, unresolved_week)
 
   res
 }

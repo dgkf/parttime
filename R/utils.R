@@ -63,20 +63,24 @@ matrix_field_cond <- function(x, includes, excludes) {
 
 
 
-warn_repr_data_loss <- function(x, includes, excludes) {
+# Warn, with the class `class` (see signal_parttime()), of the rows of `x`
+# that record every field of `includes` and none of `excludes`, which a
+# partial time holds only in part.  `kept` says what is kept of them.
+warn_repr_data_loss <- function(x, includes, excludes, class, kept = NULL) {
   inc <- apply(!is.na(x[, includes, drop = FALSE]), 1L, all)
   exc <- apply(is.na(x[, excludes, drop = FALSE]), 1L, all)
   if (!any(inc & exc)) return()
 
-  warning(wrap(
+  signal_parttime(wrap(
     "Date strings ",
     if (length(includes)) paste0("including ", spoken_list(includes), " "),
     if (length(includes) && length(excludes)) "and ",
     if (length(excludes)) paste0("excluding ", spoken_list(excludes), " "),
-    "can not be fully represented. ",
-    "To avoid loss of datetime resolution, such partial ",
+    "can not be fully represented",
+    if (length(kept)) paste0("; ", kept),
+    ". To avoid loss of datetime resolution, such partial ",
     "dates are best represented as timespans. See `?timespan`."
-  ))
+  ), class)
 }
 
 

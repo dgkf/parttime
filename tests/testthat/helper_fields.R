@@ -30,3 +30,16 @@ count_and_muffle <- function(w, seen) {
   seen$n <- seen$n + 1L
   invokeRestart("muffleWarning")
 }
+
+# the first class of each warning `expr` raises, in order
+warning_classes <- function(expr) {
+  seen <- new.env(parent = emptyenv())
+  seen$classes <- character(0)
+  withCallingHandlers(expr, warning = function(w) record_class(w, seen))
+  seen$classes
+}
+
+record_class <- function(w, seen) {
+  seen$classes <- c(seen$classes, class(w)[[1L]])
+  invokeRestart("muffleWarning")
+}

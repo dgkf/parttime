@@ -1,8 +1,10 @@
 fields <- c("year", "month", "day", "hour", "min", "sec", "tzhour")
 
-# a parsed matrix without its mark of the rows judged impossible
+# a parsed matrix without its marks of the rows judged impossible and of the
+# weeks that kept no field
 unmarked <- function(m) {
   attr(m, "impossible") <- NULL
+  attr(m, "unresolved_week") <- NULL
   m
 }
 
@@ -21,7 +23,10 @@ test_that("no text is parsed to a matrix with no rows", {
 
   # the rows read and judged impossible are marked, here none
   no_rows_marked <- structure(no_rows, impossible = logical(0))
-  expect_identical(parse_iso8601_datetime(character(0)), no_rows_marked)
+  expect_identical(
+    parse_iso8601_datetime(character(0)),
+    structure(no_rows_marked, unresolved_week = logical(0))
+  )
   expect_identical(parse_cdisc_datetime(character(0)), no_rows_marked)
   expect_identical(
     dim(parse_iso8601_datetime_as_timespan(character(0))),
@@ -35,12 +40,11 @@ test_that("a missing value is parsed to a row that is missing throughout", {
   for (parser in list(parse_iso8601_datetime, parse_cdisc_datetime)) {
     expect_silent(m <- parser(NA_character_))
     expect_identical(attr(m, "impossible"), FALSE)
-    attr(m, "impossible") <- NULL
+    m <- unmarked(m)
     expect_identical(unname(m), matrix(NA_real_, nrow = 1, ncol = 7))
     expect_identical(colnames(m), fields)
 
-    expect_silent(m <- parser(c("2019", NA, "2020-03")))
-    attr(m, "impossible") <- NULL
+    expect_silent(m <- unmarked(parser(c("2019", NA, "2020-03"))))
     expect_identical(
       unname(m),
       rbind(

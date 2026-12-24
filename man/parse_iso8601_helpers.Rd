@@ -8,6 +8,7 @@
 \alias{is_iso8601_frac}
 \alias{is_missing_iso8601_week}
 \alias{recalc_ymd_from_weekday}
+\alias{recalc_ym_from_week}
 \alias{recalc_md_from_yearday}
 \alias{recalc_ms_from_frac}
 \title{Inspecting and manipulating intermediate iso8601 matrices}
@@ -23,6 +24,8 @@ is_iso8601_frac(x)
 is_missing_iso8601_week(x)
 
 recalc_ymd_from_weekday(x)
+
+recalc_ym_from_week(x)
 
 recalc_md_from_yearday(x)
 

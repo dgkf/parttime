@@ -83,9 +83,13 @@ test_that("a week its year does not have is not parsed", {
     )),
     c(TRUE, TRUE, TRUE, FALSE, FALSE, TRUE, FALSE, FALSE, TRUE, TRUE, TRUE)
   )
-  # with no weekday too
+  # with no weekday too; 2020-W53 is not refused, though its days share no
+  # year (see the tests of a week with no weekday below)
   expect_identical(
-    refused(c("2019-W00", "2019-W53", "2019-W52", "2020-W53", "2019W53")),
+    attr(
+      parse_iso8601_datetime(c("2019-W00", "2019-W53", "2019-W52", "2020-W53", "2019W53"), warn = FALSE),
+      "impossible"
+    ),
     c(TRUE, TRUE, FALSE, FALSE, TRUE)
   )
 })
@@ -130,17 +134,115 @@ test_that("a refused week is reported once, through `on.na`", {
   }
 })
 
-test_that("a week with no weekday keeps the year as written, with a warning", {
-  withr::local_options(parttime.assume_tz_offset = 0)
-  expect_warning(x <- as.parttime("2005-W13"), "loss of datetime resolution")
-  expect_identical(unname(as.matrix(x)), rbind(c(2005, NA, NA, NA, NA, NA, 0)))
+# A week with no weekday keeps what all seven of its days share.  Each row
+# gives the week, its Monday and Sunday (as base R writes them with
+# `format(as.Date(...), "%G-W%V")`), and the fields kept.
+weeks <- rbind(
+  # wholly inside one month
+  data.frame(text = "2009-W02", monday = "2009-01-05", sunday = "2009-01-11", year = 2009, month = 1),
+  data.frame(text = "2004-W13", monday = "2004-03-22", sunday = "2004-03-28", year = 2004, month = 3),
+  data.frame(text = "2019-W52", monday = "2019-12-23", sunday = "2019-12-29", year = 2019, month = 12),
+  data.frame(text = "2015-W53", monday = "2015-12-28", sunday = "2016-01-03", year = NA, month = NA),
+  data.frame(text = "2026-W53", monday = "2026-12-28", sunday = "2027-01-03", year = NA, month = NA),
+  data.frame(text = "2009W02", monday = "2009-01-05", sunday = "2009-01-11", year = 2009, month = 1),
+  # across a month, in one year
+  data.frame(text = "2005-W13", monday = "2005-03-28", sunday = "2005-04-03", year = 2005, month = NA),
+  data.frame(text = "2009-W05", monday = "2009-01-26", sunday = "2009-02-01", year = 2009, month = NA),
+  data.frame(text = "2032-W53", monday = "2032-12-27", sunday = "2033-01-02", year = NA, month = NA),
+  # across a year: into the year written, and out of it
+  data.frame(text = "2009-W01", monday = "2008-12-29", sunday = "2009-01-04", year = NA, month = NA),
+  data.frame(text = "2009-W53", monday = "2009-12-28", sunday = "2010-01-03", year = NA, month = NA),
+  data.frame(text = "2020-W53", monday = "2020-12-28", sunday = "2021-01-03", year = NA, month = NA),
+  # week 1 wholly in the year written, and week 52 wholly in it
+  data.frame(text = "2018-W01", monday = "2018-01-01", sunday = "2018-01-07", year = 2018, month = 1),
+  data.frame(text = "2017-W52", monday = "2017-12-25", sunday = "2017-12-31", year = 2017, month = 12)
+)
 
-  # week 1 of 2009 begins in 2008 and week 53 of 2020 ends in 2021
-  expect_silent(x <- as.parttime(c("2009-W01", "2020-W53", "2005W13"), warn = FALSE))
+test_that("the table of weeks agrees with base R", {
+  skip_if_not(
+    identical(format(as.Date("2008-12-29"), "%G-W%V-%u"), "2009-W01-1"),
+    "this platform does not write ISO 8601 week dates"
+  )
+  monday <- as.Date(weeks$monday)
+  sunday <- as.Date(weeks$sunday)
+  separated <- grepl("-", weeks$text, fixed = TRUE)
+  expect_identical(
+    ifelse(separated, format(monday, "%G-W%V-%u"), format(monday, "%GW%V%u")),
+    paste0(weeks$text, ifelse(separated, "-1", "1"))
+  )
+  expect_identical(as.numeric(sunday - monday), rep(6, nrow(weeks)))
+  shared_year <- format(monday, "%Y") == format(sunday, "%Y")
+  shared_month <- shared_year & format(monday, "%m") == format(sunday, "%m")
+  expect_identical(!is.na(weeks$year), shared_year)
+  expect_identical(!is.na(weeks$month), shared_month)
+})
+
+test_that("a week with no weekday keeps the year and month its days share", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  resolved <- !is.na(weeks$year)
+  expect_silent(x <- as.parttime(weeks$text[resolved], warn = FALSE))
   expect_identical(
     unname(as.matrix(x)),
-    cbind(c(2009, 2020, 2005), NA, NA, NA, NA, NA, 0)
+    unname(cbind(weeks$year, weeks$month, NA, NA, NA, NA, 0)[resolved, ])
   )
+  expect_identical(
+    as.character(x),
+    c("2009-01", "2004-03", "2019-12", "2009-01", "2005", "2009", "2018-01", "2017-12")
+  )
+
+  # the parser leaves every field unknown where the days share no year
+  m <- parse_iso8601_datetime(weeks$text, warn = FALSE)
+  expect_identical(unname(m[, 1:3]), unname(cbind(weeks$year, weeks$month, NA_real_)))
+  expect_identical(attr(m, "unresolved_week"), !resolved)
+  expect_identical(attr(m, "impossible"), rep(FALSE, nrow(weeks)))
+})
+
+test_that("a week with no weekday warns with the class parttime_week_resolution", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  expect_warning(
+    x <- as.parttime("2009-W02"),
+    "only the year and month that all\\s+days\\s+of\\s+the\\s+week\\s+share",
+    class = "parttime_week_resolution"
+  )
+  expect_identical(as.character(x), "2009-01")
+  expect_warning(as.parttime("2005-W13"), "loss of datetime resolution", class = "parttime_warning")
+
+  withr::local_options(parttime.as_error = "parttime_week_resolution")
+  expect_error(as.parttime("2009-W02"), class = "parttime_week_resolution")
+  expect_silent(as.parttime("2009-W02", warn = FALSE))
+})
+
+test_that("a week whose days share no year is NA, reported through `on.na`", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  reported <- warning_classes(x <- as.parttime(c("2009-W01", "2009-W02")))
+  expect_identical(reported, c("parttime_week_resolution", "parttime_week_resolution"))
+  expect_identical(unname(is.na(x)), c(TRUE, FALSE))
+
+  # with no warning from the parser, `on.na` still reports the NA
+  expect_warning(
+    x <- as.parttime("2009-W01", warn = FALSE),
+    "^Week dates whose seven days share no year were made NA \\(1 of 1",
+    class = "parttime_week_resolution"
+  )
+  expect_true(is.na(x))
+  expect_error(
+    as.parttime("2009-W53", warn = FALSE, on.na = "error"),
+    class = "parttime_week_resolution"
+  )
+  expect_silent(x <- as.parttime("2020-W53", warn = FALSE, on.na = "suppress"))
+  expect_true(is.na(x))
+
+  # a time written after the week is kept
+  expect_identical(
+    fields(c("2009-W01T10:30", "2009-W02T10:30")),
+    rbind(c(NA, NA, NA, 10, 30, NA, 0), c(2009, 1, NA, 10, 30, NA, 0))
+  )
+})
+
+test_that("a week date with a weekday is unchanged", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  expect_silent(x <- as.parttime(c("2009-W53-7", "2009-W01-1", "2009-W02-1")))
+  expect_identical(as.character(x), c("2010-01-03", "2008-12-29", "2009-01-05"))
 })
 
 test_that("a week date keeps the time and offset written after it", {

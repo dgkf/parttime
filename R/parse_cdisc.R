@@ -61,7 +61,8 @@ re_cdisc_datetime <- paste0(
 #' @param x A \code{character} vector of iso8601 datetime strings
 #' @param warn A `logical`: whether to warn of a value that is parsed but that
 #'   a partial time holds only in part.  `parse_iso8601_datetime()` warns of a
-#'   week with no weekday, of which only the year is kept;
+#'   week with no weekday, of which only the fields its days share are kept,
+#'   with the class `parttime_week_resolution` (see [parttime_options]);
 #'   `parse_cdisc_datetime()` gives no such warning, and takes `warn` so that
 #'   the parsers are called alike.  A value that cannot be parsed is reported
 #'   by [as.parttime()] through `on.na`, whatever `warn` is.

@@ -41,19 +41,6 @@ mark_span_with <- function(x, mark, ...) {
   m
 }
 
-# the first class of each warning `expr` raises, in order
-warning_classes <- function(expr) {
-  seen <- new.env(parent = emptyenv())
-  seen$classes <- character(0)
-  withCallingHandlers(expr, warning = function(w) record_class(w, seen))
-  seen$classes
-}
-
-record_class <- function(w, seen) {
-  seen$classes <- c(seen$classes, class(w)[[1L]])
-  invokeRestart("muffleWarning")
-}
-
 test_that("one value of each kind gives one warning of each class", {
   withr::local_options(parttime.assume_tz_offset = 0)
   w <- testthat::capture_warnings(

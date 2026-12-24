@@ -18,7 +18,8 @@ parse_to_parttime_matrix(dates, regex = re_iso8601)
 
 \item{warn}{A \code{logical}: whether to warn of a value that is parsed but that
 a partial time holds only in part.  \code{parse_iso8601_datetime()} warns of a
-week with no weekday, of which only the year is kept;
+week with no weekday, of which only the fields its days share are kept,
+with the class \code{parttime_week_resolution} (see \link{parttime_options});
 \code{parse_cdisc_datetime()} gives no such warning, and takes \code{warn} so that
 the parsers are called alike.  A value that cannot be parsed is reported
 by \code{\link[=as.parttime]{as.parttime()}} through \code{on.na}, whatever \code{warn} is.}
@@ -38,7 +39,9 @@ datetimes.
 A matrix of capture fields discovered while parsing ISO8601-style
 datetimes.  The matrices of \code{parse_iso8601_datetime()} and
 \code{parse_cdisc_datetime()} have the attribute \code{impossible}, which is \code{TRUE}
-for each value read and judged to name no real date-time.
+for each value read and judged to name no real date-time.  The matrix of
+\code{parse_iso8601_datetime()} also has the attribute \code{unresolved_week},
+which is \code{TRUE} for each week with no weekday whose days share no year.
 
 A character matrix of capture fields provided by the provided regular
 expression
@@ -93,9 +96,15 @@ is the week that holds 4 January, and weekday 1 is Monday.  The date can
 fall in the calendar year before or after the year written, so
 \code{"2009-W01-1"} is 29 December 2008.  A week that its year does not have is
 not parsed: week 00, or week 53 of a year that has 52 (\code{"2019-W53-1"}).
-A week with no weekday (\code{"2005-W13"}) keeps only the year as written, with a
-warning, because a partial time cannot hold a week; \code{\link[=as.timespan]{as.timespan()}} reads it
-as the seven days from its Monday.
+A week with no weekday keeps the fields that all seven of its days share,
+with a warning, because a partial time cannot hold a week: \code{"2009-W02"}
+(5 to 11 January 2009) is 2009-01 with an unknown day, \code{"2005-W13"}
+(28 March to 3 April 2005) is 2005 with an unknown month, and \code{"2009-W01"}
+(29 December 2008 to 4 January 2009) has no year in common.  A week with no
+field left is marked in the attribute \code{unresolved_week} of the matrix, and
+\code{\link[=as.parttime]{as.parttime()}} reports it through \code{on.na} with the class
+\code{parttime_week_resolution}.  \code{\link[=as.timespan]{as.timespan()}} reads such a week as the seven
+days from its Monday.
 
 A format regular expression should separate the components of a valid
 datetime string, capturing strings which can be coerced to numeric values for

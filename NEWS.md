@@ -35,6 +35,14 @@
   "^(?<year>\\d{4})(-(?<month>\\d{1,2})(-(?<day>\\d{1,2}))?)?$")` is
   2024-07-03 and 2022-05.  A pattern that names none of the fields is an error
   of class `parttime_invalid_argument` (#56).
+* An ISO 8601 week date with no weekday keeps the fields that all seven days
+  of the week share, where it kept only the year as written: `"2009-W02"`
+  (5 to 11 January) is 2009-01, `"2005-W13"` (28 March to 3 April) is 2005,
+  and `"2009-W01"` (29 December 2008 to 4 January 2009), which has no year in
+  common, is `NA` and is reported through `on.na`.  The warning that such a
+  week is kept only in part has the class `parttime_week_resolution`, which
+  the option `parttime.as_error` can raise as an error.  A week date with a
+  weekday, and `as.timespan()` of a week, are unchanged (#50).
 * A value recorded without a UTC offset is assumed to be in UTC without the
   package setting an option or printing a message when it loads, so a script
   gives the same result in any time zone.  The option

@@ -59,9 +59,14 @@
 #'   This includes a component out of its range, such as month 13
 #'   (`"2020-13"`) or hour 25 (`"T25:00"`), which the formats do not accept.
 #'
-#' The last two come from `as.parttime()` and `as.timespan()` with
-#' `on.na = "warning"`, the default, where `on.na = "error"` raises them as
-#' errors of the same classes.
+#' * `parttime_week_resolution`: an ISO 8601 week date with no weekday, such as
+#'   `"2009-W02"`, was read by [as.parttime()] and kept only the fields its
+#'   seven days share (see [parse_iso8601_datetime()]).  It is raised when the
+#'   parser's `warn` is `TRUE`, the default.
+#'
+#' `parttime_impossible_date` and `parttime_parse_failure` come from
+#' `as.parttime()` and `as.timespan()` with `on.na = "warning"`, the default,
+#' where `on.na = "error"` raises them as errors of the same classes.
 #'
 #' Anything other than a character vector of these classes is an error of
 #' class `parttime_invalid_argument`, raised by [as.parttime()],
@@ -91,7 +96,7 @@ NULL
 # errors
 parttime_warning_classes <- c(
   "parttime_impute_unknown_year", "parttime_impossible_date",
-  "parttime_parse_failure"
+  "parttime_parse_failure", "parttime_week_resolution"
 )
 
 # The classes the option parttime.as_error names, checked: anything but a

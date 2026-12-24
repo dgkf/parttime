@@ -59,7 +59,8 @@ re_iso8601 <- paste0(
 #' @param x A \code{character} vector of iso8601 datetime strings
 #' @param warn A `logical`: whether to warn of a value that is parsed but that
 #'   a partial time holds only in part.  `parse_iso8601_datetime()` warns of a
-#'   week with no weekday, of which only the year is kept;
+#'   week with no weekday, of which only the fields its days share are kept,
+#'   with the class `parttime_week_resolution` (see [parttime_options]);
 #'   `parse_cdisc_datetime()` gives no such warning, and takes `warn` so that
 #'   the parsers are called alike.  A value that cannot be parsed is reported
 #'   by [as.parttime()] through `on.na`, whatever `warn` is.
@@ -101,14 +102,22 @@ re_iso8601 <- paste0(
 #' fall in the calendar year before or after the year written, so
 #' `"2009-W01-1"` is 29 December 2008.  A week that its year does not have is
 #' not parsed: week 00, or week 53 of a year that has 52 (`"2019-W53-1"`).
-#' A week with no weekday (`"2005-W13"`) keeps only the year as written, with a
-#' warning, because a partial time cannot hold a week; [as.timespan()] reads it
-#' as the seven days from its Monday.
+#' A week with no weekday keeps the fields that all seven of its days share,
+#' with a warning, because a partial time cannot hold a week: `"2009-W02"`
+#' (5 to 11 January 2009) is 2009-01 with an unknown day, `"2005-W13"`
+#' (28 March to 3 April 2005) is 2005 with an unknown month, and `"2009-W01"`
+#' (29 December 2008 to 4 January 2009) has no year in common.  A week with no
+#' field left is marked in the attribute `unresolved_week` of the matrix, and
+#' [as.parttime()] reports it through `on.na` with the class
+#' `parttime_week_resolution`.  [as.timespan()] reads such a week as the seven
+#' days from its Monday.
 #'
 #' @return A matrix of capture fields discovered while parsing ISO8601-style
 #'   datetimes.  The matrices of `parse_iso8601_datetime()` and
 #'   `parse_cdisc_datetime()` have the attribute `impossible`, which is `TRUE`
-#'   for each value read and judged to name no real date-time.
+#'   for each value read and judged to name no real date-time.  The matrix of
+#'   `parse_iso8601_datetime()` also has the attribute `unresolved_week`,
+#'   which is `TRUE` for each week with no weekday whose days share no year.
 #'
 #' @references
 #' ["ISO_8601" on Wikipedia](https://en.wikipedia.org/wiki/ISO_8601)
@@ -128,13 +137,21 @@ parse_iso8601_datetime <- function(x, warn = TRUE, ...) {
   if (warn) {
     warn_repr_data_loss(
       x[!no_week, , drop = FALSE],
-      includes = "week", excludes = "weekday"
+      includes = "week", excludes = "weekday",
+      class = "parttime_week_resolution",
+      kept = "only the year and month that all days of the week share are kept"
     )
   }
 
   # the date of a week and weekday, which may be in the year before or after
   i <- is_iso8601_weekday(x) & !no_week
   x[i, c("year", "month", "day")] <- recalc_ymd_from_weekday(x[i, , drop = FALSE])
+
+  # a week with no weekday keeps the fields that all seven of its days share
+  week_only <- matrix_field_cond(x, includes = "week", excludes = "weekday") & !no_week
+  x[week_only, c("year", "month", "day")] <- recalc_ym_from_week(x[week_only, , drop = FALSE])
+  # a week with no common year, and no time, is left with no field at all
+  unresolved <- week_only & rowSums(!is.na(x[, setdiff(datetime_parts, "tzhour"), drop = FALSE])) == 0
 
   # day 366 is a day only of a leap year, and is not converted in any other
   i <- is_iso8601_yearday(x)
@@ -152,8 +169,10 @@ parse_iso8601_datetime <- function(x, warn = TRUE, ...) {
   x[impossible, ] <- NA
 
   # drop iso8601-specific columns, noting the rows read and judged impossible
-  # (see mark_impossible())
-  mark_impossible(x[, datetime_parts, drop = FALSE], impossible)
+  # (see mark_impossible()) and the weeks that kept no field
+  out <- mark_impossible(x[, datetime_parts, drop = FALSE], impossible)
+  attr(out, "unresolved_week") <- unname(unresolved & !impossible)
+  out
 }
 
 
@@ -316,6 +335,24 @@ recalc_ymd_from_weekday <- function(x) {
   dates <- as.POSIXlt(week1_monday + (x[, "week"] - 1) * 7 + x[, "weekday"] - 1)
 
   cbind(year = dates$year + 1900L, month = dates$mon + 1L, day = dates$mday)
+}
+
+#' `recalc_ym_from_week()` gives, for a week with no weekday, the year and
+#' the month that all seven of its days share, `NA` where they differ, and an
+#' unknown day.
+#'
+#' @keywords internal
+#' @rdname parse_iso8601_helpers
+recalc_ym_from_week <- function(x) {
+  week <- x[, c("year", "week"), drop = FALSE]
+  first <- recalc_ymd_from_weekday(cbind(week, weekday = rep(1, nrow(x))))
+  last <- recalc_ymd_from_weekday(cbind(week, weekday = rep(7, nrow(x))))
+
+  year <- ifelse(first[, "year"] == last[, "year"], first[, "year"], NA_real_)
+  month <- ifelse(
+    !is.na(year) & first[, "month"] == last[, "month"], first[, "month"], NA_real_
+  )
+  cbind(year = year, month = month, day = rep(NA_real_, nrow(x)))
 }
 
 #' @keywords internal

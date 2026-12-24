@@ -70,11 +70,15 @@ month (\code{"2021-02-29"}, \code{"2020-02-31"}), a week its year does not have,
 \item \code{parttime_parse_failure}: text that no parser read, so it was made \code{NA}.
 This includes a component out of its range, such as month 13
 (\code{"2020-13"}) or hour 25 (\code{"T25:00"}), which the formats do not accept.
+\item \code{parttime_week_resolution}: an ISO 8601 week date with no weekday, such as
+\code{"2009-W02"}, was read by \code{\link[=as.parttime]{as.parttime()}} and kept only the fields its
+seven days share (see \code{\link[=parse_iso8601_datetime]{parse_iso8601_datetime()}}).  It is raised when the
+parser's \code{warn} is \code{TRUE}, the default.
 }
 
-The last two come from \code{as.parttime()} and \code{as.timespan()} with
-\code{on.na = "warning"}, the default, where \code{on.na = "error"} raises them as
-errors of the same classes.
+\code{parttime_impossible_date} and \code{parttime_parse_failure} come from
+\code{as.parttime()} and \code{as.timespan()} with \code{on.na = "warning"}, the default,
+where \code{on.na = "error"} raises them as errors of the same classes.
 
 Anything other than a character vector of these classes is an error of
 class \code{parttime_invalid_argument}, raised by \code{\link[=as.parttime]{as.parttime()}},
