@@ -8,9 +8,18 @@
 #'   value read from text does (see [parttime_options]).
 #' @param tz the UTC offset to impute where neither `x` nor `time` has one: a
 #'   number of minutes, text among `"UTC"`, `"GMT"`, `"Z"`, `"+HHMM"`,
-#'   `"+HH:MM"` and `"+HH"`, or `NA` to leave the offset unknown.  It is read
-#'   as the option `parttime.assume_tz_offset` is (see [parttime_options]), so
-#'   a time zone name is an error.  When `res` stops before the offset, the
+#'   `"+HH:MM"` and `"+HH"`, a time zone name among [OlsonNames()], or `NA`
+#'   to leave the offset unknown; one value, or one for each value of `x`,
+#'   in which names, offsets and `NA` may be mixed.  An offset is read as the
+#'   option `parttime.assume_tz_offset` is (see [parttime_options]).  A value
+#'   given a zone takes the offset that the zone has at the value's imputed
+#'   local date-time, so that New York gives -04:00 in June 2001 and -05:00
+#'   in January.  A local time that the zone skips, as its clocks are put
+#'   forward, takes the offset after the change; one it shows twice, as they
+#'   are put back, gets an unknown offset, since either is possible.  The
+#'   offset is read to the minute.  Text that is neither an offset nor a
+#'   zone name, such as a misspelt name, is an error of class
+#'   `parttime_invalid_argument`.  When `res` stops before the offset, the
 #'   offset of `time` is set aside and `tz` is imputed in its place.  An offset
 #'   is imputed only into a value that imputation leaves complete to the
 #'   second: a value left with an unknown field, as `impute_date()` leaves the
@@ -106,6 +115,9 @@
 #'
 #' # impute the day only, leaving NA where the month is unknown
 #' impute_date_min(as.parttime(c("2020-11", "2020")), up_to = "day")
+#'
+#' # a time zone name: each value takes the offset the zone has then
+#' impute_time_mid(as.parttime(c("2001-06", "2001-01")), tz = "America/New_York")
 #'
 #' @rdname impute_time
 #'
@@ -259,9 +271,9 @@ impute_fitted <- function(x, time, tz, dots, res = NULL, fit, up_to = "year",
   not_before <- read_bound(not_before, "not_before", length(x))
   not_after <- read_bound(not_after, "not_after", length(x), end = TRUE)
   recorded <- vctrs::field(x, "pttm_mat")
-  minutes <- as_offset_minutes(tz, "`tz`")
-  lower <- local_bounds(not_before, recorded, minutes)
-  upper <- local_bounds(not_after, recorded, minutes)
+  zones <- impute_zones(tz, length(x))
+  lower <- local_bounds(not_before, recorded, zones)
+  upper <- local_bounds(not_after, recorded, zones)
   assert_ordered_bounds(lower, upper)
 
   result <- impute_parttime(x, time, tz, dots, res, fit, up_to)
@@ -269,6 +281,10 @@ impute_fitted <- function(x, time, tz, dots, res = NULL, fit, up_to = "year",
   result <- impute_bounded(result, recorded, lower, upper, res, mode)
   bounded <- attr(result, "year_from_bound")
   attr(result, "year_from_bound") <- NULL
+  # a bound may move a value given a zone to another offset of the zone
+  vctrs::field(result, "pttm_mat") <- resolve_zone_offsets(
+    vctrs::field(result, "pttm_mat"), recorded, zones$zone
+  )
 
   placeholder <- is.na(recorded[, "year"]) & !is.na(result) & !bounded
   if (any(placeholder)) {
@@ -289,7 +305,7 @@ impute_fitted <- function(x, time, tz, dots, res = NULL, fit, up_to = "year",
 impute_parttime <- function(x, time, tz, dots, res = NULL, fit = NULL,
                             up_to = "year") {
   as_error_classes()
-  tz <- as_offset_minutes(tz, "`tz`")
+  zones <- impute_zones(tz, length(x))
   too_coarse <- unknown_before(x, up_to)
 
   if (missing(time)) {
@@ -314,12 +330,16 @@ impute_parttime <- function(x, time, tz, dots, res = NULL, fit = NULL,
     impute_mat[, -fields] <- NA_real_
   }
 
-  tzhour_na <- is.na(impute_mat[, "tzhour"])
-  impute_mat[tzhour_na, "tzhour"] <- tz / 60
-
   # recycle imputed field matrix to length of x
   rownames(impute_mat) <- NULL
   impute_mat <- vctrs::vec_recycle(impute_mat, length(x))
+
+  # the offset of `tz`; a zone's is found at the imputed value, below, and a
+  # placeholder stands for it until then
+  tzhour_na <- is.na(impute_mat[, "tzhour"])
+  impute_mat[tzhour_na, "tzhour"] <- zones$minutes[tzhour_na] / 60
+  zoned <- tzhour_na & !is.na(zones$zone)
+  impute_mat[zoned, "tzhour"] <- 0
 
   # fill in imputed fields, retaining entirely NA values
   x_na <- is.na(x)
@@ -348,7 +368,9 @@ impute_parttime <- function(x, time, tz, dots, res = NULL, fit = NULL,
   mat <- vctrs::field(x, "pttm_mat")
   lost <- !is.na(recorded) & is.na(mat)
   mat[lost] <- normalized[lost]
-  vctrs::field(x, "pttm_mat") <- clear_empty_tz(mat)
+  mat <- clear_empty_tz(mat)
+  zone <- ifelse(zoned, zones$zone, NA_character_)
+  vctrs::field(x, "pttm_mat") <- resolve_zone_offsets(mat, recorded, zone)
 
   x[too_coarse] <- NA
   x

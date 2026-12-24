@@ -41,11 +41,14 @@ are below 60.  Any other text is an error, among it a bare number such as
 The \code{tz} argument of \code{\link[=impute_time]{impute_time()}} and the functions beside it is read in
 the same way.
 
-A time zone name such as \code{"America/New_York"} is an error.  One offset per
-value cannot follow a zone through its clock changes, and a partial value
-may span one.  Handling of time zones, including local time and the
-uncertainty of an offset that was not recorded, is planned for a later
-version.
+A time zone name such as \code{"America/New_York"} is an error of class
+\code{parttime_invalid_argument} here.  An assumed offset is read whenever a
+value is made, and a zone's offset depends on the date-time, which a
+partial value may not settle.  A zone name is accepted by the \code{tz} of
+\code{\link[=impute_time]{impute_time()}} and the functions beside it, which find the zone's offset
+at each value they complete.  Handling of time zones in comparisons and
+conversions, including local time and the uncertainty of an offset that
+was not recorded, is planned for a later version.
 }
 
 \section{\code{parttime.print_verbose}}{

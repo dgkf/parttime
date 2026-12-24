@@ -33,11 +33,14 @@
 #' The `tz` argument of [impute_time()] and the functions beside it is read in
 #' the same way.
 #'
-#' A time zone name such as `"America/New_York"` is an error.  One offset per
-#' value cannot follow a zone through its clock changes, and a partial value
-#' may span one.  Handling of time zones, including local time and the
-#' uncertainty of an offset that was not recorded, is planned for a later
-#' version.
+#' A time zone name such as `"America/New_York"` is an error of class
+#' `parttime_invalid_argument` here.  An assumed offset is read whenever a
+#' value is made, and a zone's offset depends on the date-time, which a
+#' partial value may not settle.  A zone name is accepted by the `tz` of
+#' [impute_time()] and the functions beside it, which find the zone's offset
+#' at each value they complete.  Handling of time zones in comparisons and
+#' conversions, including local time and the uncertainty of an offset that
+#' was not recorded, is planned for a later version.
 #'
 #' @section `parttime.print_verbose`:
 #' `TRUE` or `FALSE` (the default): whether a value is printed with the fields
@@ -143,17 +146,24 @@ assumed_tz_offset <- function() {
 as_offset_minutes <- function(x, what) {
   one_value <- is.atomic(x) && length(x) == 1
   if (!one_value || !(is.numeric(x) || is.character(x) || is.na(x))) {
-    stop(
-      what, " must be one number of minutes, one offset as text such as ",
-      "\"+0530\", or NA. See `?parttime_options`.",
-      call. = FALSE
-    )
+    stop(errorCondition(
+      paste0(
+        what, " must be one number of minutes, one offset as text such as ",
+        "\"+0530\", or NA. See `?parttime_options`."
+      ),
+      class = c("parttime_invalid_argument", "parttime_error"),
+      call = NULL
+    ))
   }
 
   if (is.na(x)) return(NA_real_)
   if (is.numeric(x)) {
     if (!is.finite(x)) {
-      stop(what, " must be a finite number of minutes.", call. = FALSE)
+      stop(errorCondition(
+        paste0(what, " must be a finite number of minutes."),
+        class = c("parttime_invalid_argument", "parttime_error"),
+        call = NULL
+      ))
     }
     return(as.numeric(x))
   }
@@ -178,6 +188,25 @@ offset_text_forms <- c(
 # The minutes of UTC offsets written as text, `NA` where the text is `NA`.
 # Text that is not an offset is an error, which begins with `what`.
 offset_text_minutes <- function(txt, what) {
+  read <- read_offset_text(txt)
+  if (any(read$not_offset)) {
+    stop(errorCondition(
+      paste0(
+        what, " is \"", txt[read$not_offset][1], "\", which is not \"UTC\", ",
+        "\"GMT\", \"Z\" or a \"+HHMM\", \"+HH:MM\" or \"+HH\" offset. ",
+        "A time zone name is supported only by the `tz` of the imputation ",
+        "functions. See `?parttime_options`."
+      ),
+      class = c("parttime_invalid_argument", "parttime_error"),
+      call = NULL
+    ))
+  }
+  read$minutes
+}
+
+# The minutes of UTC offsets written as text (`NA` where the text is `NA`),
+# and `not_offset`, whether each text is something other than an offset
+read_offset_text <- function(txt) {
   minutes <- rep(NA_real_, length(txt))
   minutes[txt %in% c("UTC", "GMT", "Z")] <- 0
 
@@ -189,14 +218,5 @@ offset_text_minutes <- function(txt, what) {
     minutes[i] <- ifelse(sub(form, "\\1", txt[i]) == "-", 0 - size, size)
   }
 
-  not_offset <- !is.na(txt) & is.na(minutes)
-  if (any(not_offset)) {
-    stop(
-      what, " is \"", txt[not_offset][1], "\", which is not \"UTC\", ",
-      "\"GMT\", \"Z\" or a \"+HHMM\", \"+HH:MM\" or \"+HH\" offset. ",
-      "A time zone name is not supported. See `?parttime_options`.",
-      call. = FALSE
-    )
-  }
-  minutes
+  list(minutes = minutes, not_offset = !is.na(txt) & is.na(minutes))
 }

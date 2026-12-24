@@ -41,9 +41,13 @@ offset_text_accepted <- rbind(
 # a number is a count of minutes, whatever its size
 offset_numbers_accepted <- list(0, 0L, -240, 330L, 90.5, 900, -0.5)
 
+# zone names: refused by the option, read by the `tz` of the imputations
+offset_zone_names <- c("America/New_York", "Europe/London", "Etc/GMT+5", "Asia/Kathmandu")
+
 offset_text_refused <- c(
-  # a zone name is refused and not looked up
-  "America/New_York", "Europe/London", "Etc/GMT+5", "EST", "local", "bogus",
+  offset_zone_names,
+  # neither an offset nor a zone name
+  "local", "bogus", "America/New_Yrok",
   # not the spelling of UTC that is accepted
   "utc", "gmt", "z", "UTC ", " Z",
   # a bare number does not say whether it counts hours or minutes
@@ -65,8 +69,17 @@ not_one_offset <- list(
 refusal <- function(what, txt) {
   paste0(
     what, " is \"", txt, "\", which is not \"UTC\", \"GMT\", \"Z\" or a ",
-    "\"+HHMM\", \"+HH:MM\" or \"+HH\" offset. A time zone name is not supported. ",
-    "See `?parttime_options`."
+    "\"+HHMM\", \"+HH:MM\" or \"+HH\" offset. A time zone name is supported ",
+    "only by the `tz` of the imputation functions. See `?parttime_options`."
+  )
+}
+
+# the refusal of text in the `tz` of an imputation
+tz_refusal <- function(txt) {
+  paste0(
+    "`tz` is \"", txt, "\", which is neither an offset (\"UTC\", \"GMT\", \"Z\", ",
+    "\"+HHMM\", \"+HH:MM\" or \"+HH\") nor a time zone name in `OlsonNames()`. ",
+    "See `?impute_time`."
   )
 }
 
@@ -123,10 +136,14 @@ test_that("every refused text form is an error that names what was given", {
     expect_error(
       option_offset(txt),
       refusal("The option `parttime.assume_tz_offset`", txt),
-      fixed = TRUE, info = txt
+      fixed = TRUE, info = txt, class = "parttime_invalid_argument"
     )
-    expect_error(imputed_tzhour(txt), refusal("`tz`", txt), fixed = TRUE, info = txt)
+    if (!txt %in% offset_zone_names) {
+      expect_error(imputed_tzhour(txt), tz_refusal(txt), fixed = TRUE, info = txt, class = "parttime_invalid_argument")
+    }
   }
+  # the zone names give the offset the zone has at the value imputed
+  expect_identical(vapply(offset_zone_names, imputed_tzhour, numeric(1), USE.NAMES = FALSE), c(-4, 1, -5, 5.75))
 })
 
 test_that("a value that is not one offset is refused", {
@@ -138,18 +155,18 @@ test_that("a value that is not one offset is refused", {
     )
     expect_error(
       imputed_tzhour(value),
-      "`tz` must be one number of minutes, one offset as text",
-      fixed = TRUE, info = deparse(value)
+      "`tz` must be one offset or time zone name, or one for each of the 1 values",
+      fixed = TRUE, info = deparse(value), class = "parttime_invalid_argument"
     )
   }
-  expect_error(imputed_tzhour(NULL), "`tz` must be one number of minutes", fixed = TRUE)
+  expect_error(imputed_tzhour(NULL), "`tz` must be one offset or time zone name", fixed = TRUE, class = "parttime_invalid_argument")
   for (value in c(Inf, -Inf)) {
     expect_error(
       option_offset(value),
       "The option `parttime.assume_tz_offset` must be a finite number of minutes.",
       fixed = TRUE
     )
-    expect_error(imputed_tzhour(value), "`tz` must be a finite number of minutes.", fixed = TRUE)
+    expect_error(imputed_tzhour(value), "`tz` must be a finite number of minutes.", fixed = TRUE, class = "parttime_invalid_argument")
   }
 })
 
@@ -178,22 +195,35 @@ test_that("every function that takes `tz` reads it the same way", {
   time <- vctrs::field(as.parttime("2000-01-01T00:00:00"), "pttm_mat")
   expect_identical(unname(impute_time(mat, time, tz = "-0530")[, "tzhour"]), -5.5)
 
-  refused <- refusal("`tz`", "Europe/London")
-  expect_error(impute_time(x, "2000-01-01T00:00:00", tz = "Europe/London"), refused, fixed = TRUE)
-  expect_error(impute_time("2019-06-15", "2000-01-01", tz = "Europe/London"), refused, fixed = TRUE)
-  expect_error(impute_time(x, hour = 1, tz = "Europe/London"), refused, fixed = TRUE)
-  expect_error(impute_time_min(x, tz = "Europe/London"), refused, fixed = TRUE)
-  expect_error(impute_time_mid(x, tz = "Europe/London"), refused, fixed = TRUE)
-  expect_error(impute_time_max(x, tz = "Europe/London"), refused, fixed = TRUE)
-  expect_error(impute_date(x, "2000-01-01", tz = "Europe/London"), refused, fixed = TRUE)
-  expect_error(impute_date_min(x, tz = "Europe/London"), refused, fixed = TRUE)
-  expect_error(impute_date_mid(x, tz = "Europe/London"), refused, fixed = TRUE)
-  expect_error(impute_date_max(x, tz = "Europe/London"), refused, fixed = TRUE)
-  expect_error(impute_time(mat, time, tz = "Europe/London"), refused, fixed = TRUE)
+  # a zone name: British Summer Time in June, where the value is complete
+  london <- "Europe/London"
+  expect_identical(tzhour_of(impute_time(x, "2000-01-01T00:00:00", tz = london)), 1)
+  expect_identical(tzhour_of(impute_time("2019-06-15", "2000-01-01T00:00:00", tz = london)), 1)
+  expect_identical(tzhour_of(impute_time(x, hour = 1, min = 2, sec = 3, tz = london)), 1)
+  expect_identical(tzhour_of(impute_time_min(x, tz = london)), 1)
+  expect_identical(tzhour_of(impute_time_mid(x, tz = london)), 1)
+  expect_identical(tzhour_of(impute_time_max(x, tz = london)), 1)
+  expect_identical(unname(impute_time(mat, time, tz = london)[, "tzhour"]), 1)
+  # a value left incomplete takes no offset
+  expect_identical(tzhour_of(impute_time(x, hour = 1, tz = london)), NA_real_)
+  expect_identical(tzhour_of(impute_date_min(x, tz = london)), NA_real_)
+
+  refused <- tz_refusal("Europe/Londn")
+  expect_error(impute_time(x, "2000-01-01T00:00:00", tz = "Europe/Londn"), refused, fixed = TRUE, class = "parttime_invalid_argument")
+  expect_error(impute_time("2019-06-15", "2000-01-01", tz = "Europe/Londn"), refused, fixed = TRUE, class = "parttime_invalid_argument")
+  expect_error(impute_time(x, hour = 1, tz = "Europe/Londn"), refused, fixed = TRUE, class = "parttime_invalid_argument")
+  expect_error(impute_time_min(x, tz = "Europe/Londn"), refused, fixed = TRUE, class = "parttime_invalid_argument")
+  expect_error(impute_time_mid(x, tz = "Europe/Londn"), refused, fixed = TRUE, class = "parttime_invalid_argument")
+  expect_error(impute_time_max(x, tz = "Europe/Londn"), refused, fixed = TRUE, class = "parttime_invalid_argument")
+  expect_error(impute_date(x, "2000-01-01", tz = "Europe/Londn"), refused, fixed = TRUE, class = "parttime_invalid_argument")
+  expect_error(impute_date_min(x, tz = "Europe/Londn"), refused, fixed = TRUE, class = "parttime_invalid_argument")
+  expect_error(impute_date_mid(x, tz = "Europe/Londn"), refused, fixed = TRUE, class = "parttime_invalid_argument")
+  expect_error(impute_date_max(x, tz = "Europe/Londn"), refused, fixed = TRUE, class = "parttime_invalid_argument")
+  expect_error(impute_time(mat, time, tz = "Europe/Londn"), refused, fixed = TRUE, class = "parttime_invalid_argument")
   # a date-time has its own offset, and a `tz` it has no use for is still read
   expect_error(
-    impute_time(as.POSIXct("2019-06-15 10:00:00", tz = "UTC"), "2000-01-01", tz = "Europe/London"),
-    refused, fixed = TRUE
+    impute_time(as.POSIXct("2019-06-15 10:00:00", tz = "UTC"), "2000-01-01", tz = "Europe/Londn"),
+    refused, fixed = TRUE, class = "parttime_invalid_argument"
   )
 })
 

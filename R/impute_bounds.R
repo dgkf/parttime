@@ -233,16 +233,26 @@ bound_rows <- function(bound, rows) {
 #'
 #' @param bound a bound from read_bound(), or `NULL`
 #' @param recorded the field matrix of the values imputed
-#' @param tz the offset imputed where a value has none, in minutes
+#' @param zones the `tz` of the imputation, from impute_zones()
 #' @return `NULL`, or `bound` with each row read at the offset of its value:
-#'   its own, else `tz`
+#'   its own, else that of `tz`.  A value given a zone reads a bound with an
+#'   offset on the clock of the zone at the bound's instant.
 #' @noRd
-local_bounds <- function(bound, recorded, tz) {
+local_bounds <- function(bound, recorded, zones) {
   if (is.null(bound)) return(NULL)
   offset <- recorded[, "tzhour"]
-  offset[is.na(offset)] <- tz / 60
+  zone <- zones$zone
+  zone[!is.na(offset)] <- NA
+  offset[is.na(offset)] <- zones$minutes[is.na(offset)] / 60
   given <- !is.na(bound[, "year"])
-  bound[given, ] <- bound_at_offset(bound[given, , drop = FALSE], offset[given])
+  plain <- given & is.na(zone)
+  bound[plain, ] <- bound_at_offset(bound[plain, , drop = FALSE], offset[plain])
+
+  timed <- given & !is.na(zone) & !is.na(bound[, "tzhour"])
+  for (z in unique(zone[timed])) {
+    i <- which(timed & zone == z)
+    bound[i, clock_fields] <- zone_clock(bound[i, , drop = FALSE], z)
+  }
   bound
 }
 
