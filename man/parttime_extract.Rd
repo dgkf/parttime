@@ -64,7 +64,7 @@ internal matrix.
 }
 \examples{
 x <- as.parttime(c("2019", "2019-02", "2019-02-02"))
-# <partial_time<YMDhms+tz>[3]>
+# <partial_time<YMDhmsZ>[3]>
 # [1] "2019"       "2019-02"    "2019-02-02"
 
 x[, c(1, 3)]
@@ -84,15 +84,15 @@ x[, "month", drop = FALSE]
 # 2019-02-02     2
 
 x <- as.parttime(c("2019", "2019-02", "2019-02-02"))
-# <partial_time<YMDhms+tz>[3]>
+# <partial_time<YMDhmsZ>[3]>
 # [1] "2019"       "2019-02"    "2019-02-02"
 
 x[c(1, 3)] <- as.parttime(c("2000", "1999"))
-# <partial_time<YMDhms+tz>[3]>
+# <partial_time<YMDhmsZ>[3]>
 # [1] "2000"    "2019-02" "1999"
 
 x[,"month"] <- 3
-# <partial_time<YMDhms+tz>[3]>
+# <partial_time<YMDhmsZ>[3]>
 # [1] "2000-03" "2019-03" "1999-03"
 
 # a position past the end lengthens the vector
