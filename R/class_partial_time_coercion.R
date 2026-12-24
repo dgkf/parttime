@@ -380,8 +380,7 @@ vec_cast.partial_time.matrix <- function(x, to, ..., on.na = "warning") {
 
 
 
-coerce_partial_time_to_POSIXlt <- function(x, tz = "GMT", ..., warn = TRUE) {
-  if (warn) warn_partial(x)
+coerce_partial_time_to_POSIXlt <- function(x, tz = "GMT", ...) {
   m <- vctrs::field(x, "pttm_mat")
 
   # The instant is counted in seconds from 1970-01-01 00:00 UTC by arithmetic
@@ -487,7 +486,7 @@ iso8601_text <- function(m) {
   if (any(fractional)) {
     stop(
       "A partial_time with a fractional ",
-      spoken_list(whole[colSums(fractional) > 0], quote = TRUE),
+      spoken_list(whole[colSums(fractional) > 0]),
       " cannot be written as text: only the seconds may hold a fraction.",
       call. = FALSE
     )
@@ -637,7 +636,7 @@ as.matrix.partial_time <- function(x, ...) {
 #' @export
 as.POSIXlt.partial_time <- function(x, ..., warn = TRUE) {
   if (warn) warn_partial(x)
-  coerce_partial_time_to_POSIXlt(x, ..., warn = FALSE)
+  coerce_partial_time_to_POSIXlt(x, ...)
 }
 
 

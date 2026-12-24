@@ -4,14 +4,11 @@
 \alias{propagate_na}
 \title{Propegate field missingness from higher to lower resolution}
 \usage{
-propagate_na(x, keep_tz = FALSE)
+propagate_na(x)
 }
 \arguments{
 \item{x}{a vector of parttime objects with days which may exceed viable days
 of month}
-
-\item{keep_tz}{logical indicating whether to retain timezone fields, even if
-other fields are missing}
 }
 \value{
 a \code{partial_time} vector with missingness propagated to lower

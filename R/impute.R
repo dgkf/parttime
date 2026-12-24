@@ -396,7 +396,7 @@ unknown_before <- function(x, up_to) {
   if (!is.character(up_to) || length(up_to) != 1L || !up_to %in% field_long_names) {
     stop(errorCondition(
       paste0(
-        "`up_to` must be one of ", spoken_list(field_long_names, quote = TRUE), "."
+        "`up_to` must be one of ", spoken_list(field_long_names), "."
       ),
       class = c("parttime_invalid_argument", "parttime_error")
     ))
@@ -431,7 +431,7 @@ assert_valid_impute_fields <- function(m) {
 resolution_field <- function(res) {
   if (!is.character(res) || length(res) != 1 || !res %in% datetime_parts) {
     stop(
-      "`res` must be one of ", spoken_list(datetime_parts, quote = TRUE),
+      "`res` must be one of ", spoken_list(datetime_parts),
       ", or NULL to impute every field",
       if (is.character(res) && length(res) == 1) paste0("; it is \"", res, "\""),
       ".",

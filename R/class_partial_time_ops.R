@@ -379,7 +379,6 @@ uncertain_offset_fields <- function(x) {
   differ <- known & earliest[, fields, drop = FALSE] != latest[, fields, drop = FALSE]
   # a field below an uncertain one is uncertain too
   uncertain <- t(apply(differ, 1, cumsum)) > 0
-  if (length(fields) == 1L) uncertain <- t(uncertain)
   sub <- m[rows, fields, drop = FALSE]
   sub[uncertain] <- NA
   m[rows, fields] <- sub

@@ -213,19 +213,19 @@ as_field_matrix <- function(x) {
     "its columns are not named"
   } else {
     c(
-      if (length(absent)) paste0("it has no ", spoken_list(absent, quote = TRUE)),
+      if (length(absent)) paste0("it has no ", spoken_list(absent)),
       if (length(repeated)) {
-        paste0("it has more than one ", spoken_list(repeated, quote = TRUE))
+        paste0("it has more than one ", spoken_list(repeated))
       },
       if (length(extra)) {
-        paste0("it has ", spoken_list(extra, quote = TRUE), ", which is not a field")
+        paste0("it has ", spoken_list(extra), ", which is not a field")
       }
     )
   }
   if (length(problems)) {
     stop(
       "A matrix cast to a partial_time has one named column for each of ",
-      spoken_list(datetime_parts, quote = TRUE), ", in any order, but ",
+      spoken_list(datetime_parts), ", in any order, but ",
       paste(problems, collapse = "; "), ".",
       call. = FALSE
     )
@@ -364,7 +364,7 @@ checked_partial_time <- function(fields, on.na = "warning", judge_offset = TRUE)
   invalid <- !is.na(reason)
   if (any(invalid)) {
     fields[invalid, ] <- NA
-    stops <- identical(signal, stop_user) || identical(signal, stop)
+    stops <- identical(signal, stop)
     report_na(signal, invalid_datetime_message(reason, made_na = !stops), "parttime_impossible_date")
   }
 
@@ -412,8 +412,8 @@ on_na_handler <- function(on.na) {
 
   if (is.character(on.na) && length(on.na) == 1L) {
     on.na <- switch(on.na,
-      warning = warn_user,
-      error = stop_user,
+      warning = warning,
+      error = stop,
       suppress = identity,
       NULL
     )
@@ -431,26 +431,17 @@ on_na_handler <- function(on.na) {
 
 
 
-# `warning()` and `stop()` for a condition about the values a user gave.  They
-# name no call: the call would be the internal cast the values went through.
-warn_user <- function(...) {
-  warning(..., call. = FALSE)
-}
-
 # Signal `message` through `on.na` (from on_na_handler()): the warning and the
 # error of `on.na` carry `class`, the warning becoming an error where the
 # option parttime.as_error names it, and any other function is given the
 # message alone
 report_na <- function(on.na, message, class) {
-  if (identical(on.na, warn_user) || identical(on.na, warning)) {
+  if (identical(on.na, warning)) {
     signal_parttime(message, class)
-  } else if (identical(on.na, stop_user) || identical(on.na, stop)) {
+  } else if (identical(on.na, stop)) {
     stop(errorCondition(message, class = c(class, "parttime_error"), call = NULL))
   } else {
     on.na(message)
   }
 }
 
-stop_user <- function(...) {
-  stop(..., call. = FALSE)
-}

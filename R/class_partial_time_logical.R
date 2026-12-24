@@ -44,7 +44,7 @@ validate_res <- function(x, res) {
       res %% 1 != 0 || res < 1 || res > length(cols)) {
     stop(errorCondition(
       paste0(
-        "The resolution must be one of ", spoken_list(cols, quote = TRUE),
+        "The resolution must be one of ", spoken_list(cols),
         ", or a whole number from 1 to ", length(cols), "."
       ),
       class = c("parttime_invalid_argument", "parttime_error")

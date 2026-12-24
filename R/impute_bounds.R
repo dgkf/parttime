@@ -110,10 +110,9 @@ nearest_consistent <- function(known, bound, direction) {
     candidate <- known
     candidate[prefix] <- bound[prefix]
 
-    if (k == 7L) {
-      if (valid_clock(candidate)) return(candidate)
-      next
-    }
+    # every field equal to the bound's where known: the bound itself, a real
+    # clock time (read_bound())
+    if (k == 7L) return(candidate)
 
     for (v in field_steps(known[k], bound[k], clock_fields[[k]], after)) {
       candidate[k] <- v
@@ -126,14 +125,13 @@ nearest_consistent <- function(known, bound, direction) {
 
 # The values of field `field` past `from` to try, nearest first: the known
 # value if it is past, else each whole value past it within the field's range.
-# A second is continuous, so an unknown one past the bound's is found by the
-# bound itself, not here.
+# An unknown second is never tried here: where every field before it is the
+# bound's, nearest_consistent() takes the bound itself.
 field_steps <- function(known, from, field, after) {
   if (!is.na(known)) {
     past <- if (after) known > from else known < from
     return(if (past) known else numeric(0))
   }
-  if (field == "sec") return(numeric(0))
   range <- switch(
     field,
     year = if (after) c(1, 8) else c(-1, -8),

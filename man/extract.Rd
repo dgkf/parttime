@@ -12,8 +12,8 @@ extract(x, ..., drop = TRUE, envir = parent.frame())
 
 \item{...}{pased to \code{[}}
 
-\item{drop}{whether to drop dimensions, a logical or numeric vector of
-dimensions to drop}
+\item{drop}{whether to drop dimensions, \code{TRUE} or \code{FALSE}, or the numbers
+of the dimensions to drop}
 
 \item{envir}{environment in which to evaluate \code{[} call}
 }

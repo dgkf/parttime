@@ -13,7 +13,7 @@ min_max_handler <- function(f, fname, ..., na.rm = FALSE, na.warn = TRUE) {
   all_na <- colSums(!is.na(fields)) == 0
   if (na.rm && na.warn && any(all_na)) {
     warning("no non-missing arguments for parttime fields ",
-      spoken_list(colnames(fields)[all_na], quote = TRUE),
+      spoken_list(colnames(fields)[all_na]),
       "; leaving as NA.")
   }
 

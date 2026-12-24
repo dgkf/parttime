@@ -80,7 +80,7 @@ warn_partial <- function(x, ..., skip = FALSE) {
   warning(simpleWarning(
     wrap(
       "Converting a partial_time that is missing ",
-      spoken_list(lacking, quote = TRUE),
+      spoken_list(lacking),
       sprintf(" (%.f of %.f values). ", sum(partial), length(partial)),
       "A missing hour, minute or second is read as zero, and a value with no ",
       "year, month, day or UTC offset converts to NA. To choose the missing ",
@@ -93,13 +93,11 @@ warn_partial <- function(x, ..., skip = FALSE) {
 
 
 
-spoken_list <- function(x, quote = FALSE, oxford = FALSE) {
-  if (identical(quote, FALSE)) quote <- ""
-  else if (isTRUE(quote)) quote <- "\""
-
+# `x` quoted and listed as "a", "b" and "c"
+spoken_list <- function(x) {
+  quote <- "\""
   paste0(
     if (length(x) > 1) paste0(quote, x[-length(x)], quote, collapse = ", "),
-    if (length(x) > 1 && oxford) ",",
     if (length(x) > 1) " and ",
     paste0(quote, x[length(x)], quote))
 }
@@ -137,8 +135,8 @@ format_vector <- function(x) {
 #'
 #' @param x array or matrix to extract from
 #' @param ... pased to \code{[}
-#' @param drop whether to drop dimensions, a logical or numeric vector of
-#'   dimensions to drop
+#' @param drop whether to drop dimensions, `TRUE` or `FALSE`, or the numbers
+#'   of the dimensions to drop
 #' @param envir environment in which to evaluate \code{[} call
 #'
 #' @keywords internal
@@ -148,14 +146,8 @@ extract <- function(x, ..., drop = TRUE, envir = parent.frame()) {
   args <- args[names(args) == ""]
 
   if (is.logical(drop)) {
-    if (length(drop) == 1)
-      return(do.call("[", append(append(list(x), args), list(drop = drop)), envir = envir))
-    else if (length(drop) == length(dim(x)))
-      drop <- which(drop)
+    return(do.call("[", append(append(list(x), args), list(drop = drop)), envir = envir))
   }
-
-  if (!is.numeric(drop))
-    stop("argument `drop` must be either logical of length 1 or numeric")
 
   x <- do.call("[", append(append(list(x), args), list(drop = FALSE)), envir = envir)
   drop <- 1:length(dim(x)) %in% drop & dim(x) == 1

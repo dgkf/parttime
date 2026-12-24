@@ -298,9 +298,10 @@ test_that("as.timespan() reports unread text as `on.na` says", {
 })
 
 test_that("on_na_handler() gives the function that `on.na` names", {
-  # the named ones signal without the internal call the values went through
-  expect_identical(on_na_handler("warning"), warn_user)
-  expect_identical(on_na_handler("error"), stop_user)
+  # the named ones are base warning() and stop(); report_na() signals in
+  # their place, with a class and no call
+  expect_identical(on_na_handler("warning"), warning)
+  expect_identical(on_na_handler("error"), stop)
   expect_identical(on_na_handler("suppress"), identity)
   expect_identical(on_na_handler(NULL), identity)
   expect_identical(on_na_handler(message), message)

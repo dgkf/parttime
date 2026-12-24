@@ -33,7 +33,7 @@ parse_to_parttime_matrix <- function(dates, regex = re_iso8601) {
     stop(errorCondition(
       paste0(
         "The regular expression must name at least one capture group for a ",
-        "field, among ", spoken_list(datetime_parts, quote = TRUE),
+        "field, among ", spoken_list(datetime_parts),
         ", such as \"^(?<year>\\d{4})$\"."
       ),
       class = c("parttime_invalid_argument", "parttime_error"),
@@ -52,10 +52,6 @@ parse_to_parttime_matrix <- function(dates, regex = re_iso8601) {
 
 
 clean_parsed_parttime_matrix <- function(m) {
-  if (is.parttime(m)) {
-    return(m)
-  }
-
   if (!all(datetime_parts %in% colnames(m))) {
     m <- complete_parsed_parttime_matrix(m)
   }
@@ -175,7 +171,7 @@ report_unparsed <- function(on.na, x, res, parsed_known, impossible = NULL,
   read <- failed & (impossible | parsed_known)
   unread <- failed & !read
   if (any(read)) {
-    stops <- identical(on.na, stop_user) || identical(on.na, stop)
+    stops <- identical(on.na, stop)
     header <- if (stops) {
       "Values name no real date-time "
     } else {
@@ -238,25 +234,6 @@ parse_failure_message <- function(input, output,
 #'
 sample_date_string_styles <- function(x) {
   fingerprints <- gsub("\\d", " ", trimws(x))
-  which(!duplicated(fingerprints))
-}
-
-
-
-#' Find unique forms of missingness
-#'
-#' @param x A `partial_time` vector
-#' @return The indices of the first instance of unique forms of missingness
-#'
-#' @examples
-#' x <- as.parttime(c("2022", "2023", "2021-01", "2024-12"))
-#' x[parttime:::sample_partial_styles(x)]
-#'
-#' @keywords internal
-#'
-sample_partial_styles <- function(x) {
-  weights <- 2 ^ seq(0, ncol(vctrs::field(x, "pttm_mat")) - 1)
-  fingerprints <- is.na(vctrs::field(x, "pttm_mat")) %*% weights
   which(!duplicated(fingerprints))
 }
 

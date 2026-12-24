@@ -112,9 +112,9 @@ as_error_classes <- function() {
     stop(errorCondition(
       paste0(
         "The option `parttime.as_error` must be a character vector of ",
-        "the classes ", spoken_list(parttime_warning_classes, quote = TRUE),
+        "the classes ", spoken_list(parttime_warning_classes),
         if (length(unknown) && !anyNA(unknown)) {
-          paste0("; it names ", spoken_list(unknown, quote = TRUE))
+          paste0("; it names ", spoken_list(unknown))
         },
         "."
       ),
