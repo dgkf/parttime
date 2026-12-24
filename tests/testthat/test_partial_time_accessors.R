@@ -464,8 +464,8 @@ test_that("`tz<-` takes minutes, keeps the other fields and refuses a zone name"
   expect_identical(unname(vctrs::field(x, "pttm_mat")[, "tzhour"]), c(5.5, -9.5))
   expect_identical(datetime_fields(x), before)
 
-  expect_error(tz(x) <- "America/New_York", "offset in minutes")
-  expect_error(tz(x) <- "+0530", "offset in minutes")
+  expect_error(tz(x) <- "America/New_York", "offset in minutes", class = "parttime_invalid_argument")
+  expect_error(tz(x) <- "+0530", "offset in minutes", class = "parttime_invalid_argument")
 })
 
 test_that("`tz<-` takes a fraction of a minute and an offset of any size", {

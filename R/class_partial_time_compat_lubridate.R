@@ -448,10 +448,14 @@ tz.partial_time <- function(x, ...) {
 #' @export
 `tz<-.partial_time` <- function(x, value) {
   if (is.character(value)) {
-    stop(
-      "`tz(x) <- value` takes a UTC offset in minutes, such as 330 for ",
-      "+05:30. A time zone name or an offset as text is not supported."
-    )
+    stop(errorCondition(
+      paste0(
+        "`tz(x) <- value` takes a UTC offset in minutes, such as 330 for ",
+        "+05:30. A time zone name or an offset as text is not supported."
+      ),
+      class = c("parttime_invalid_argument", "parttime_error"),
+      call = NULL
+    ))
   }
   set_field(x, "tzhour", field_value(value, "tzhour", length(x)) / 60)
 }
