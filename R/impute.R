@@ -14,7 +14,9 @@
 #'   option `parttime.assume_tz_offset` is (see [parttime_options]).  A value
 #'   given a zone takes the offset that the zone has at the value's imputed
 #'   local date-time, so that New York gives -04:00 in June 2001 and -05:00
-#'   in January.  A local time that the zone skips, as its clocks are put
+#'   in January.  A value read from text has the assumed offset, UTC by
+#'   default, so it takes a zone only where that option is `NA`.  A local
+#'   time that the zone skips, as its clocks are put
 #'   forward, takes the offset after the change; one it shows twice, as they
 #'   are put back, gets an unknown offset, since either is possible.  The
 #'   offset is read to the minute.  Text that is neither an offset nor a
@@ -116,8 +118,10 @@
 #' # impute the day only, leaving NA where the month is unknown
 #' impute_date_min(as.parttime(c("2020-11", "2020")), up_to = "day")
 #'
-#' # a time zone name: each value takes the offset the zone has then
-#' impute_time_mid(as.parttime(c("2001-06", "2001-01")), tz = "America/New_York")
+#' # a time zone name: each value with no offset takes the offset the zone
+#' # has then (a value read from text takes the assumed offset, UTC unless
+#' # the option parttime.assume_tz_offset says otherwise)
+#' impute_time_mid(parttime(2001, c(6, 1), tzhour = NA), tz = "America/New_York")
 #'
 #' @rdname impute_time
 #'
