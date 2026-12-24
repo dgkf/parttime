@@ -38,7 +38,7 @@ does not, so such a value is read back with
 \code{as.parttime(text, format = parse_cdisc_datetime)}.
 \item A year below 0000 is written with a \code{-} and a year above 9999 with a \code{+},
 with four digits at least: \code{"-0044"}, \code{"-12345"}, \code{"+12345"}.  A year of
-five or more digits is an expanded year of ISO 8601, which the default
+five or six digits is an expanded year of ISO 8601, which the default
 parser reads only when asked, so such a value is read back with
 \code{as.parttime(text, expanded_years = TRUE)}.
 \item A missing value is \code{NA_character_}.
@@ -52,6 +52,8 @@ and never as another value.  The values written in such a form are:
 month 2019-03 or the date 2019-03-04 at +05:30 when UTC is assumed, which
 are written \code{"2019+05:30"}, \code{"2019-03+05:30"} and \code{"2019-03-04+05:30"}.
 ISO 8601 has an offset only after a time;
+\item a year of seven digits or more, beyond -999999 to +999999, the range of
+the expanded years that the default parser reads;
 \item a value with a field unknown before a known one and a signed year,
 \code{"-0044---15"} or \code{"+12345---15"}.  The CDISC parser does not read a
 signed year;

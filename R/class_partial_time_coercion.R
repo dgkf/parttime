@@ -42,7 +42,7 @@
 #' @param ... Additional arguments passed to `format` when a function is
 #'   provided.  The default parser takes `warn` and `expanded_years`: with
 #'   `expanded_years = TRUE` it also reads a year below 0000 or above 9999
-#'   written with a sign and five or more digits, such as `"+12345"`.  See
+#'   written with a sign and five or six digits, such as `"+12345"`.  See
 #'   [parse_iso8601_datetime()].
 #'
 #' @return `parttime` vector. See the Details section of \link{parttime} for
@@ -428,7 +428,7 @@ coerce_partial_time_to_POSIXlt <- function(x, tz = "GMT", ..., warn = TRUE) {
 #'   `as.parttime(text, format = parse_cdisc_datetime)`.
 #' * A year below 0000 is written with a `-` and a year above 9999 with a `+`,
 #'   with four digits at least: `"-0044"`, `"-12345"`, `"+12345"`.  A year of
-#'   five or more digits is an expanded year of ISO 8601, which the default
+#'   five or six digits is an expanded year of ISO 8601, which the default
 #'   parser reads only when asked, so such a value is read back with
 #'   `as.parttime(text, expanded_years = TRUE)`.
 #' * A missing value is `NA_character_`.
@@ -441,6 +441,8 @@ coerce_partial_time_to_POSIXlt <- function(x, tz = "GMT", ..., warn = TRUE) {
 #'   month 2019-03 or the date 2019-03-04 at +05:30 when UTC is assumed, which
 #'   are written `"2019+05:30"`, `"2019-03+05:30"` and `"2019-03-04+05:30"`.
 #'   ISO 8601 has an offset only after a time;
+#' * a year of seven digits or more, beyond -999999 to +999999, the range of
+#'   the expanded years that the default parser reads;
 #' * a value with a field unknown before a known one and a signed year,
 #'   `"-0044---15"` or `"+12345---15"`.  The CDISC parser does not read a
 #'   signed year;

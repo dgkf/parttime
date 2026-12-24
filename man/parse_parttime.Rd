@@ -29,7 +29,11 @@ by \code{\link[=as.parttime]{as.parttime()}} through \code{on.na}, whatever \cod
 \item{expanded_years}{A \code{logical}: whether \code{parse_iso8601_datetime()} also
 reads a year below 0000 or above 9999, which ISO 8601 writes with a sign
 and five or more digits (\code{"+12345"}, \code{"-12345-06-07"}) by agreement
-between the parties that exchange the text.  Such a year is read in the
+between the parties that exchange the text.  Up to six digits are read,
+so the years run from -999999 to +999999; a signed year of seven digits
+or more is not parsed.  That also keeps a signed date in the basic form,
+such as \code{"+120190607"}, from being read as one large year.  Such a year
+is read in the
 extended form, with \code{-} between the parts of the date, or as a year
 alone, and not in the basic form, where the digits of the year could not
 be told from those of the month.  By default it is not read.  A year of

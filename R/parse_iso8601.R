@@ -1,6 +1,6 @@
 #' slightly modified from parsedate - added 'secfrac' capture group
 #'
-#' `re_iso8601_expanded` also reads an expanded year, a sign and five or more
+#' `re_iso8601_expanded` also reads an expanded year, a sign and five or six
 #' digits, when the date is in the extended form or is a year alone.  In the
 #' basic form the digits of the year could not be told from the month's.
 #'
@@ -65,7 +65,7 @@ re_iso8601 <- paste0(
 re_iso8601_expanded <- paste0(
   "^\\s*",
   # four digits first, so that what the default reads is read the same way
-  "(?<year>[\\+-]?\\d{4}(?!\\d{2}\\b)|[\\+-]\\d{5,}(?=-|$))",
+  "(?<year>[\\+-]?\\d{4}(?!\\d{2}\\b)|[\\+-]\\d{5,6}(?=-|$))",
   re_iso8601_date_time
 )
 
@@ -84,7 +84,11 @@ re_iso8601_expanded <- paste0(
 #' @param expanded_years A `logical`: whether `parse_iso8601_datetime()` also
 #'   reads a year below 0000 or above 9999, which ISO 8601 writes with a sign
 #'   and five or more digits (`"+12345"`, `"-12345-06-07"`) by agreement
-#'   between the parties that exchange the text.  Such a year is read in the
+#'   between the parties that exchange the text.  Up to six digits are read,
+#'   so the years run from -999999 to +999999; a signed year of seven digits
+#'   or more is not parsed.  That also keeps a signed date in the basic form,
+#'   such as `"+120190607"`, from being read as one large year.  Such a year
+#'   is read in the
 #'   extended form, with `-` between the parts of the date, or as a year
 #'   alone, and not in the basic form, where the digits of the year could not
 #'   be told from those of the month.  By default it is not read.  A year of

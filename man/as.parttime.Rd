@@ -12,7 +12,7 @@ as.parttime(x, ..., format = parse_iso8601_datetime, on.na = "warning")
 \item{...}{Additional arguments passed to \code{format} when a function is
 provided.  The default parser takes \code{warn} and \code{expanded_years}: with
 \code{expanded_years = TRUE} it also reads a year below 0000 or above 9999
-written with a sign and five or more digits, such as \code{"+12345"}.  See
+written with a sign and five or six digits, such as \code{"+12345"}.  See
 \code{\link[=parse_iso8601_datetime]{parse_iso8601_datetime()}}.}
 
 \item{format}{a \code{function} or \code{character} value that reads a character

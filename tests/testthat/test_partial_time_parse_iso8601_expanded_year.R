@@ -1,6 +1,7 @@
 # ISO 8601 writes a year below 0000 or above 9999 with a sign and five or more
 # digits, by agreement between the parties.  It is read only with
-# `expanded_years = TRUE`, in the extended form or as a year alone.
+# `expanded_years = TRUE`, in the extended form or as a year alone, with five
+# or six digits.
 
 expanded <- function(x) {
   unname(as.matrix(as.parttime(x, expanded_years = TRUE, warn = FALSE)))
@@ -182,4 +183,26 @@ test_that("the dates the review found wrong are converted exactly", {
     class = "parttime_impossible_date"
   )
   expect_true(is.na(x))
+})
+
+test_that("an expanded year has at most six digits", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  expect_identical(
+    expanded(c("+999999", "-999999", "+123456", "+999999-12-31", "-999999-01"))[, 1:3],
+    rbind(
+      c(999999, NA, NA), c(-999999, NA, NA), c(123456, NA, NA),
+      c(999999, 12, 31), c(-999999, 1, NA)
+    )
+  )
+  # beyond the cap, and signed dates in the basic form that would otherwise be
+  # read as one large year
+  beyond <- c(
+    "+1000000", "-1000000", "+1000000-01-01", "+1000000-W10",
+    "+120190607", "+123450607", "+1234567890123456789", "+10000000000-06-07"
+  )
+  for (text in beyond) {
+    reported <- warning_classes(x <- as.parttime(text, expanded_years = TRUE))
+    expect_identical(reported, "parttime_parse_failure", info = text)
+    expect_true(is.na(x), info = text)
+  }
 })
