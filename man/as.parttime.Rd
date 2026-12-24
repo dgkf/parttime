@@ -31,7 +31,9 @@ A \code{function} should accept a character vector and return a matrix of
 parttime components.  A \code{character} value is a Perl regular expression,
 read by \code{\link[=parse_to_parttime_matrix]{parse_to_parttime_matrix()}}, whose named capture groups give
 the components: \code{year}, \code{month}, \code{day}, \code{hour}, \code{min}, \code{sec} and
-\code{tzhour}, for example \code{format = "(?<year>\\\\d{4})"}.  A pattern may name
+\code{tzhour}, for example \code{format = "^(?<year>\\\\d{4})$"}.  Anchor the
+pattern with \code{^} and \code{$}: without them it may match part of the text, so
+that \code{"12345"} would be read as the year 1234.  A pattern may name
 only some of them, and the fields it does not name are unknown.
 
 The default parser reads ISO 8601 strictly, and does not read a month or
@@ -67,7 +69,7 @@ as.parttime(c("1985-10-18", "1991-08-23", "1996-09-26"))
 # <partial_time<YMDhmsZ>[3]>
 # [1] "1985-10-18" "1991-08-23" "1996-09-26"
 
-as.parttime(c("1234", "5678"), format = "(?<year>\\\\d{4})")
+as.parttime(c("1234", "5678"), format = "^(?<year>\\\\d{4})$")
 # <partial_time<YMDhmsZ>[2]>
 # [1] "1234" "5678"
 

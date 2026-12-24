@@ -21,7 +21,9 @@
 #'   parttime components.  A `character` value is a Perl regular expression,
 #'   read by [parse_to_parttime_matrix()], whose named capture groups give
 #'   the components: `year`, `month`, `day`, `hour`, `min`, `sec` and
-#'   `tzhour`, for example `format = "(?<year>\\d{4})"`.  A pattern may name
+#'   `tzhour`, for example `format = "^(?<year>\\d{4})$"`.  Anchor the
+#'   pattern with `^` and `$`: without them it may match part of the text, so
+#'   that `"12345"` would be read as the year 1234.  A pattern may name
 #'   only some of them, and the fields it does not name are unknown.
 #'
 #'   The default parser reads ISO 8601 strictly, and does not read a month or
@@ -53,7 +55,7 @@
 #' # <partial_time<YMDhmsZ>[3]>
 #' # [1] "1985-10-18" "1991-08-23" "1996-09-26"
 #'
-#' as.parttime(c("1234", "5678"), format = "(?<year>\\d{4})")
+#' as.parttime(c("1234", "5678"), format = "^(?<year>\\d{4})$")
 #' # <partial_time<YMDhmsZ>[2]>
 #' # [1] "1234" "5678"
 #'

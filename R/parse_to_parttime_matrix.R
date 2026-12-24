@@ -34,7 +34,7 @@ parse_to_parttime_matrix <- function(dates, regex = re_iso8601) {
       paste0(
         "The regular expression must name at least one capture group for a ",
         "field, among ", spoken_list(datetime_parts, quote = TRUE),
-        ", such as \"(?<year>\\d{4})\"."
+        ", such as \"^(?<year>\\d{4})$\"."
       ),
       class = c("parttime_invalid_argument", "parttime_error"),
       call = NULL

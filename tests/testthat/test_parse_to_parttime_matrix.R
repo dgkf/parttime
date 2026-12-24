@@ -62,3 +62,22 @@ test_that("a pattern that names no field is an error", {
     expect_error(parse_to_parttime_matrix("2020", regex = pattern), class = "parttime_invalid_argument")
   }
 })
+
+test_that("the pattern the error suggests is anchored, and reads no part of the text", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  err <- tryCatch(as.parttime("2020", format = "^(?<yr>\\d{4})$"), error = identity)
+  suggested <- sub('.*such as "(.*)"\\.$', "\\1", conditionMessage(err))
+  expect_identical(suggested, "^(?<year>\\d{4})$")
+
+  expect_identical(as.character(as.parttime("2020", format = suggested)), "2020")
+  # unanchored, the same group would read the year 1234 out of "12345"
+  expect_identical(
+    as.character(as.parttime("12345", format = "(?<year>\\d{4})")),
+    "1234"
+  )
+  expect_warning(
+    x <- as.parttime(c("12345", "x2020", "2020x"), format = suggested),
+    class = "parttime_parse_failure"
+  )
+  expect_identical(unname(is.na(x)), c(TRUE, TRUE, TRUE))
+})
