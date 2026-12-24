@@ -248,20 +248,37 @@ local_bounds <- function(bound, recorded, zones) {
   plain <- given & is.na(zone)
   bound[plain, ] <- bound_at_offset(bound[plain, , drop = FALSE], offset[plain])
 
+  # the instant of a bound with an offset read on a zone's clock, by which
+  # bounds are put in order (ordered_bounds())
+  instant <- rep(NA_real_, nrow(bound))
   timed <- given & !is.na(zone) & !is.na(bound[, "tzhour"])
+  instant[timed] <- clock_seconds(bound[timed, clock_fields, drop = FALSE]) - bound[timed, "tzhour"] * 3600
   for (z in unique(zone[timed])) {
     i <- which(timed & zone == z)
     bound[i, clock_fields] <- zone_clock(bound[i, , drop = FALSE], z)
   }
-  bound
+  structure(bound, instant = instant)
 }
 
-# Stop where a value has a `not_before` later than its `not_after`, both read
-# at its offset (local_bounds())
-assert_ordered_bounds <- function(lower, upper) {
-  if (is.null(lower) || is.null(upper)) return(invisible())
-  later <- which(clock_seconds(lower) > clock_seconds(upper))
-  if (!length(later)) return(invisible())
+# The bounds `lower` and `upper` of each value, read at its offset
+# (local_bounds()), checked to be in order: a `not_before` later than its
+# `not_after` is an error.  Bounds read on a zone's clock are compared as the
+# instants they are; where a zone shows both twice, as it puts its clocks
+# back, the later instant may read the earlier clock, and the two clock times
+# are then swapped, so that the value is imputed between them.
+ordered_bounds <- function(lower, upper) {
+  if (is.null(lower) || is.null(upper)) return(list(lower = lower, upper = upper))
+  clock_later <- clock_seconds(lower) > clock_seconds(upper)
+  instants <- !is.na(attr(lower, "instant")) & !is.na(attr(upper, "instant"))
+  later <- ifelse(instants, attr(lower, "instant") > attr(upper, "instant"), clock_later)
+  later <- which(later)
+  if (!length(later)) {
+    swap <- which(instants & clock_later)
+    turned <- lower[swap, , drop = FALSE]
+    lower[swap, ] <- upper[swap, ]
+    upper[swap, ] <- turned
+    return(list(lower = lower, upper = upper))
+  }
   stop(errorCondition(
     paste0(
       "`not_before` is later than `not_after` for ", length(later), " value",

@@ -19,7 +19,11 @@
 #'   time that the zone skips, as its clocks are put
 #'   forward, takes the offset after the change; one it shows twice, as they
 #'   are put back, gets an unknown offset, since either is possible.  The
-#'   offset is read to the minute.  Text that is neither an offset nor a
+#'   zone is read to the second and the offset written to the minute,
+#'   truncated, so a local time shown twice by offsets a few seconds apart,
+#'   as in a change of local mean time, gets an unknown offset too.  Text or
+#'   numbers of another class, such as `I("+0530")`, are read as their
+#'   values; a factor, a date or a date-time is an error.  Text that is neither an offset nor a
 #'   zone name, such as a misspelt name, is an error of class
 #'   `parttime_invalid_argument`.  When `res` stops before the offset, the
 #'   offset of `time` is set aside and `tz` is imputed in its place.  An offset
@@ -69,7 +73,11 @@
 #' Where both bounds are given:
 #'
 #' * a `not_before` later than the `not_after` of the same value, both read
-#'   at the value's offset, is an error of class `parttime_invalid_argument`;
+#'   at the value's offset, is an error of class `parttime_invalid_argument`.
+#'   With a time zone name in `tz`, bounds with an offset are compared as
+#'   instants; where both fall in an hour the zone shows twice, the later
+#'   instant may read the earlier clock time, and the value is then imputed
+#'   between the two clock times, the earlier first;
 #' * a bound that no time the value allows meets on its own is set aside, and
 #'   the other is kept;
 #' * where each is met on its own but no time the value allows meets both,
@@ -278,7 +286,9 @@ impute_fitted <- function(x, time, tz, dots, res = NULL, fit, up_to = "year",
   zones <- impute_zones(tz, length(x))
   lower <- local_bounds(not_before, recorded, zones)
   upper <- local_bounds(not_after, recorded, zones)
-  assert_ordered_bounds(lower, upper)
+  bounds <- ordered_bounds(lower, upper)
+  lower <- bounds$lower
+  upper <- bounds$upper
 
   result <- impute_parttime(x, time, tz, dots, res, fit, up_to)
   mode <- if (mid) "mid" else if (identical(fit, "later")) "min" else "max"

@@ -128,3 +128,53 @@ test_that("the option parttime.assume_tz_offset still refuses a zone name", {
   withr::local_options(parttime.assume_tz_offset = "America/New_York")
   expect_error(as.parttime("2001-06-15T10:00"), "A time zone name is supported only by the `tz` of the imputation functions", class = "parttime_invalid_argument")
 })
+
+test_that("tz of another class is read as its text or numbers", {
+  withr::local_options(parttime.assume_tz_offset = NA)
+  x <- parttime(2001, 6, 15, tzhour = NA)
+  expect_identical(tzhour(impute_time_mid(x, tz = I("+0530"))), 5.5)
+  expect_identical(tzhour(impute_time_mid(x, tz = I("America/New_York"))), -4)
+  expect_identical(tzhour(impute_time_mid(x, tz = structure("+0545", class = c("glue", "character")))), 5.75)
+  expect_identical(tzhour(impute_time_mid(x, tz = I(330))), 5.5)
+  expect_identical(tzhour(impute_time_mid(x, tz = I(NA))), NA_real_)
+  for (bad in list(factor("UTC"), as.Date("2001-01-01"), as.POSIXct("2001-01-01", tz = "UTC"), as.difftime(30, units = "mins"))) {
+    expect_error(impute_time_mid(x, tz = bad), "`tz` must be one offset or time zone name", class = "parttime_invalid_argument")
+  }
+})
+
+test_that("offsets with seconds are read exactly at a change", {
+  withr::local_options(parttime.assume_tz_offset = NA)
+  # Monrovia moved from -00:44:30 to +00:00 at 00:00 on 7 January 1972,
+  # skipping 00:00 to 00:44:30, which takes the offset after the change
+  expect_identical(tzhour(impute_time_min(parttime(1972, 1, 7, tzhour = NA), tz = "Africa/Monrovia")), 0)
+  expect_identical(tzhour(impute_time_min(parttime(1972, 1, 6, tzhour = NA), tz = "Africa/Monrovia")), -44 / 60)
+  # Amsterdam moved from +01:19:32 to +01:20 at 00:00 on 1 July 1937,
+  # skipping 28 seconds; the offset is written to the minute, truncated
+  amsterdam <- function(clock) {
+    tzhour(impute_time(parttime(1937, c(6, 7), c(30, 1), tzhour = NA), clock, tz = "Europe/Amsterdam"))
+  }
+  expect_identical(amsterdam("2000-01-01T00:00:00"), c(1 + 19 / 60, 1 + 20 / 60))
+  expect_identical(amsterdam("2000-01-01T23:59:59"), c(1 + 19 / 60, 1 + 20 / 60))
+})
+
+test_that("bounds in a repeated hour are compared as instants", {
+  withr::local_options(parttime.assume_tz_offset = NA)
+  # 05:30Z is 01:30 at -04:00 and 06:10Z is 01:10 at -05:00, both in the hour
+  # New York showed twice on 7 November 2021
+  lo <- as.POSIXct("2021-11-07 05:30", tz = "UTC")
+  hi <- as.POSIXct("2021-11-07 06:10", tz = "UTC")
+  out <- impute_time_mid(as.parttime("2021-11"), tz = "America/New_York", not_before = lo, not_after = hi)
+  # the clock times are taken in order, from 01:10 to 01:30
+  expect_identical(fields(out)[1, ], c(2021, 11, 7, 1, 30, 0, NA))
+  out <- impute_time_mid(as.parttime("2021-11-07T01"), tz = "America/New_York", not_before = lo, not_after = hi)
+  # its middle, 01:30, is within them
+  expect_identical(fields(out)[1, 1:6], c(2021, 11, 7, 1, 30, 0))
+  # with an offset, as before
+  out <- impute_time_mid(as.parttime("2021-11"), tz = "-0400", not_before = lo, not_after = hi)
+  expect_identical(fields(out)[1, ], c(2021, 11, 7, 2, 10, 0, -4))
+  # instants out of order are still an error
+  expect_error(
+    impute_time_mid(as.parttime("2021-11"), tz = "America/New_York", not_before = hi, not_after = lo),
+    "`not_before` is later than `not_after`", class = "parttime_invalid_argument"
+  )
+})

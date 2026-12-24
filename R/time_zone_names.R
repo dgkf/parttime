@@ -16,7 +16,12 @@
 #'   none)
 #' @noRd
 impute_zones <- function(tz, n) {
-  ok_type <- is.atomic(tz) && !is.object(tz) &&
+  # text or numbers of another class, such as I("+0530") or a glue string,
+  # are read as their values; a factor, and a date-time or a duration, whose
+  # numbers are not minutes, are refused
+  time_class <- inherits(tz, c("factor", "Date", "POSIXt", "difftime"))
+  if (is.atomic(tz) && !time_class) tz <- unclass(tz)
+  ok_type <- is.atomic(tz) && !time_class &&
     (is.numeric(tz) || is.character(tz) || (is.logical(tz) && all(is.na(tz))))
   if (!ok_type || !length(tz) || !(length(tz) %in% c(1L, n))) {
     stop_bad_tz(paste0(
@@ -69,7 +74,10 @@ stop_bad_tz <- function(why) {
 #' zone show it.  A local time that the zone skips, in a change that puts its
 #' clocks forward, takes the offset after the change.  A local time that the
 #' zone shows twice, in a change that puts them back, takes `NA`, since either
-#' offset is possible.
+#' offset is possible.  The zone is read to the second and the offset returned
+#' to the minute, truncated as "%z" writes it, so that a local time shown twice
+#' by offsets a few seconds apart, as in a change of local mean time, is `NA`
+#' though both write as the same minute.
 #'
 #' @param local six clock fields, complete, for each date-time
 #' @param zone one time zone name
@@ -79,8 +87,8 @@ zone_offset_at_local <- function(local, zone) {
   as_utc <- clock_seconds(local)
   # the offsets in effect within a day of the local time; a local time is
   # shown with offset `o` where the zone has `o` at the instant it names with it
-  before <- zone_offset_at_instant(as_utc - 86400, zone)
-  after <- zone_offset_at_instant(as_utc + 86400, zone)
+  before <- zone_seconds_at_instant(as_utc - 86400, zone)
+  after <- zone_seconds_at_instant(as_utc + 86400, zone)
   shows <- zone_shows(as_utc, before, zone)
   shows_after <- zone_shows(as_utc, after, zone)
 
@@ -92,31 +100,33 @@ zone_offset_at_local <- function(local, zone) {
   out[!shows & shows_after] <- after[!shows & shows_after]
   # skipped: the clocks went from before the change straight past it
   skipped <- !shows & !shows_after
-  out[skipped] <- zone_offset_at_instant(as_utc[skipped] - before[skipped] * 60, zone)
-  out / 60
+  out[skipped] <- zone_seconds_at_instant(as_utc[skipped] - before[skipped], zone)
+  trunc(out / 60) / 60
 }
 
 # Whether the local times `as_utc` (seconds, as if at UTC) are shown by `zone`
-# with the offsets `offset` (minutes)
+# with the offsets `offset` (seconds)
 zone_shows <- function(as_utc, offset, zone) {
-  zone_offset_at_instant(as_utc - offset * 60, zone) == offset
+  zone_seconds_at_instant(as_utc - offset, zone) == offset
 }
 
-# The offset in minutes of `zone` at instants given as seconds since
-# 1970-01-01 00:00 UTC, read as the zone writes it with "%z", to the minute
-zone_offset_at_instant <- function(seconds, zone) {
+# The offset in whole seconds of `zone` at instants given as seconds since
+# 1970-01-01 00:00 UTC: the zone's clock at the instant, less the instant
+zone_seconds_at_instant <- function(seconds, zone) {
   if (!length(seconds)) return(numeric(0))
-  text <- format(
-    as.POSIXct(seconds, origin = "1970-01-01", tz = "UTC"), "%z", tz = zone
+  lt <- as.POSIXlt(.POSIXct(seconds, "UTC"), tz = zone)
+  clock <- cbind(
+    year = lt$year + 1900, month = lt$mon + 1, day = lt$mday,
+    hour = lt$hour, min = lt$min, sec = lt$sec
   )
-  read_offset_text(text)$minutes
+  round(clock_seconds(clock) - seconds)
 }
 
 # The clock of `zone` at the instants of complete field matrix rows `fields`
 # (with their offsets), as six clock fields
 zone_clock <- function(fields, zone) {
   instant <- clock_seconds(fields[, clock_fields, drop = FALSE]) - fields[, "tzhour"] * 3600
-  seconds_to_clock(instant + zone_offset_at_instant(instant, zone) * 60)
+  seconds_to_clock(instant + zone_seconds_at_instant(instant, zone))
 }
 
 

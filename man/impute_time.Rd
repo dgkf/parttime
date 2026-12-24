@@ -80,7 +80,11 @@ default, so it takes a zone only where that option is \code{NA}.  A local
 time that the zone skips, as its clocks are put
 forward, takes the offset after the change; one it shows twice, as they
 are put back, gets an unknown offset, since either is possible.  The
-offset is read to the minute.  Text that is neither an offset nor a
+zone is read to the second and the offset written to the minute,
+truncated, so a local time shown twice by offsets a few seconds apart,
+as in a change of local mean time, gets an unknown offset too.  Text or
+numbers of another class, such as \code{I("+0530")}, are read as their
+values; a factor, a date or a date-time is an error.  Text that is neither an offset nor a
 zone name, such as a misspelt name, is an error of class
 \code{parttime_invalid_argument}.  When \code{res} stops before the offset, the
 offset of \code{time} is set aside and \code{tz} is imputed in its place.  An offset
@@ -151,7 +155,11 @@ year: 1 March of an unknown year, not before 10 February 2020, is 1 March
 Where both bounds are given:
 \itemize{
 \item a \code{not_before} later than the \code{not_after} of the same value, both read
-at the value's offset, is an error of class \code{parttime_invalid_argument};
+at the value's offset, is an error of class \code{parttime_invalid_argument}.
+With a time zone name in \code{tz}, bounds with an offset are compared as
+instants; where both fall in an hour the zone shows twice, the later
+instant may read the earlier clock time, and the value is then imputed
+between the two clock times, the earlier first;
 \item a bound that no time the value allows meets on its own is set aside, and
 the other is kept;
 \item where each is met on its own but no time the value allows meets both,
