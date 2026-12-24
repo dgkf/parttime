@@ -82,7 +82,9 @@ vec_cast.partial_time <- function(x, to, ...) {
 #' @importFrom vctrs stop_incompatible_cast
 #' @exportS3Method vec_cast.partial_time default
 vec_cast.partial_time.default <- function(x, to, ...) {
-  if (!all(is.na(x) | is.null(x))) {
+  # Only missing values convert: `is.na()` of a list is TRUE for an element
+  # that is NA, which says nothing of what the list holds.
+  if (!is.null(x) && !(is.atomic(x) && all(is.na(x)))) {
     vctrs::stop_incompatible_cast(x, to, x_arg = "x", to_arg = "to")
   }
   # A missing value takes no assumed offset, as `vctrs::vec_init()` and a
@@ -339,31 +341,24 @@ vec_cast.partial_time.matrix <- function(x, to, ..., on.na = "warning") {
 coerce_partial_time_to_POSIXlt <- function(x, tz = "GMT", ..., warn = TRUE) {
   if (warn) warn_partial(x)
   m <- vctrs::field(x, "pttm_mat")
-  # The seconds are written whole and fraction together.  Formatted apart, the
-  # whole part rounds on its own: 0.7 gives "01" beside its ".700".
-  clock <- strptime(
-    sprintf(
-      "%04.f-%02.f-%02.fT%02.f:%02.f:%06.3f",
-      m[, "year"] %|NA|% 0,
-      m[, "month"] %|NA|% 0,
-      m[, "day"] %|NA|% 0,
-      m[, "hour"] %|NA|% 0,
-      m[, "min"] %|NA|% 0,
-      m[, "sec"] %|NA|% 0
-    ),
-    format = "%Y-%m-%dT%H:%M:%OS",
-    tz = "UTC",
-    ...
-  )
 
-  # The clock time is read as UTC and the offset then taken out by arithmetic,
-  # in whole minutes.  `strptime()` reads an offset through `%z` only within 14
-  # hours of UTC, and the local mean time of some zones is further from it.
-  offset_seconds <- unname(offset_minutes(m[, "tzhour"] %|NA|% 0) * 60)
-  out <- as.POSIXlt(as.POSIXct(clock) - offset_seconds, tz = tz)
+  # The instant is counted in seconds from 1970-01-01 00:00 UTC by arithmetic
+  # on the fields, not by reading them as text, which `strptime()` reads only
+  # for years 0 to 9999.  The second is rounded to the millisecond as a whole,
+  # so 59.9996 seconds carries into the next minute.  `sprintf()` rounds as
+  # the C library does, which breaks a tie such as 0.0005 differently by
+  # platform.
+  days <- civil_to_days(m[, "year"] %|NA|% 0, m[, "month"] %|NA|% 1) +
+    (m[, "day"] %|NA|% 1) - 1
+  seconds <- days * 86400 +
+    (m[, "hour"] %|NA|% 0) * 3600 +
+    (m[, "min"] %|NA|% 0) * 60 +
+    as.numeric(sprintf("%.3f", m[, "sec"] %|NA|% 0)) -
+    offset_minutes(m[, "tzhour"] %|NA|% 0) * 60
+  out <- as.POSIXlt(.POSIXct(unname(seconds), tz = "UTC"), tz = tz)
 
-  # A value with no year, month, day or offset names no instant.  The zero
-  # written for it above is not read: `strptime()` takes year 0 as a year.
+  # A value with no year, month, day or offset names no instant.  The zero put
+  # in above for a missing year would otherwise be read as year 0.
   # Parsing leaves the offset missing when `parttime.assume_tz_offset` is `NA`,
   # which asks that none be assumed.
   instant <- c("year", "month", "day", "tzhour")
@@ -565,11 +560,17 @@ as.matrix.partial_time <- function(x, ...) {
 #' written: `"2019-03-04T23:30-05:00"` is 04:30 UTC on 5 March, and converts to
 #' `2019-03-05`.
 #'
+#' The second is rounded to the millisecond, so a fraction below a millisecond
+#' is lost and 59.9996 seconds becomes the next minute:
+#' `"2024-03-10T23:59:59.9996Z"` converts to midnight and to the date
+#' `2024-03-11`.  [format()][format.partial_time] truncates the second to the
+#' millisecond instead, so it shows `23:59:59.999`.
+#'
 #' @param x A `partial_time` vector.
 #' @param tz The time zone whose clock the result is shown on.  It does not
 #'   change the instant.  `as.POSIXct()`, `as.POSIXlt()` and `as.double()` take
 #'   it through `...`.
-#' @param ... Further arguments passed to [strptime()].
+#' @param ... Ignored.
 #' @param warn `TRUE` (the default) to warn when a value is partial.
 #'
 #' @return `as.POSIXct()` gives a `POSIXct` vector, `as.POSIXlt()` a `POSIXlt`

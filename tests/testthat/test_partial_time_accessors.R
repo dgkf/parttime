@@ -511,3 +511,27 @@ test_that("assigning NA via a replacement accessor clears tzhour when no date or
   expect_identical(vctrs::vec_detect_missing(y), c(TRUE, FALSE))
   expect_identical(unname(y[, "tzhour"]), c(NA_real_, 0))
 })
+
+test_that("the accessors pass other objects to lubridate, which they mask", {
+  # parttime's generics mask lubridate's once parttime is attached after it,
+  # so a Date or a POSIXct reaching them must still get lubridate's answer.
+  d <- as.Date("2020-02-29")
+  ct <- as.POSIXct("2021-03-04 05:06:07", tz = "America/New_York")
+
+  expect_identical(parttime::year(d), 2020)
+  expect_identical(parttime::month(d), 2)
+  expect_identical(parttime::month(d, label = TRUE), lubridate::month(d, label = TRUE))
+  expect_identical(parttime::mday(d), 29L)
+  expect_identical(parttime::day(d), 29L)
+  expect_identical(parttime::hour(ct), 5L)
+  expect_identical(parttime::minute(ct), 6L)
+  expect_identical(parttime::second(ct), 7)
+  expect_identical(parttime::tz(ct), "America/New_York")
+
+  mday_set <- d
+  mday_set <- parttime::`mday<-`(mday_set, value = 3)
+  expect_identical(mday_set, as.Date("2020-02-03"))
+
+  tz_set <- parttime::`tz<-`(ct, value = "UTC")
+  expect_identical(tz_set, as.POSIXct("2021-03-04 05:06:07", tz = "UTC"))
+})

@@ -114,8 +114,16 @@ test_that("the accessors keep an empty vector empty and read a missing value as 
 
 test_that("an accessor has no method for a timespan", {
   span <- as.timespan(accessor_example())
-  expect_error(year(span), "no applicable method")
-  expect_error(tz(span), "no applicable method")
+  expect_error(year(span), class = "parttime_timespan_unsupported")
+  expect_error(tz(span), class = "parttime_timespan_unsupported")
+  setters <- c("year<-", "month<-", "day<-", "mday<-", "hour<-", "minute<-", "second<-", "tz<-")
+  for (setter in setters) {
+    expect_error(
+      getExportedValue("parttime", setter)(span, value = 1),
+      class = "parttime_timespan_unsupported",
+      info = setter
+    )
+  }
 })
 
 test_that("the method generators build a getter and a setter for one field", {
@@ -123,4 +131,18 @@ test_that("the method generators build a getter and a setter for one field", {
   x <- accessor_example()
   expect_identical(unname(gen_get_field_fn("month")(x)), 3)
   expect_identical(unname(gen_get_field_fn("month")(gen_set_field_fn("month")(x, 5))), 5)
+})
+
+test_that("a partial_time accessor refuses an argument beyond x", {
+  x <- as.parttime("2020-03-01T00:00Z")
+  getters <- c("year", "month", "mday", "day", "hour", "minute", "second", "tz")
+  for (getter in getters) {
+    f <- getExportedValue("parttime", getter)
+    expect_error(f(x, foo = 1), class = "parttime_invalid_argument", info = getter)
+    expect_error(f(x, "junk"), class = "parttime_invalid_argument", info = getter)
+  }
+  expect_error(month(x, label = TRUE), class = "parttime_invalid_argument")
+  # reached through lubridate's generics as well
+  expect_error(lubridate::month(x, label = TRUE), class = "parttime_invalid_argument")
+  expect_identical(unname(month(x)), 3)
 })

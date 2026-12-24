@@ -1,4 +1,4 @@
-withr::local_options(parttime.assume_tz_offset = 0, .local_envir = teardown_env())
+withr::local_options(parttime.assume_tz_offset = 0)
 
 test_that("to_gmt() subtracts the offset", {
   # UTC = local - offset, so a zone ahead of UTC reads earlier and one behind

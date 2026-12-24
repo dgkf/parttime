@@ -163,3 +163,50 @@ test_that("a second is rounded to the millisecond as a whole", {
     )
   })
 })
+
+test_that("a year outside 0 to 9999 converts to its instant", {
+  x <- parttime(
+    year = c(-44, 0, 10000, 2020), month = 3, day = 15,
+    hour = 1, min = 2, sec = 3, tzhour = c(0, 0, 0, 5.5)
+  )
+  expected <- c(
+    # days from 1970-01-01, from lubridate's proleptic Gregorian calendar
+    as.numeric(lubridate::make_date(-44, 3, 15)),
+    as.numeric(lubridate::make_date(0, 3, 15)),
+    as.numeric(lubridate::make_date(10000, 3, 15)),
+    as.numeric(lubridate::make_date(2020, 3, 15))
+  ) * 86400 + 3723 - c(0, 0, 0, 330 * 60)
+  expect_equal(as.double(x), expected, tolerance = 0)
+  expect_equal(
+    format(as.POSIXct(x), "%Y-%m-%d %H:%M:%S", tz = "UTC")[3],
+    "10000-03-15 01:02:03"
+  )
+  expect_equal(
+    as.Date(x),
+    as.Date(c(
+      lubridate::make_date(-44, 3, 15), lubridate::make_date(0, 3, 15),
+      lubridate::make_date(10000, 3, 15), lubridate::make_date(2020, 3, 14)
+    ))
+  )
+})
+
+test_that("the documented rounding of a second carries into the next day", {
+  # pinned with ?partial_time_conversion, which describes this case
+  x <- as.parttime("2024-03-10T23:59:59.9996Z")
+  expect_identical(as.Date(x), as.Date("2024-03-11"))
+  expect_identical(crayon::strip_style(format(x, quote = FALSE)), "2024-03-10 23:59:59.999")
+})
+
+test_that("a second is rounded to the nearest millisecond", {
+  # Values off a tie only: a tie such as .0005 is rounded by the C library's
+  # sprintf("%06.3f"), which breaks binary-representation ties differently by
+  # platform.
+  base <- as.double(as.parttime("2020-01-01T00:00:00Z"))
+  # milliseconds after `base`, to the microsecond: a double near 1.6e9
+  # seconds holds about 0.2 microseconds
+  ms <- function(text) round((as.double(as.parttime(text)) - base) * 1000, 3)
+  expect_identical(ms("2020-01-01T00:00:00.0004Z"), 0)
+  expect_identical(ms("2020-01-01T00:00:00.0006Z"), 1)
+  expect_identical(ms("2020-01-01T00:00:00.0024Z"), 2)
+  expect_identical(ms("2020-01-01T00:00:00.0026Z"), 3)
+})

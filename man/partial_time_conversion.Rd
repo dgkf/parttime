@@ -19,7 +19,7 @@
 \arguments{
 \item{x}{A \code{partial_time} vector.}
 
-\item{...}{Further arguments passed to \code{\link[=strptime]{strptime()}}.}
+\item{...}{Ignored.}
 
 \item{warn}{\code{TRUE} (the default) to warn when a value is partial.}
 
@@ -61,6 +61,12 @@ different offsets convert to the same result.  \code{as.Date()} gives the date o
 the instant on the clock of \code{tz}, which is not always the date that was
 written: \code{"2019-03-04T23:30-05:00"} is 04:30 UTC on 5 March, and converts to
 \code{2019-03-05}.
+
+The second is rounded to the millisecond, so a fraction below a millisecond
+is lost and 59.9996 seconds becomes the next minute:
+\code{"2024-03-10T23:59:59.9996Z"} converts to midnight and to the date
+\code{2024-03-11}.  \link[=format.partial_time]{format()} truncates the second to the
+millisecond instead, so it shows \code{23:59:59.999}.
 }
 \examples{
 x <- as.parttime(c("2019-03-04T10:30:00", "2019-03-04T10:30:00+05:30"))

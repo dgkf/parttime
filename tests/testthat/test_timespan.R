@@ -1,4 +1,4 @@
-withr::local_options(parttime.assume_tz_offset = 0, .local_envir = teardown_env())
+withr::local_options(parttime.assume_tz_offset = 0)
 
 plain_timespan <- function(x) crayon::strip_style(format(x, quote = FALSE))
 

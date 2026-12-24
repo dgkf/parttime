@@ -1,4 +1,4 @@
-withr::local_options(parttime.assume_tz_offset = 0, .local_envir = teardown_env())
+withr::local_options(parttime.assume_tz_offset = 0)
 
 plain_timespan <- function(x) crayon::strip_style(format(x, quote = FALSE))
 
@@ -129,6 +129,8 @@ test_that("as.timespan() refuses a value that is not a time", {
     2019L,
     factor("2019"),
     list("2019"),
+    list(NA),
+    list(),
     matrix(1, nrow = 1, ncol = 8),
     array(1, dim = c(1, 8, 2))
   )

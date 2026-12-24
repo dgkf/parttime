@@ -4,9 +4,10 @@ test_that("parttime formats to iso8601-style as character", {
   }))
 
   lapply(pttms, function(pttm) {
-    fmt       <- crayon::strip_style(format(pttm))
-    fmt_tz    <- crayon::strip_style(format(pttm, tz = TRUE))
-    fmt_no_tz <- crayon::strip_style(format(pttm, tz = FALSE))
+    # unquoted, so that a pattern anchored with `$` reaches the offset
+    fmt       <- crayon::strip_style(format(pttm, quote = FALSE))
+    fmt_tz    <- crayon::strip_style(format(pttm, tz = TRUE, quote = FALSE))
+    fmt_no_tz <- crayon::strip_style(format(pttm, tz = FALSE, quote = FALSE))
 
     if (is.na(pttm))
       expect_equal(fmt, "NA")
@@ -36,7 +37,7 @@ test_that("parttime formats to iso8601-style as character", {
       expect_match(fmt_tz, sprintf("%02.f:%02.f", pttm[, "tzhour"] %/% 1, pttm[, "tzhour"] %% 1 * 60))
 
     if (!is.na(pttm[, "tzhour"]))
-      expect_no_match(fmt_no_tz, sprintf("%04.f$", pttm[, "tzhour"] * 60))
+      expect_no_match(fmt_no_tz, "[+-]\\d{2}:\\d{2}$")
   })
 })
 

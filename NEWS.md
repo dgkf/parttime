@@ -226,10 +226,11 @@
   otherwise a text column would be read as dates, and a join would match text
   that does not parse to a missing key.  Convert text with `as.parttime()`
   first.
-* parttime requires vctrs 0.4.0 or later, where it asked for 0.2.0.  Assignment
+* parttime requires vctrs 0.5.0 or later, where it asked for 0.2.0.  Assignment
   with `x[i] <- value` needs `vctrs::vec_as_location(missing = "error")` to
-  refuse every form of `NA` index, and ordering needs `vctrs::vec_order()` to
-  use the comparison proxy of the class.
+  refuse every form of `NA` index, ordering needs `vctrs::vec_order()` to
+  use the comparison proxy of the class, and the tests use
+  `vctrs::vec_detect_missing()`.  The tests need testthat 3.1.5 or later.
 * `as.POSIXct()`, `as.POSIXlt()`, `as.Date()`, `as.double()` and `as.numeric()`
   warn when a value is partial, as they were written to: the warning never
   fired.  It names the missing fields and says what the conversion does with
@@ -399,6 +400,35 @@
 * `tz()` now converts stored UTC offsets to whole minutes consistently with
   `to_gmt()` and formatting, avoiding floating-point drift for fractional-hour
   offsets such as `+05:10`.
+* `year()`, `month()`, `mday()`, `day()`, `hour()`, `minute()`, `second()`,
+  `tz()`, `mday<-` and `tz<-` pass any object other than a partial time to the
+  lubridate function of the same name, so `year(Sys.Date())` works when
+  parttime is attached after lubridate, where it stopped with "no applicable
+  method".  Arguments such as `month(x, label = TRUE)` are passed on for
+  those objects; for a partial time an argument beyond `x` is an error of class
+  `parttime_invalid_argument`.  A timespan still has no accessor, to read or to
+  replace a field, and now says so with an error of class
+  `parttime_timespan_unsupported`.
+* `format(x, tz = )` takes a single `TRUE` or `FALSE`, and stops with an error
+  of class `parttime_invalid_argument` for anything else, where `NA` stopped
+  with an unrelated error, text wrote `"NA"` in place of every offset, and a
+  vector was matched to the elements out of step where `x` had a missing value.
+* `as.POSIXct()`, `as.POSIXlt()`, `as.Date()` and `as.double()` convert a value
+  in a year before 0000 or after 9999 to its instant, where it gave `NA` with
+  no warning.  The `...` of these conversions is documented as ignored: it was
+  passed to `strptime()`, which takes no further arguments.
+* `impute_time()` keeps 29 February of an unknown year, where it changed the
+  day to the 28th, as in `impute_time(parttime(NA, 2, 29), hour = 10)`.
+* Adding or subtracting a missing lubridate period gives a value that is wholly
+  missing, its UTC offset included, so `vctrs::vec_detect_missing()` and
+  `dplyr::coalesce()` treat it as missing.  It kept the offset.
+* `definitely()`, `possibly()` and `as.logical()` of a comparison take one
+  resolution, a field name or a whole column number, and stop with an error of
+  class `parttime_invalid_argument` for anything else.  Two names or none
+  stopped with an unrelated error, and `by = 1.5` was read as column 1.
+* `as.parttime()` and `as.timespan()` refuse a list, as they refused
+  `list("2019")`, where `list(NA)` and `list()` became a missing or an empty
+  value.
 
 # parttime 0.1.2
 

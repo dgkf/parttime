@@ -37,8 +37,8 @@ format.partial_time <- function(x, ..., quote = TRUE) {
 #' @param x a parttime \code{matrix} to format
 #' @param verbose a \code{logical} value indicating whether to include full
 #'   timestamps, even if partially missing.
-#' @param tz a \code{logical} value indicating whether to include the UTC
-#'   offset of each element. By default, an offset is displayed where it is
+#' @param tz `TRUE` to write the UTC offset of every element that has one,
+#'   `FALSE` to write none; anything else is an error. By default, an offset is displayed where it is
 #'   known and differs from the assumed offset (see [parttime_options]), so the
 #'   text of an element does not depend on the other elements.  The two are
 #'   compared in whole minutes, so an offset within half a minute of the
@@ -129,6 +129,7 @@ format_field_matrix <- function(x,
     # the rule `as.character()` follows, compared in whole minutes
     i <- tz_offset_is_written(x[, "tzhour"])
   } else {
+    assert_flag(tz, "tz")
     i <- i & tz
   }
 

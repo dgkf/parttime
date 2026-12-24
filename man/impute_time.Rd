@@ -50,7 +50,11 @@ number of minutes, text among \code{"UTC"}, \code{"GMT"}, \code{"Z"}, \code{"+HH
 \code{"+HH:MM"} and \code{"+HH"}, or \code{NA} to leave the offset unknown.  It is read
 as the option \code{parttime.assume_tz_offset} is (see \link{parttime_options}), so
 a time zone name is an error.  When \code{res} stops before the offset, the
-offset of \code{time} is set aside and \code{tz} is imputed in its place.}
+offset of \code{time} is set aside and \code{tz} is imputed in its place.  An offset
+is imputed only into a value that imputation leaves complete to the
+second: a value left with an unknown field, as \code{impute_date()} leaves the
+time of day, keeps an unknown offset unknown.  A recorded offset is
+always kept.}
 
 \item{...}{additional individual named fields to impute. Can be one of
 "year", "month", "day", "hour", "min", "sec", "tzhour"}
