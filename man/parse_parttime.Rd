@@ -115,10 +115,12 @@ with a warning, because a partial time cannot hold a week: \code{"2009-W02"}
 (5 to 11 January 2009) is 2009-01 with an unknown day, \code{"2005-W13"}
 (28 March to 3 April 2005) is 2005 with an unknown month, and \code{"2009-W01"}
 (29 December 2008 to 4 January 2009) has no year in common.  A week with no
-field left is marked in the attribute \code{unresolved_week} of the matrix, and
-\code{\link[=as.parttime]{as.parttime()}} reports it through \code{on.na} with the class
-\code{parttime_week_resolution}.  \code{\link[=as.timespan]{as.timespan()}} reads such a week as the seven
-days from its Monday.
+field left, and no time, is \code{NA}, and is marked in the attribute
+\code{unresolved_week} of the matrix.  One warning, of the class
+\code{parttime_week_resolution}, names the weeks that keep their shared fields
+and those made \code{NA}; \code{\link[=as.parttime]{as.parttime()}} does not report the latter again
+through \code{on.na}.  \code{\link[=as.timespan]{as.timespan()}} reads such a week as the seven days from
+its Monday.
 
 A format regular expression should separate the components of a valid
 datetime string, capturing strings which can be coerced to numeric values for

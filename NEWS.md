@@ -39,9 +39,9 @@
   of the week share, where it kept only the year as written: `"2009-W02"`
   (5 to 11 January) is 2009-01, `"2005-W13"` (28 March to 3 April) is 2005,
   and `"2009-W01"` (29 December 2008 to 4 January 2009), which has no year in
-  common, is `NA` and is reported through `on.na`.  The warning that such a
-  week is kept only in part has the class `parttime_week_resolution`, which
-  the option `parttime.as_error` can raise as an error.  A week date with a
+  common, is `NA`.  One warning, of the class `parttime_week_resolution`,
+  names the weeks that keep their shared fields and those made `NA`; the
+  option `parttime.as_error` can raise it as an error.  A week date with a
   weekday, and `as.timespan()` of a week, are unchanged (#50).
 * `parse_iso8601_datetime()` has the argument `expanded_years`, which
   `as.parttime()` passes on.  With `expanded_years = TRUE` it reads a year

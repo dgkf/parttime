@@ -137,10 +137,12 @@ re_iso8601_expanded <- paste0(
 #' (5 to 11 January 2009) is 2009-01 with an unknown day, `"2005-W13"`
 #' (28 March to 3 April 2005) is 2005 with an unknown month, and `"2009-W01"`
 #' (29 December 2008 to 4 January 2009) has no year in common.  A week with no
-#' field left is marked in the attribute `unresolved_week` of the matrix, and
-#' [as.parttime()] reports it through `on.na` with the class
-#' `parttime_week_resolution`.  [as.timespan()] reads such a week as the seven
-#' days from its Monday.
+#' field left, and no time, is `NA`, and is marked in the attribute
+#' `unresolved_week` of the matrix.  One warning, of the class
+#' `parttime_week_resolution`, names the weeks that keep their shared fields
+#' and those made `NA`; [as.parttime()] does not report the latter again
+#' through `on.na`.  [as.timespan()] reads such a week as the seven days from
+#' its Monday.
 #'
 #' @return A matrix of capture fields discovered while parsing ISO8601-style
 #'   datetimes.  The matrices of `parse_iso8601_datetime()` and
@@ -163,16 +165,6 @@ parse_iso8601_datetime <- function(x, warn = TRUE, expanded_years = FALSE, ...) 
 
   # a week its year does not have is not converted, nor warned about
   no_week <- is_missing_iso8601_week(x)
-
-  # warn when week is specified without weekday, leading to loss of information
-  if (warn) {
-    warn_repr_data_loss(
-      x[!no_week, , drop = FALSE],
-      includes = "week", excludes = "weekday",
-      class = "parttime_week_resolution",
-      kept = "only the year and month that all days of the week share are kept"
-    )
-  }
 
   # the date of a week and weekday, which may be in the year before or after
   i <- is_iso8601_weekday(x) & !no_week
@@ -199,11 +191,48 @@ parse_iso8601_datetime <- function(x, warn = TRUE, expanded_years = FALSE, ...) 
   impossible <- no_week | no_yearday | is_impossible_datetime(x)
   x[impossible, ] <- NA
 
+  # one warning for the weeks with no weekday, which a partial time holds only
+  # in part
+  unresolved <- unresolved & !impossible
+  if (warn) {
+    warn_week_resolution(rownames(x), week_only & !unresolved & !impossible, unresolved)
+  }
+
   # drop iso8601-specific columns, noting the rows read and judged impossible
   # (see mark_impossible()) and the weeks that kept no field
   out <- mark_impossible(x[, datetime_parts, drop = FALSE], impossible)
-  attr(out, "unresolved_week") <- unname(unresolved & !impossible)
+  attr(out, "unresolved_week") <- unname(unresolved)
   out
+}
+
+
+
+# Warn, with the class `parttime_week_resolution`, of the weeks with no
+# weekday in the text `text`: those `kept` keep the fields their days share,
+# and those `unresolved` keep none and are NA
+warn_week_resolution <- function(text, kept, unresolved) {
+  if (!any(kept | unresolved)) return(invisible())
+  examples <- function(i) {
+    paste0("'", utils::head(unique(text[i]), 5L), "'", collapse = ", ")
+  }
+  signal_parttime(wrap(
+    "A partial time cannot hold an ISO 8601 week, so a week date with no ",
+    "weekday keeps only what all seven days of the week share. ",
+    if (any(kept)) {
+      sprintf(
+        "%.f kept the year, and the month where the week is inside one (%s). ",
+        sum(kept), examples(kept)
+      )
+    },
+    if (any(unresolved)) {
+      sprintf(
+        "%.f share no year and have no time, and were made NA (%s). ",
+        sum(unresolved), examples(unresolved)
+      )
+    },
+    "To avoid loss of datetime resolution, such partial dates are best ",
+    "represented as timespans. See `?timespan`."
+  ), "parttime_week_resolution")
 }
 
 

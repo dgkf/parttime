@@ -185,10 +185,11 @@ iso8601_dates <- c(
 )
 
 as.parttime(iso8601_dates)
-## Warning: Date strings including week and excluding weekday can not be fully
-## represented; only the year and month that all days of the week share
-## are kept. To avoid loss of datetime resolution, such partial dates are
-## best represented as timespans. See `?timespan`.
+## Warning: A partial time cannot hold an ISO 8601 week, so a week date with no
+## weekday keeps only what all seven days of the week share. 1 kept the
+## year, and the month where the week is inside one ('2005-W13'). To avoid
+## loss of datetime resolution, such partial dates are best represented as
+## timespans. See `?timespan`.
 ## <partial_time<YMDhms+tz>[15]> 
 ##  [1] NA                              "2001"                         
 ##  [3] "2002-01-01"                    "2004-09-01"                   
@@ -307,10 +308,11 @@ tibble(dates = iso8601_dates) %>%
 ## Warning: There was 1 warning in `mutate()`.
 ## ℹ In argument: `parttimes = as.parttime(dates)`.
 ## Caused by warning:
-## ! Date strings including week and excluding weekday can not be fully
-## represented; only the year and month that all days of the week share
-## are kept. To avoid loss of datetime resolution, such partial dates are
-## best represented as timespans. See `?timespan`.
+## ! A partial time cannot hold an ISO 8601 week, so a week date with no
+## weekday keeps only what all seven days of the week share. 1 kept the
+## year, and the month where the week is inside one ('2005-W13'). To avoid
+## loss of datetime resolution, such partial dates are best represented as
+## timespans. See `?timespan`.
 ## # A tibble: 15 × 3
 ##    dates             parttimes                     imputed_times                
 ##    <chr>             <pttm>                        <pttm>                       

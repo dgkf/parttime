@@ -199,38 +199,72 @@ test_that("a week with no weekday keeps the year and month its days share", {
 
 test_that("a week with no weekday warns with the class parttime_week_resolution", {
   withr::local_options(parttime.assume_tz_offset = 0)
-  expect_warning(
-    x <- as.parttime("2009-W02"),
-    "only the year and month that all\\s+days\\s+of\\s+the\\s+week\\s+share",
-    class = "parttime_week_resolution"
+  w <- capture_warnings(x <- as.parttime("2009-W02"))
+  expect_identical(length(w), 1L)
+  expect_identical(
+    one_line(w),
+    paste(
+      "A partial time cannot hold an ISO 8601 week, so a week date with no",
+      "weekday keeps only what all seven days of the week share. 1 kept the",
+      "year, and the month where the week is inside one ('2009-W02'). To avoid",
+      "loss of datetime resolution, such partial dates are best represented as",
+      "timespans. See `?timespan`."
+    )
   )
   expect_identical(as.character(x), "2009-01")
-  expect_warning(as.parttime("2005-W13"), "loss of datetime resolution", class = "parttime_warning")
+  expect_warning(as.parttime("2005-W13"), class = "parttime_week_resolution")
+  expect_warning(as.parttime("2005-W13"), class = "parttime_warning")
 
   withr::local_options(parttime.as_error = "parttime_week_resolution")
   expect_error(as.parttime("2009-W02"), class = "parttime_week_resolution")
   expect_silent(as.parttime("2009-W02", warn = FALSE))
 })
 
-test_that("a week whose days share no year is NA, reported through `on.na`", {
+test_that("a week whose days share no year is NA, with one warning per call", {
   withr::local_options(parttime.assume_tz_offset = 0)
-  reported <- warning_classes(x <- as.parttime(c("2009-W01", "2009-W02")))
-  expect_identical(reported, c("parttime_week_resolution", "parttime_week_resolution"))
-  expect_identical(unname(is.na(x)), c(TRUE, FALSE))
+  # one warning names both kinds of week, and `on.na` does not report the NA
+  # again
+  for (text in list("2009-W01", c("2009-W01", "2009-W02"), c("2009-W02", "2020-W53", "2009-W53", "2005-W13"))) {
+    reported <- warning_classes(x <- as.parttime(text))
+    expect_identical(reported, "parttime_week_resolution", info = text)
+  }
+  w <- capture_warnings(x <- as.parttime(c("2009-W01", "2009-W02", "2009-W01", "2020-W53")))
+  expect_identical(length(w), 1L)
+  expect_match(
+    one_line(w),
+    paste0(
+      "1 kept the year, and the month where the week is inside one ",
+      "\\('2009-W02'\\)\\. 3 share no year and have no time, and were made NA ",
+      "\\('2009-W01', '2020-W53'\\)\\."
+    )
+  )
+  expect_identical(unname(is.na(x)), c(TRUE, FALSE, TRUE, TRUE))
+  expect_match(
+    one_line(capture_warnings(as.parttime("2009-W01"))),
+    "keeps only what all seven days of the week share. 1 share no year and have no time, and were made NA ('2009-W01')",
+    fixed = TRUE
+  )
 
-  # with no warning from the parser, `on.na` still reports the NA
+  # `on.na` does not report the week, whatever it asks for
+  expect_silent(x <- as.parttime("2009-W01", on.na = "error", warn = FALSE))
+  expect_true(is.na(x))
+  expect_identical(
+    warning_classes(as.parttime("2009-W53", on.na = "error")),
+    "parttime_week_resolution"
+  )
+  # other values that are NA are still reported through `on.na`
+  expect_identical(
+    warning_classes(as.parttime(c("2009-W01", "2020-13"))),
+    c("parttime_week_resolution", "parttime_parse_failure")
+  )
+
+  # a direct call of the parser warns too
   expect_warning(
-    x <- as.parttime("2009-W01", warn = FALSE),
-    "^Week dates whose seven days share no year were made NA \\(1 of 1",
+    m <- parse_iso8601_datetime("2009-W01"),
+    "made NA",
     class = "parttime_week_resolution"
   )
-  expect_true(is.na(x))
-  expect_error(
-    as.parttime("2009-W53", warn = FALSE, on.na = "error"),
-    class = "parttime_week_resolution"
-  )
-  expect_silent(x <- as.parttime("2020-W53", warn = FALSE, on.na = "suppress"))
-  expect_true(is.na(x))
+  expect_identical(attr(m, "unresolved_week"), TRUE)
 
   # a time written after the week is kept
   expect_identical(

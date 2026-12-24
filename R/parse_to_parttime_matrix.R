@@ -146,10 +146,10 @@ mark_impossible <- function(parsed, impossible) {
   parsed
 }
 
-# Report through `on.na` the values of the text `x` that `res` holds as `NA`:
-# as `parttime_week_resolution` the ISO 8601 weeks with no weekday whose days
-# share no year, which parse_iso8601_datetime() marks in its attribute
-# `unresolved_week`; as `parttime_impossible_date` those a parser read and
+# Report through `on.na` the values of the text `x` that `res` holds as `NA`,
+# apart from the ISO 8601 weeks with no weekday whose days share no year,
+# which parse_iso8601_datetime() marks in its attribute `unresolved_week` and
+# has warned of itself: as `parttime_impossible_date` those a parser read and
 # judged impossible, which it marked (mark_impossible()) or returned with a
 # known field that the cast then refused; and as `parttime_parse_failure` the
 # rest
@@ -171,18 +171,7 @@ report_unparsed <- function(on.na, x, res, parsed_known, impossible = NULL,
   if (!any(failed)) return(invisible())
   if (is.null(impossible)) impossible <- FALSE
   if (is.null(unresolved_week)) unresolved_week <- FALSE
-  week <- failed & unresolved_week
-  if (any(week)) {
-    report_na(
-      on.na,
-      parse_failure_message(
-        x, res, week,
-        "Week dates whose seven days share no year were made NA "
-      ),
-      "parttime_week_resolution"
-    )
-  }
-  failed <- failed & !week
+  failed <- failed & !unresolved_week
   read <- failed & (impossible | parsed_known)
   unread <- failed & !read
   if (any(read)) {
