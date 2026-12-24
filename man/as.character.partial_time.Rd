@@ -36,6 +36,11 @@ form of the CDISC standards: \code{"2003---15"} is the 15th of an unknown month
 of 2003.  \code{\link[=parse_cdisc_datetime]{parse_cdisc_datetime()}} reads that form and the default parser
 does not, so such a value is read back with
 \code{as.parttime(text, format = parse_cdisc_datetime)}.
+\item A year below 0000 is written with a \code{-} and a year above 9999 with a \code{+},
+with four digits at least: \code{"-0044"}, \code{"-12345"}, \code{"+12345"}.  A year of
+five or more digits is an expanded year of ISO 8601, which the default
+parser reads only when asked, so such a value is read back with
+\code{as.parttime(text, expanded_years = TRUE)}.
 \item A missing value is \code{NA_character_}.
 }
 
@@ -47,10 +52,9 @@ and never as another value.  The values written in such a form are:
 month 2019-03 or the date 2019-03-04 at +05:30 when UTC is assumed, which
 are written \code{"2019+05:30"}, \code{"2019-03+05:30"} and \code{"2019-03-04+05:30"}.
 ISO 8601 has an offset only after a time;
-\item a value with a field unknown before a known one and a negative year,
-\code{"-0044---15"}.  The CDISC parser does not read a signed year;
-\item a year of more than four digits, such as the year 10000 that ends the
-timespan of the year 9999;
+\item a value with a field unknown before a known one and a signed year,
+\code{"-0044---15"} or \code{"+12345---15"}.  The CDISC parser does not read a
+signed year;
 \item an offset outside -12:00 to +14:00, which a value cast from a \code{POSIXct} in
 the local mean time of its zone can hold.
 }

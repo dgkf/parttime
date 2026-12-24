@@ -10,7 +10,10 @@ as.parttime(x, ..., format = parse_iso8601_datetime, on.na = "warning")
 \item{x}{an object for coersion}
 
 \item{...}{Additional arguments passed to \code{format} when a function is
-provided.}
+provided.  The default parser takes \code{warn} and \code{expanded_years}: with
+\code{expanded_years = TRUE} it also reads a year below 0000 or above 9999
+written with a sign and five or more digits, such as \code{"+12345"}.  See
+\code{\link[=parse_iso8601_datetime]{parse_iso8601_datetime()}}.}
 
 \item{format}{a \code{function} or \code{character} value that reads a character
 \code{x}.  The parsers of the package, listed in the
@@ -67,6 +70,11 @@ as.parttime(c("1985-10-18", "1991-08-23", "1996-09-26"))
 as.parttime(c("1234", "5678"), format = "(?<year>\\\\d{4})")
 # <partial_time<YMDhmsZ>[2]>
 # [1] "1234" "5678"
+
+# a year above 9999, which ISO 8601 writes with a sign, when asked
+as.parttime(c("+12345", "-12345-06-07"), expanded_years = TRUE)
+# <partial_time<YMDhmsZ>[2]>
+# [1] "+12345"      "-12345-06-07"
 
 # a month and a day written with one digit or two
 as.parttime(

@@ -9,7 +9,7 @@
 \usage{
 parse_cdisc_datetime(x, warn = TRUE, ...)
 
-parse_iso8601_datetime(x, warn = TRUE, ...)
+parse_iso8601_datetime(x, warn = TRUE, expanded_years = FALSE, ...)
 
 parse_to_parttime_matrix(dates, regex = re_iso8601)
 }
@@ -25,6 +25,16 @@ the parsers are called alike.  A value that cannot be parsed is reported
 by \code{\link[=as.parttime]{as.parttime()}} through \code{on.na}, whatever \code{warn} is.}
 
 \item{...}{Additional arguments unused}
+
+\item{expanded_years}{A \code{logical}: whether \code{parse_iso8601_datetime()} also
+reads a year below 0000 or above 9999, which ISO 8601 writes with a sign
+and five or more digits (\code{"+12345"}, \code{"-12345-06-07"}) by agreement
+between the parties that exchange the text.  Such a year is read in the
+extended form, with \code{-} between the parts of the date, or as a year
+alone, and not in the basic form, where the digits of the year could not
+be told from those of the month.  By default it is not read.  A year of
+four digits, with a sign or without (\code{"+2019"}, \code{"-0044"}), is read
+either way.}
 
 \item{dates}{character vector of dates to parse for iso8601 components}
 

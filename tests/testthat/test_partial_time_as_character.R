@@ -78,10 +78,6 @@ unread_values <- rbind(
   unread("2019-03-04-04:00", "an offset with no time of day", 2019, 3, 4, tzhour = -4),
   unread("-0044---15", "a negative year beside a field unknown before a known one",
          -44, NA, 15),
-  unread("10000", "a year of more than four digits", 10000),
-  unread("10000-01-01", "a year of more than four digits", 10000, 1, 1),
-  unread("12345-06-07T10:30:15", "a year of more than four digits", 12345, 6, 7, 10, 30, 15),
-  unread("-10000-06", "a year of more than four digits", -10000, 6),
   unread("2019-03-04T10:30+15:00", "an offset outside -12:00 to +14:00",
          2019, 3, 4, 10, 30, tzhour = 15),
   unread("1800-01-01T12:00:00-15:56", "an offset outside -12:00 to +14:00",
@@ -268,11 +264,31 @@ test_that("a value no parser has a form for is written in full and read back as 
   }
 })
 
-test_that("the end of the timespan of the year 9999 is written as the year 10000", {
+test_that("a year of more than four digits is written with its sign, and read back only as an expanded year", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  x <- parttime(
+    year = c(10000, 10000, 12345, -10000), month = c(NA, 1, 6, 6),
+    day = c(NA, 1, 7, NA), hour = c(NA, NA, 10, NA), min = c(NA, NA, 30, NA),
+    sec = c(NA, NA, 15, NA), tzhour = 0
+  )
+  written <- as.character(x)
+  expect_identical(written, c("+10000", "+10000-01-01", "+12345-06-07T10:30:15", "-10000-06"))
+  expect_identical(fields_of(as.parttime(written, expanded_years = TRUE)), fields_of(x))
+  for (parser in list(parse_iso8601_datetime, parse_cdisc_datetime)) {
+    back <- suppressWarnings(as.parttime(written, format = parser))
+    expect_identical(unname(is.na(back)), rep(TRUE, 4))
+  }
+})
+
+test_that("the end of the timespan of the year 9999 is written as the year +10000", {
   withr::local_options(parttime.assume_tz_offset = 0)
   ends <- end(as.timespan(as.parttime("9999")))
-  expect_identical(as.character(ends), "10000")
+  expect_identical(as.character(ends), "+10000")
   expect_identical(is.na(suppressWarnings(as.parttime(as.character(ends)))), TRUE)
+  expect_identical(
+    fields_of(as.parttime(as.character(ends), expanded_years = TRUE)),
+    fields_of(ends)
+  )
 })
 
 test_that("an unknown offset has no text, and reads back as the assumed one", {

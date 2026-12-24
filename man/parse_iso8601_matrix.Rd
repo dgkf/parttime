@@ -4,7 +4,7 @@
 \alias{parse_iso8601_matrix}
 \title{Parse an iso8601 datetime to a parttime-like matrix}
 \usage{
-parse_iso8601_matrix(dates)
+parse_iso8601_matrix(dates, expanded_years = FALSE)
 }
 \description{
 Parse an iso8601 datetime to a parttime-like matrix

@@ -40,7 +40,10 @@
 #'   introduced by coercion, a `character` value among `"error"`, `"warning"` or
 #'   `"suppress"` (for silencing messages) or `NULL` equivalent to `"suppress"`.
 #' @param ... Additional arguments passed to `format` when a function is
-#'   provided.
+#'   provided.  The default parser takes `warn` and `expanded_years`: with
+#'   `expanded_years = TRUE` it also reads a year below 0000 or above 9999
+#'   written with a sign and five or more digits, such as `"+12345"`.  See
+#'   [parse_iso8601_datetime()].
 #'
 #' @return `parttime` vector. See the Details section of \link{parttime} for
 #'   further information.
@@ -53,6 +56,11 @@
 #' as.parttime(c("1234", "5678"), format = "(?<year>\\d{4})")
 #' # <partial_time<YMDhmsZ>[2]>
 #' # [1] "1234" "5678"
+#'
+#' # a year above 9999, which ISO 8601 writes with a sign, when asked
+#' as.parttime(c("+12345", "-12345-06-07"), expanded_years = TRUE)
+#' # <partial_time<YMDhmsZ>[2]>
+#' # [1] "+12345"      "-12345-06-07"
 #'
 #' # a month and a day written with one digit or two
 #' as.parttime(
@@ -418,6 +426,11 @@ coerce_partial_time_to_POSIXlt <- function(x, tz = "GMT", ..., warn = TRUE) {
 #'   of 2003.  [parse_cdisc_datetime()] reads that form and the default parser
 #'   does not, so such a value is read back with
 #'   `as.parttime(text, format = parse_cdisc_datetime)`.
+#' * A year below 0000 is written with a `-` and a year above 9999 with a `+`,
+#'   with four digits at least: `"-0044"`, `"-12345"`, `"+12345"`.  A year of
+#'   five or more digits is an expanded year of ISO 8601, which the default
+#'   parser reads only when asked, so such a value is read back with
+#'   `as.parttime(text, expanded_years = TRUE)`.
 #' * A missing value is `NA_character_`.
 #'
 #' The text is not read back when no parser has a form for it.  It is then read
@@ -428,10 +441,9 @@ coerce_partial_time_to_POSIXlt <- function(x, tz = "GMT", ..., warn = TRUE) {
 #'   month 2019-03 or the date 2019-03-04 at +05:30 when UTC is assumed, which
 #'   are written `"2019+05:30"`, `"2019-03+05:30"` and `"2019-03-04+05:30"`.
 #'   ISO 8601 has an offset only after a time;
-#' * a value with a field unknown before a known one and a negative year,
-#'   `"-0044---15"`.  The CDISC parser does not read a signed year;
-#' * a year of more than four digits, such as the year 10000 that ends the
-#'   timespan of the year 9999;
+#' * a value with a field unknown before a known one and a signed year,
+#'   `"-0044---15"` or `"+12345---15"`.  The CDISC parser does not read a
+#'   signed year;
 #' * an offset outside -12:00 to +14:00, which a value cast from a `POSIXct` in
 #'   the local mean time of its zone can hold.
 #'
@@ -662,7 +674,14 @@ as.POSIXct.partial_time <- function(x, ..., warn = TRUE) {
 
 
 
-# A year as ISO 8601 writes it: four digits at least, and a sign when negative
+# A year as ISO 8601 writes it: four digits at least, and a sign when it is
+# below 0000 or, as an expanded year, above 9999
 year_text <- function(year) {
-  sprintf("%s%04.f", ifelse(year < 0, "-", ""), abs(year))
+  sprintf("%s%04.f", year_sign(year), abs(year))
+}
+
+# The sign ISO 8601 writes before a year: `-` below 0000, `+` above 9999, and
+# none for a year of four digits or a missing one
+year_sign <- function(year) {
+  ifelse(is.na(year) | (year >= 0 & year <= 9999), "", ifelse(year < 0, "-", "+"))
 }

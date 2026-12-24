@@ -43,6 +43,15 @@
   week is kept only in part has the class `parttime_week_resolution`, which
   the option `parttime.as_error` can raise as an error.  A week date with a
   weekday, and `as.timespan()` of a week, are unchanged (#50).
+* `parse_iso8601_datetime()` has the argument `expanded_years`, which
+  `as.parttime()` passes on.  With `expanded_years = TRUE` it reads a year
+  below 0000 or above 9999 written as ISO 8601 writes an expanded year, with a
+  sign and five or more digits (`"+12345"`, `"-12345-06-07"`), in the extended
+  form or as a year alone.  By default such a year is a parse failure, as
+  before.  A year above 9999 is written with a `+` by `format()`,
+  `as.character()` and `print()` (`"+12345"`), so that
+  `as.parttime(as.character(x), expanded_years = TRUE)` reads it back
+  (#49).
 * A value recorded without a UTC offset is assumed to be in UTC without the
   package setting an option or printing a message when it loads, so a script
   gives the same result in any time zone.  The option

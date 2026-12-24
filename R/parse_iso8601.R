@@ -1,10 +1,12 @@
 #' slightly modified from parsedate - added 'secfrac' capture group
 #'
+#' `re_iso8601_expanded` also reads an expanded year, a sign and five or more
+#' digits, when the date is in the extended form or is a year alone.  In the
+#' basic form the digits of the year could not be told from the month's.
+#'
 #' @keywords internal
 #'
-re_iso8601 <- paste0(
-  "^\\s*",
-  "(?<year>[\\+-]?\\d{4}(?!\\d{2}\\b))",
+re_iso8601_date_time <- paste0(
   "(?:",
     # {datesep} can be either `-` ({dash}) or ``, but must be consistent
     "(?<datesep>(?<dash>-)|)",
@@ -52,6 +54,21 @@ re_iso8601 <- paste0(
   ")?$"
 )
 
+#' @rdname re_iso8601_date_time
+re_iso8601 <- paste0(
+  "^\\s*",
+  "(?<year>[\\+-]?\\d{4}(?!\\d{2}\\b))",
+  re_iso8601_date_time
+)
+
+#' @rdname re_iso8601_date_time
+re_iso8601_expanded <- paste0(
+  "^\\s*",
+  # four digits first, so that what the default reads is read the same way
+  "(?<year>[\\+-]?\\d{4}(?!\\d{2}\\b)|[\\+-]\\d{5,}(?=-|$))",
+  re_iso8601_date_time
+)
+
 
 
 #' Parse iso8601 datetime strings as parttime matrix
@@ -64,6 +81,15 @@ re_iso8601 <- paste0(
 #'   `parse_cdisc_datetime()` gives no such warning, and takes `warn` so that
 #'   the parsers are called alike.  A value that cannot be parsed is reported
 #'   by [as.parttime()] through `on.na`, whatever `warn` is.
+#' @param expanded_years A `logical`: whether `parse_iso8601_datetime()` also
+#'   reads a year below 0000 or above 9999, which ISO 8601 writes with a sign
+#'   and five or more digits (`"+12345"`, `"-12345-06-07"`) by agreement
+#'   between the parties that exchange the text.  Such a year is read in the
+#'   extended form, with `-` between the parts of the date, or as a year
+#'   alone, and not in the basic form, where the digits of the year could not
+#'   be told from those of the month.  By default it is not read.  A year of
+#'   four digits, with a sign or without (`"+2019"`, `"-0044"`), is read
+#'   either way.
 #' @param ... Additional arguments unused
 #'
 #' @details
@@ -125,9 +151,10 @@ re_iso8601 <- paste0(
 #' @rdname parse_parttime
 #' @export
 #'
-parse_iso8601_datetime <- function(x, warn = TRUE, ...) {
+parse_iso8601_datetime <- function(x, warn = TRUE, expanded_years = FALSE, ...) {
+  assert_flag(expanded_years, "expanded_years")
   if (is.character(x)) {
-    x <- parse_iso8601_matrix(x)
+    x <- parse_iso8601_matrix(x, expanded_years = expanded_years)
   }
 
   # a week its year does not have is not converted, nor warned about
@@ -233,8 +260,9 @@ parse_iso8601_datetime_as_timespan <- function(x, ...) {
 #'
 #' @keywords internal
 #'
-parse_iso8601_matrix <- function(dates) {
-  match_m <- parse_to_parttime_matrix(dates, regex = re_iso8601)
+parse_iso8601_matrix <- function(dates, expanded_years = FALSE) {
+  regex <- if (expanded_years) re_iso8601_expanded else re_iso8601
+  match_m <- parse_to_parttime_matrix(dates, regex = regex)
   tzhour <- captured_tz_offset(match_m)
 
   fields <- c("year", "month", "day", "week", "weekday", "yearday", "hour",

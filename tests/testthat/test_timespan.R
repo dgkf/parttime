@@ -194,7 +194,7 @@ test_that("a partial_time is cast to a timespan without the order check", {
       "[2019 \u2014 2020)",
       "[2019-12-31 23:59:59 \u2014 2019-12-31 23:59:59]",
       "NA",
-      "[9999 \u2014 10000)"
+      "[9999 \u2014 +10000)"
     )
   )
 })

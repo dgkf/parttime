@@ -90,9 +90,10 @@ format_field_matrix <- function(x,
   )
 
   # date
-  # ISO 8601 writes a year before 0000 as a sign and four digits: -0044.
+  # ISO 8601 writes a year before 0000 as a sign and four digits, -0044, and
+  # a year after 9999 with a sign, +12345
   x_str[, "year"] <- paste0(
-    ifelse(!is.na(x[, "year"]) & x[, "year"] < 0, "-", ""),
+    year_sign(x[, "year"]),
     format_field(abs(x[, "year"]), 4)
   )
 
