@@ -274,3 +274,97 @@ test_that("imputing from a time handles missing, single and empty input", {
     c(2019, NA, NA, NA, NA, NA)
   )
 })
+
+test_that("impute_time() validates field arguments in ...", {
+  withr::local_options(parttime.assume_tz_offset = NULL)
+  x <- as.parttime("2019")
+
+  expect_error(
+    impute_time(x, month = 15),
+    regexp = "Invalid imputation value for `month`: month 15 is not from 1 to 12.",
+    fixed = TRUE,
+    class = "parttime_invalid_field_value"
+  )
+  expect_error(
+    impute_time(x, month = 2.5),
+    regexp = "`month`",
+    class = "parttime_invalid_field_value"
+  )
+  expect_error(
+    impute_time(x, month = "03"),
+    regexp = "`month`",
+    class = "parttime_invalid_field_type"
+  )
+  expect_error(
+    impute_time(x, hour = 25),
+    regexp = "`hour`",
+    class = "parttime_invalid_field_value"
+  )
+  expect_error(
+    impute_time(x, sec = 75),
+    regexp = "`sec`",
+    class = "parttime_invalid_field_value"
+  )
+  expect_error(
+    impute_time(x, tzhour = 99),
+    regexp = "Invalid imputation value for `tzhour`: UTC offset +99:00 is outside -12:00 to +14:00.",
+    fixed = TRUE,
+    class = "parttime_invalid_field_value"
+  )
+  expect_error(
+    impute_time(x, tzhour = Inf),
+    regexp = "Invalid imputation value for `tzhour`: tzhour Inf is not a finite number.",
+    fixed = TRUE,
+    class = "parttime_invalid_field_value"
+  )
+  expect_error(
+    impute_time(x, month = 2, day = 30),
+    regexp = "Invalid imputation value for `day`: day 30 is past the end of its month.",
+    fixed = TRUE,
+    class = "parttime_invalid_field_value"
+  )
+  expect_error(
+    impute_time(x, day = 40),
+    regexp = "`day`",
+    class = "parttime_invalid_field_value"
+  )
+  expect_error(
+    impute_time(x, day = 1.5),
+    regexp = "`day`",
+    class = "parttime_invalid_field_value"
+  )
+})
+
+test_that("impute_time.matrix() agrees with impute_time.partial_time()", {
+  withr::local_options(parttime.assume_tz_offset = NULL)
+
+  # Multi-row time
+  x <- as.parttime(c("2019", "2020"))
+  tm <- as.parttime(c("2000-01-01", "2000-06-15"))
+  expect_identical(
+    unname(impute_time(as.matrix(x), time = tm)),
+    unname(as.matrix(impute_time(x, time = tm)))
+  )
+
+  # NA row stays NA
+  x_na <- as.parttime(c("2019", NA))
+  expect_identical(
+    unname(impute_time(as.matrix(x_na), time = as.parttime("2000-06-15"))),
+    unname(as.matrix(impute_time(x_na, time = as.parttime("2000-06-15"))))
+  )
+
+  # Month-end normalization in impute_time_max()
+  feb <- as.parttime("2019-02")
+  expect_identical(
+    unname(impute_time_max(as.matrix(feb))),
+    unname(as.matrix(impute_time_max(feb)))
+  )
+
+  # Resolution argument res
+  y <- as.parttime("2019")
+  full_tm <- as.parttime("2000-06-15T12:30:00")
+  expect_identical(
+    unname(impute_time(as.matrix(y), time = full_tm, res = "day")),
+    unname(as.matrix(impute_time(y, time = full_tm, res = "day")))
+  )
+})

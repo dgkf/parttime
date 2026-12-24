@@ -14,7 +14,8 @@
   missing_hour = FALSE,
   missing_minute = FALSE,
   missing_second = FALSE,
-  missing_tz = FALSE
+  missing_tz = FALSE,
+  on.na = "warning"
 )
 }
 \arguments{
@@ -28,6 +29,10 @@ dots are only for future extensions and should be empty.}
 
 \item{missing_year, missing_month, missing_day, missing_hour, missing_minute, missing_second, missing_tz}{a logical vector, recycled to the length of \code{x}, marking the elements whose
 component was never collected.}
+
+\item{on.na}{a \code{function} used to signal a condition for new \code{NA} values
+introduced by coercion, a \code{character} value among \code{"error"}, \code{"warning"} or
+\code{"suppress"} (for silencing messages) or \code{NULL} equivalent to \code{"suppress"}.}
 }
 \value{
 A \code{partial_time} vector

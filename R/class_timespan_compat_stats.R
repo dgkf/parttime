@@ -1,19 +1,16 @@
-#' start S3 generic
+#' Retrieve the start or end of a timespan
 #'
-#' A generic method to retrieve the start of an object
+#' Methods for [stats::start()] and [stats::end()] on `timespan` objects,
+#' returning the lower or upper bound as a `partial_time`.
 #'
-#' @param x An object to retrieve the start from
-#' @param ... Additional arguments passed to methods
+#' @param x A `timespan` object.
+#' @param ... Additional arguments passed to methods.
 #'
-#' @return The starting `partial_time` of a `timespan` object.
+#' @return The starting or ending `partial_time` of a `timespan` object.
 #'
-start <- function(x, ...) {
-  UseMethod("start")
-}
-
 #' @importFrom utils head
-#' @rawNamespace S3method(stats::start,timespan)
-#' @export
+#' @name start.timespan
+#' @exportS3Method stats::start
 start.timespan <- function(x, ...) {
   cols <- utils::head(dimnames(vctrs::field(x, "tmspn_arr"))[[2]], -1L)
   dns <- dimnames(vctrs::field(x, "tmspn_arr"))
@@ -27,22 +24,9 @@ start.timespan <- function(x, ...) {
   ))
 }
 
-#' end S3 generic
-#'
-#' A generic method to retrieve the end of an object
-#'
-#' @param x An object to retrieve the end from
-#' @param ... Additional arguments passed to methods
-#'
-#' @return The ending `partial_time` of a `timespan` object.
-#'
-end <- function(x, ...) {
-  UseMethod("end")
-}
-
+#' @rdname start.timespan
 #' @importFrom utils head
-#' @rawNamespace S3method(stats::end,timespan)
-#' @export
+#' @exportS3Method stats::end
 end.timespan <- function(x, ...) {
   cols <- utils::head(dimnames(vctrs::field(x, "tmspn_arr"))[[2]], -1L)
   dns <- dimnames(vctrs::field(x, "tmspn_arr"))

@@ -69,16 +69,20 @@ reflow_fields <- function(fmat, days) {
     fmat[, "hour"] <- fmat[, "hour"] + fmat[, "year"] * 6
 
   # flow decimal places down to subsequent fields
-  fmat[, "hour"] <- fmat[, "hour"] + known_or_zero(fmat[, "day"] %% 1) * 24
-  fmat[, "day"] <- fmat[, "day"] %/% 1
-  fmat[, "min"] <- fmat[, "min"] + known_or_zero(fmat[, "hour"] %% 1) * 60
-  fmat[, "hour"] <- fmat[, "hour"] %/% 1
-  fmat[, "sec"] <- fmat[, "sec"] + known_or_zero(fmat[, "min"] %% 1) * 60
-  fmat[, "min"] <- fmat[, "min"] %/% 1
+  day <- floor_divmod(fmat[, "day"], 1)
+  fmat[, "hour"] <- fmat[, "hour"] + known_or_zero(day$remainder) * 24
+  fmat[, "day"] <- day$quotient
+  hour <- floor_divmod(fmat[, "hour"], 1)
+  fmat[, "min"] <- fmat[, "min"] + known_or_zero(hour$remainder) * 60
+  fmat[, "hour"] <- hour$quotient
+  min <- floor_divmod(fmat[, "min"], 1)
+  fmat[, "sec"] <- fmat[, "sec"] + known_or_zero(min$remainder) * 60
+  fmat[, "min"] <- min$quotient
 
   # flow overflow back up to parent fields
-  fmat[, "min"] <- fmat[, "min"] + known_or_zero(fmat[, "sec"] %/% 60)
-  fmat[, "sec"] <- fmat[, "sec"] %% 60
+  sec <- floor_divmod(fmat[, "sec"], 60)
+  fmat[, "min"] <- fmat[, "min"] + known_or_zero(sec$quotient)
+  fmat[, "sec"] <- sec$remainder
   fmat[, "hour"] <- fmat[, "hour"] + known_or_zero(fmat[, "min"] %/% 60)
   fmat[, "min"] <- fmat[, "min"] %% 60
   fmat[, "day"] <- fmat[, "day"] + known_or_zero(fmat[, "hour"] %/% 24)
@@ -104,6 +108,25 @@ reflow_fields <- function(fmat, days) {
   }
 
   fmat
+}
+
+
+# The floor quotient of `x` by `m` and its remainder in [0, m), taken
+# together so that `quotient * m + remainder` is `x`.  R's `%/%` and `%%` are
+# each correct alone, but `%%` is computed in long double where the platform
+# has one: for a tiny negative `x`, `x %/% 60` is -1 everywhere while `x %% 60`
+# is 60 on x86 Linux and 0 on macOS (arm64), so the pair loses a minute there.
+# A remainder that rounds to `m` is carried into the quotient.
+floor_divmod <- function(x, m) {
+  quotient <- floor(x / m)
+  remainder <- x - quotient * m
+  up <- which(remainder >= m)
+  quotient[up] <- quotient[up] + 1
+  remainder[up] <- remainder[up] - m
+  down <- which(remainder < 0)
+  quotient[down] <- quotient[down] - 1
+  remainder[down] <- remainder[down] + m
+  list(quotient = quotient, remainder = remainder)
 }
 
 

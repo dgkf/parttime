@@ -427,14 +427,33 @@ test_that("a replacement accessor refuses a value that is not a number for its f
   for (setter in c(whole, "second<-", "tz<-")) {
     expect_error(assign_field(setter, x, Inf), "finite or NA", info = setter)
     expect_error(assign_field(setter, x, NaN), "finite or NA", info = setter)
-    expect_error(assign_field(setter, x, TRUE), "numeric or NA, not <logical>", info = setter)
-    expect_error(assign_field(setter, x, Sys.Date()), "numeric or NA, not <Date>", info = setter)
+    expect_error(
+      assign_field(setter, x, TRUE),
+      "numeric \\(or `NA`\\), not logical",
+      class = "parttime_invalid_field_type",
+      info = setter
+    )
+    expect_error(
+      assign_field(setter, x, Sys.Date()),
+      "numeric \\(or `NA`\\), not Date",
+      class = "parttime_invalid_field_type",
+      info = setter
+    )
     expect_error(assign_field(setter, x, 1:2), class = "vctrs_error_incompatible_size", info = setter)
     expect_error(assign_field(setter, x, numeric(0)), class = "vctrs_error_incompatible_size", info = setter)
   }
   for (setter in c(whole, "second<-")) {
-    expect_error(assign_field(setter, x, "3"), "numeric or NA, not <character>", info = setter)
+    expect_error(
+      assign_field(setter, x, "3"),
+      "numeric \\(or `NA`\\), not character",
+      class = "parttime_invalid_field_type",
+      info = setter
+    )
   }
+
+  y <- as.parttime("2018-03")
+  year(y) <- I(2019)
+  expect_identical(unname(year(y)), 2019)
 })
 
 test_that("`tz<-` takes minutes, keeps the other fields and refuses a zone name", {
@@ -455,7 +474,7 @@ test_that("`tz<-` takes a fraction of a minute and an offset of any size", {
   before <- datetime_fields(x)
 
   tz(x) <- 30.5
-  expect_identical(unname(tz(x)), c(30.5, 30.5))
+  expect_identical(unname(tz(x)), c(30, 30))
   expect_identical(unname(vctrs::field(x, "pttm_mat")[, "tzhour"]), c(30.5, 30.5) / 60)
   expect_identical(datetime_fields(x), before)
 
@@ -463,4 +482,32 @@ test_that("`tz<-` takes a fraction of a minute and an offset of any size", {
   tz(x) <- c(100000, -100000)
   expect_identical(unname(tz(x)), c(100000, -100000))
   expect_identical(datetime_fields(x), before)
+})
+
+test_that("tz() returns exact whole minutes for fractional-hour offsets", {
+  withr::local_options(parttime.assume_tz_offset = NULL)
+  x <- as.parttime(c(
+    "2020-01-01T10:30+05:10",
+    "2020-01-01T10:30-05:45",
+    "2020-01-01T10:30-00:15",
+    "2020-01-01T10:30+05:30",
+    "2020-01-01T10:30+05:45"
+  ))
+  expect_identical(unname(tz(x)), c(310, -345, -15, 330, 345))
+})
+
+test_that("assigning NA via a replacement accessor clears tzhour when no date or time remains", {
+  withr::local_options(parttime.assume_tz_offset = NULL)
+  x <- as.parttime("2019")
+  year(x) <- NA
+  expect_identical(is.na(x), TRUE)
+  expect_identical(vctrs::vec_detect_missing(x), TRUE)
+  expect_identical(unname(x[, "tzhour"]), NA_real_)
+  expect_identical(fields_of(x), fields_of(as.parttime(NA_character_)))
+
+  y <- as.parttime(c("2019", "2020-03"))
+  year(y) <- NA
+  expect_identical(is.na(y), c(TRUE, FALSE))
+  expect_identical(vctrs::vec_detect_missing(y), c(TRUE, FALSE))
+  expect_identical(unname(y[, "tzhour"]), c(NA_real_, 0))
 })

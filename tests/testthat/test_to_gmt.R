@@ -99,3 +99,41 @@ test_that("to_gmt() handles missing, single and empty input", {
   one_unknown <- parttime(2015, 4, 13, 23, 30, 0, tzhour = NA)
   expect_identical(to_gmt(one_unknown), one_unknown)
 })
+
+test_that("to_gmt() converts fractional-hour offsets exactly", {
+  withr::local_options(parttime.assume_tz_offset = NULL)
+  cases <- c(
+    "2020-01-01T10:30:00-12:00" = "2020-01-01T22:30:00Z",  # -720 min
+    "2020-01-01T10:30:00-05:45" = "2020-01-01T16:15:00Z",  # -345 min
+    "2020-01-01T10:30:00-05:10" = "2020-01-01T15:40:00Z",  # -310 min
+    "2020-01-01T10:30:00-00:15" = "2020-01-01T10:45:00Z",  #  -15 min
+    "2020-01-01T10:30:00+00:00" = "2020-01-01T10:30:00Z",  #    0 min
+    "2020-01-01T10:30:00+00:15" = "2020-01-01T10:15:00Z",  #  +15 min
+    "2020-01-01T10:30:00+05:10" = "2020-01-01T05:20:00Z",  # +310 min
+    "2020-01-01T10:30:00+05:30" = "2020-01-01T05:00:00Z",  # +330 min
+    "2020-01-01T10:30:00+05:45" = "2020-01-01T04:45:00Z",  # +345 min
+    "2020-01-01T10:30:00+14:00" = "2019-12-31T20:30:00Z",  # +840 min
+    "2020-01-01T23:50:00-00:15" = "2020-01-02T00:05:00Z",  #  -15 min across midnight
+    "2020-01-01T23:50:00-05:45" = "2020-01-02T05:35:00Z",  # -345 min across midnight
+    "2020-01-01T02:15:00+05:30" = "2019-12-31T20:45:00Z",  # +330 min across midnight
+    "2020-01-01T02:15:00+05:45" = "2019-12-31T20:30:00Z"   # +345 min across midnight
+  )
+  x <- as.parttime(names(cases))
+  gmt <- to_gmt(x)
+  expected <- as.parttime(unname(cases))
+
+  expect_identical(fields_of(gmt), fields_of(expected))
+  expect_identical(definitely(x == expected), rep(TRUE, length(cases)))
+  expect_identical(definitely(gmt == expected), rep(TRUE, length(cases)))
+  expect_equal(
+    as.POSIXct(x, tz = "UTC"),
+    as.POSIXct(unname(cases), format = "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
+  )
+
+  a <- as.parttime("2020-01-01T10:30:00+05:10")
+  b <- as.parttime("2020-01-01T05:20:00Z")
+  expect_identical(as.character(to_gmt(as.parttime("2020-01-01T10:30+05:10"))), "2020-01-01T05:20")
+  expect_identical(definitely(a == b), TRUE)
+  expect_identical(possibly(a < b), FALSE)
+  expect_identical(possibly(a > b), FALSE)
+})

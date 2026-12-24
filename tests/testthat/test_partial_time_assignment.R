@@ -339,3 +339,89 @@ test_that("rbind() of data frames made with data.frame(t = <partial_time>)", {
   expect_identical(dim(out), c(2L, 2L))
   expect_identical(field_matrix(out$t), field_matrix(c(x[1], y[2])))
 })
+
+test_that("x[i] <- value works when value comes from an unnamed matrix", {
+  v <- as.parttime(cbind(
+    year = 2020, month = 1, day = 1,
+    hour = NA, min = NA, sec = NA, tzhour = 0
+  ))
+
+  x <- as.parttime(c("2019", "2021"))
+  x[1] <- v
+  expect_identical(as.character(x), c("2020-01-01", "2021"))
+
+  x <- as.parttime(c("2019", "2021"))
+  x[[1]] <- v
+  expect_identical(as.character(x), c("2020-01-01", "2021"))
+
+  x <- as.parttime(c("2019", "2021"))
+  expect_identical(as.character(pmax(x, v)), c("2020-01-01", "2021"))
+  expect_identical(as.character(pmin(x, v)), c("2019", "2020-01-01"))
+
+  # Direct assignment when the internal matrix of `value` has NULL rownames
+  raw_v <- new_partial_time(matrix(
+    c(2020, 1, 1, NA, NA, NA, 0),
+    nrow = 1,
+    dimnames = list(NULL, field_names)
+  ))
+  expect_null(rownames(vctrs::field(raw_v, "pttm_mat")))
+  x <- as.parttime(c("2019", "2021"))
+  x[1] <- raw_v
+  expect_identical(as.character(x), c("2020-01-01", "2021"))
+})
+
+test_that("x[i, j] <- value rejects non-numeric values with reflow TRUE and FALSE", {
+  bad_values <- list(
+    character = "3",
+    factor = factor("3"),
+    list = list(3),
+    logical = TRUE
+  )
+
+  for (reflow in c(TRUE, FALSE)) {
+    for (nm in names(bad_values)) {
+      x <- as.parttime(c("2019-01", "2020-02"))
+      expect_error(
+        x[1, "month", reflow = reflow] <- bad_values[[nm]],
+        regexp = "`value`",
+        class = "parttime_invalid_field_type",
+        info = paste(nm, "reflow =", reflow)
+      )
+      expect_identical(typeof(as.matrix(x)), "double", info = paste(nm, "reflow =", reflow))
+      expect_identical(as.character(x), c("2019-01", "2020-02"), info = paste(nm, "reflow =", reflow))
+    }
+  }
+
+  # Logical NA and numeric opt-out with reflow = FALSE remain allowed
+  x <- as.parttime(c("2019-01", "2020-02"))
+  x[1, "month", reflow = FALSE] <- NA
+  expect_identical(typeof(as.matrix(x)), "double")
+  expect_identical(unname(x[, "month"]), c(NA_real_, 2))
+
+  x[1, "month", reflow = FALSE] <- 15
+  expect_identical(typeof(as.matrix(x)), "double")
+  expect_identical(unname(x[, "month"]), c(15, 2))
+})
+
+test_that("x[i, j] <- NA clears tzhour when no date or time field remains", {
+  for (reflow in c(TRUE, FALSE)) {
+    x <- as.parttime("2019")
+    x[1, "year", reflow = reflow] <- NA
+    expect_identical(is.na(x), TRUE, info = reflow)
+    expect_identical(vctrs::vec_detect_missing(x), TRUE, info = reflow)
+    expect_identical(unname(x[, "tzhour"]), NA_real_, info = reflow)
+    expect_identical(fields_of(x), fields_of(as.parttime(NA_character_)), info = reflow)
+  }
+
+  y <- as.parttime(c("2019", "2020-03"))
+  y[1, "year"] <- NA
+  expect_identical(is.na(y), c(TRUE, FALSE))
+  expect_identical(vctrs::vec_detect_missing(y), c(TRUE, FALSE))
+  expect_identical(unname(y[, "tzhour"]), c(NA_real_, 0))
+
+  z <- as.parttime("2019")
+  z[[1, "year"]] <- NA
+  expect_identical(is.na(z), TRUE)
+  expect_identical(vctrs::vec_detect_missing(z), TRUE)
+  expect_identical(unname(z[, "tzhour"]), NA_real_)
+})

@@ -146,7 +146,7 @@ obj_print_footer.partial_time <- function(x, ...) {
 #'   that is not missing.
 #' @noRd
 tz_consensus <- function(x) {
-  tzmin <- round(vctrs::field(x, "pttm_mat")[!is.na(x), "tzhour"] * 60)
+  tzmin <- offset_minutes(vctrs::field(x, "pttm_mat")[!is.na(x), "tzhour"])
   if (length(tzmin) < 1 || anyNA(tzmin) || any(tzmin != tzmin[[1]])) {
     return(NA_real_)
   }

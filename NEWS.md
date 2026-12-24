@@ -343,6 +343,62 @@
   `dplyr::bind_rows()` already did.  It carried the assumed offset.
 * The package states that it needs lubridate 1.7.0, the first version whose
   `wday()` takes the `week_start` that reading an ISO 8601 week date uses.
+* Attaching `parttime` no longer exports its own `start()` or `end()` generics
+  and therefore no longer masks `stats::start()` and `stats::end()` for `ts`
+  and other objects; `start()` and `end()` methods for `timespan` objects are
+  registered directly on `stats::start` and `stats::end`.
+* `impute_time()` and the functions beside it no longer erase recorded fields
+  when `tz = NA` is supplied.
+* Assigning a `partial_time` cast from an unnamed matrix into another
+  `partial_time` (`x[i] <- v`, `x[[i]] <- v`, `pmax()`, `pmin()`) no longer
+  errors with `"replacement has length zero"`.
+* Parse-failure warnings with strings longer than the console width no longer
+  crash when formatting examples.
+* `to_gmt()` computes offset shifts in whole minutes rather than floating-point
+  hour remainders, avoiding off-by-one-minute results for offsets such as
+  `+05:10`.
+* `parttime(NA)` and any `partial_time` row with no date or time field carry no
+  UTC offset, making them identical to `as.parttime(NA_character_)` and
+  recognized as missing by `vctrs::vec_detect_missing()`, `dplyr::coalesce()`,
+  and `includes()`.
+* `impute_time()` with named field arguments in `...` now honors `tz` when
+  `tzhour` is omitted, and validates those field arguments for type and range
+  with a classed error naming the offending field.
+* `impute_time()` on a matrix now delegates to the `partial_time` method,
+  handling multi-row `time`, `res`, named field arguments, month-end day
+  normalization, and preserving all-`NA` rows.
+* `vctrs::vec_cast()`, `vctrs::vec_ptype2()`, `vctrs::vec_c()`, and `c()` now
+  support `POSIXlt` alongside `Date` and `POSIXct`.
+* `reflow_fields()` and replacement accessors such as `second(x) <- ...` keep
+  seconds in `[0, 60)` instead of producing `60` for tiny negative
+  floating-point values near zero.
+* Basic-format ISO 8601 parsing no longer allows fractional time digits to
+  backtrack into seconds, refusing strings such as `"20190101T1230.545.12"`.
+* `format.timespan()` now forwards `verbose` and `...` (including `tz`) to the
+  bound formatter.
+* `as.parttime()` now honors `on.na` for `POSIXct`, `POSIXlt`, and `Date`
+  inputs as well as character and matrix inputs.
+* `parttime()` now rejects non-numeric field arguments (such as factors,
+  non-`NA` logicals, `Date` objects, lists, and character vectors) with a
+  classed error naming the field.
+* ISO 8601 parsing now requires whitespace separating date and time to be
+  followed by a digit, refusing strings such as `"2019-01-01 +05:00"`,
+  `"2019-01-01 Z"`, `"2019-01-01 "`, and `"2005-W13 "` consistently in
+  `as.parttime()` and `as.timespan()`.
+* Field assignment `x[i, j] <- value` (with `reflow = TRUE` or `FALSE`) now
+  rejects non-numeric `value` with a classed error instead of coercing the
+  internal field matrix to character.
+* Replacement accessors (`year(x) <- value`, etc.) now use the same numeric
+  field check as `parttime()` and `x[i, j] <- value`, raising
+  `parttime_invalid_field_type` for non-numeric inputs while accepting numeric
+  objects such as `I(2019)`.
+* Assigning `NA` to the last remaining date or time field via a replacement
+  accessor (`year(x) <- NA`) or matrix field assignment (`x[1, "year"] <- NA`)
+  now clears `tzhour` so the resulting value is wholly missing and detected by
+  `vctrs::vec_detect_missing()`.
+* `tz()` now converts stored UTC offsets to whole minutes consistently with
+  `to_gmt()` and formatting, avoiding floating-point drift for fractional-hour
+  offsets such as `+05:10`.
 
 # parttime 0.1.2
 

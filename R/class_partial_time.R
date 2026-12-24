@@ -86,12 +86,38 @@ parttime <- function(
 
 
 
+# Check that a datetime field value is a numeric vector or an all-NA logical
+# vector.
+check_numeric_field <- function(x, arg) {
+  is_all_na_logical <- is.logical(x) && all(is.na(x))
+  if (!is.numeric(x) && !is_all_na_logical) {
+    stop(errorCondition(
+      paste0(
+        "`", arg, "` must be numeric (or `NA`), not ",
+        paste(class(x), collapse = "/"), "."
+      ),
+      class = c("parttime_invalid_field_type", "parttime_error")
+    ))
+  }
+  invisible(x)
+}
+
+
+
 # The field matrix of values given one field at a time, each field recycled to
 # the length of the longest.
 field_matrix_of <- function(year, month, day, hour, min, sec, tzhour) {
-  fields <- vctrs::vec_recycle_common(year, month, day, hour, min, sec, tzhour)
+  raw <- list(
+    year = year, month = month, day = day,
+    hour = hour, min = min, sec = sec, tzhour = tzhour
+  )
+  for (nm in datetime_parts) {
+    check_numeric_field(raw[[nm]], nm)
+    raw[[nm]] <- as.double(raw[[nm]])
+  }
+  fields <- do.call(vctrs::vec_recycle_common, unname(raw))
   matrix(
-    unlist(lapply(fields, as.numeric)),
+    unlist(fields),
     ncol = length(fields),
     dimnames = list(rep(NA_character_, length(fields[[1]])), datetime_parts)
   )
@@ -141,10 +167,26 @@ summary.partial_time <- function(object, ...) {
 
 
 
+# Clear the UTC offset on rows that record no date or time field.
+clear_empty_tz <- function(fields) {
+  dt <- colnames(fields) != "tzhour"
+  empty <- rowSums(!is.na(fields[, dt, drop = FALSE])) == 0L
+  if (any(empty)) {
+    fields[empty, "tzhour"] <- NA_real_
+  }
+  fields
+}
+
+
+
 # A partial time holding a field matrix that is already in the form
-# `as_field_matrix()` gives.
+# `as_field_matrix()` gives.  A row with no date or time field is wholly
+# missing and carries no UTC offset.
 new_partial_time <- function(fields) {
-  vctrs::new_rcrd(fields = list(pttm_mat = fields), class = "partial_time")
+  vctrs::new_rcrd(
+    fields = list(pttm_mat = clear_empty_tz(fields)),
+    class = "partial_time"
+  )
 }
 
 
@@ -191,6 +233,9 @@ as_field_matrix <- function(x) {
 
   x <- x[, datetime_parts, drop = FALSE]
   storage.mode(x) <- "double"
+  if (is.null(rownames(x)) && nrow(x) > 0L) {
+    rownames(x) <- rep(NA_character_, nrow(x))
+  }
   x
 }
 
@@ -228,24 +273,28 @@ datetime_field_limits <- rbind(
 #' @param judge_offset whether the range of the offset is judged.  It is for an
 #'   offset somebody wrote, and not for one the time zone database gave for a
 #'   date-time, which is real whatever it is
-#' @return A character vector with one element for each row: why the row names
-#'   no real date-time, or `NA` where it names one
+#' @return A list with two character vectors of length `nrow(m)`: `field`, the
+#'   name of the offending field, and `reason`, why the row names no real
+#'   date-time (both `NA` where the row names one)
 #' @noRd
-invalid_datetime_reason <- function(m, judge_offset = TRUE) {
-  reason <- rep(NA_character_, nrow(m))
+invalid_datetime_fields <- function(m, judge_offset = TRUE) {
+  out <- list(
+    field = rep(NA_character_, nrow(m)),
+    reason = rep(NA_character_, nrow(m))
+  )
 
   for (field in datetime_parts) {
     value <- m[, field]
-    reason <- note_invalid_field(
-      reason, is.nan(value) | is.infinite(value), field, value,
+    out <- note_invalid_field(
+      out, is.nan(value) | is.infinite(value), field, value,
       "is not a finite number"
     )
   }
 
   for (field in whole_number_fields) {
     value <- m[, field]
-    reason <- note_invalid_field(
-      reason, value %% 1 != 0, field, value, "is not a whole number"
+    out <- note_invalid_field(
+      out, value %% 1 != 0, field, value, "is not a whole number"
     )
   }
 
@@ -253,46 +302,55 @@ invalid_datetime_reason <- function(m, judge_offset = TRUE) {
     least <- datetime_field_limits[field, "least"]
     most <- datetime_field_limits[field, "most"]
     value <- m[, field]
-    reason <- note_invalid_field(
-      reason, value < least | value > most, field, value,
+    out <- note_invalid_field(
+      out, value < least | value > most, field, value,
       paste0("is not from ", least, " to ", most)
     )
   }
 
-  reason <- note_invalid_field(
-    reason, m[, "sec"] < 0 | m[, "sec"] >= 60, "sec", m[, "sec"],
+  out <- note_invalid_field(
+    out, m[, "sec"] < 0 | m[, "sec"] >= 60, "sec", m[, "sec"],
     "is not from 0 to under 60"
   )
 
   # the offset that is not written beside a value is the assumed one
   judged <- m
   judged[!judge_offset | !tz_offset_is_written(m[, "tzhour"]), "tzhour"] <- NA
-  impossible <- which(is.na(reason))
+  impossible <- which(is.na(out$reason))
   impossible <- impossible[is_impossible_datetime(judged[impossible, , drop = FALSE])]
 
-  # judged again without the offset, which leaves the day as the only fault
-  judged[, "tzhour"] <- NA
-  past_end <- is_impossible_datetime(judged[impossible, , drop = FALSE])
-  reason[impossible] <- ifelse(
-    past_end,
-    paste("day", m[impossible, "day"], "is past the end of its month"),
-    paste(
-      "UTC offset", tz_offset_text(m[impossible, "tzhour"], sep = ":"),
-      "is outside -12:00 to +14:00"
+  if (length(impossible)) {
+    # judged again without the offset, which leaves the day as the only fault
+    judged[, "tzhour"] <- NA
+    past_end <- is_impossible_datetime(judged[impossible, , drop = FALSE])
+    out$field[impossible] <- ifelse(past_end, "day", "tzhour")
+    out$reason[impossible] <- ifelse(
+      past_end,
+      paste("day", m[impossible, "day"], "is past the end of its month"),
+      paste(
+        "UTC offset", tz_offset_text(m[impossible, "tzhour"], sep = ":"),
+        "is outside -12:00 to +14:00"
+      )
     )
-  )
+  }
 
-  reason
+  out
+}
+
+invalid_datetime_reason <- function(m, judge_offset = TRUE) {
+  invalid_datetime_fields(m, judge_offset = judge_offset)$reason
 }
 
 
 
-# `reason`, with the fault of `field` noted on the rows that are `bad` and have
-# no reason yet.  A row whose `bad` is `NA` holds no value to fault.
-note_invalid_field <- function(reason, bad, field, value, fault) {
-  new <- which(bad & is.na(reason))
-  reason[new] <- paste(field, value[new], fault)
-  reason
+# `out` (`list(field, reason)`), with the fault of `field` noted on the rows
+# that are `bad` and have no reason yet.  A row whose `bad` is `NA` holds no
+# value to fault.
+note_invalid_field <- function(out, bad, field, value, fault) {
+  new <- which(bad & is.na(out$reason))
+  out$field[new] <- field
+  out$reason[new] <- paste(field, value[new], fault)
+  out
 }
 
 
@@ -301,11 +359,11 @@ note_invalid_field <- function(reason, bad, field, value, fault) {
 # with the rows that name no real date-time made `NA` and reported through
 # `on.na`.  `judge_offset` is as for `invalid_datetime_reason()`.
 checked_partial_time <- function(fields, on.na = "warning", judge_offset = TRUE) {
+  signal <- on_na_handler(on.na)
   reason <- invalid_datetime_reason(fields, judge_offset = judge_offset)
   invalid <- !is.na(reason)
   if (any(invalid)) {
     fields[invalid, ] <- NA
-    signal <- on_na_handler(on.na)
     stops <- identical(signal, stop_user) || identical(signal, stop)
     signal(invalid_datetime_message(reason, made_na = !stops))
   }

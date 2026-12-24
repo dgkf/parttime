@@ -1,12 +1,13 @@
 #' Common type of a partial_time and a date or date-time
 #'
-#' Combining a `partial_time` with a `Date` or a `POSIXct` gives a
+#' Combining a `partial_time` with a `Date`, a `POSIXct` or a `POSIXlt` gives a
 #' `partial_time`, whichever comes first.  That is what [vctrs::vec_c()],
 #' `dplyr::bind_rows()`, `dplyr::if_else()`, `dplyr::coalesce()` and joins use,
 #' and `c()` when its first argument is a `partial_time`.
 #'
 #' The other values are converted as [as.parttime()] converts them: a `Date`
-#' has no time of day, and a `POSIXct` keeps the offset it has at that instant.
+#' has no time of day, and a `POSIXct` or `POSIXlt` keeps the offset it has at
+#' that instant.
 #'
 #' Text has no common type with a `partial_time`, so those functions refuse
 #' the combination, as they refuse a `Date` with text.  Text that does not
@@ -63,9 +64,35 @@ vec_ptype2.POSIXct.partial_time <- function(x, y, ...) {
 
 
 
+#' @rdname vec_ptype2.partial_time
+#' @method vec_ptype2 partial_time.POSIXlt
+#' @exportS3Method vctrs::vec_ptype2 partial_time.POSIXlt
+vec_ptype2.partial_time.POSIXlt <- function(x, y, ...) {
+  vctrs::vec_ptype(x)
+}
+
+
+
+#' @rdname vec_ptype2.partial_time
+#' @method vec_ptype2 POSIXlt.partial_time
+#' @exportS3Method vctrs::vec_ptype2 POSIXlt.partial_time
+vec_ptype2.POSIXlt.partial_time <- function(x, y, ...) {
+  vctrs::vec_ptype(y)
+}
+
+
+
 # vctrs looks a cast up by the first class of the value alone, which for a
-# date-time is "POSIXct", so the "POSIXt" method is not found from there.
+# date-time is "POSIXct" or "POSIXlt", so the "POSIXt" method is not found
+# from there.
 #' @exportS3Method vec_cast.partial_time POSIXct
 vec_cast.partial_time.POSIXct <- function(x, to, ...) {
+  vec_cast.partial_time.POSIXt(x, to, ...)
+}
+
+
+
+#' @exportS3Method vec_cast.partial_time POSIXlt
+vec_cast.partial_time.POSIXlt <- function(x, to, ...) {
   vec_cast.partial_time.POSIXt(x, to, ...)
 }

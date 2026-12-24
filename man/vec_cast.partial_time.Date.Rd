@@ -10,7 +10,8 @@
   ...,
   missing_year = FALSE,
   missing_month = FALSE,
-  missing_day = FALSE
+  missing_day = FALSE,
+  on.na = "warning"
 )
 }
 \arguments{
@@ -27,6 +28,10 @@ the length of \code{x}, marking the elements whose component was never
 collected.  A \code{Date} carries no time of day and names no instant, so the
 time components and the UTC offset are missing already and take no
 argument.}
+
+\item{on.na}{a \code{function} used to signal a condition for new \code{NA} values
+introduced by coercion, a \code{character} value among \code{"error"}, \code{"warning"} or
+\code{"suppress"} (for silencing messages) or \code{NULL} equivalent to \code{"suppress"}.}
 }
 \value{
 A \code{partial_time} vector

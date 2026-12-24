@@ -233,3 +233,35 @@ test_that("dplyr combines and joins a partial_time with a Date", {
   expect_identical(out$v, 1:2)
   expect_identical(out$w, c(1L, NA))
 })
+
+test_that("vec_cast, vec_ptype2 and vec_c support Date, POSIXct and POSIXlt", {
+  pt <- parttime(2020)
+  inputs <- list(
+    Date = as.Date("2020-01-01"),
+    POSIXct = as.POSIXct("2020-01-01 10:00:00", tz = "UTC"),
+    POSIXlt = as.POSIXlt("2020-01-01 10:00:00", tz = "UTC")
+  )
+  expected_chars <- c(
+    Date = "2020-01-01",
+    POSIXct = "2020-01-01T10:00:00",
+    POSIXlt = "2020-01-01T10:00:00"
+  )
+
+  for (nm in names(inputs)) {
+    val <- inputs[[nm]]
+    exp_char <- expected_chars[[nm]]
+
+    casted <- vctrs::vec_cast(val, parttime())
+    expect_s3_class(casted, "partial_time")
+    expect_identical(as.character(casted), exp_char, info = nm)
+
+    expect_s3_class(vctrs::vec_ptype2(pt, val), "partial_time")
+    expect_s3_class(vctrs::vec_ptype2(val, pt), "partial_time")
+    expect_identical(length(vctrs::vec_ptype2(pt, val)), 0L, info = nm)
+    expect_identical(length(vctrs::vec_ptype2(val, pt)), 0L, info = nm)
+
+    expect_identical(as.character(vctrs::vec_c(pt, val)), c("2020", exp_char), info = nm)
+    expect_identical(as.character(vctrs::vec_c(val, pt)), c(exp_char, "2020"), info = nm)
+    expect_identical(as.character(c(pt, val)), c("2020", exp_char), info = nm)
+  }
+})

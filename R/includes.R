@@ -160,13 +160,13 @@ includes.timespan.timespan <- function(e1, e2) {
   # the completed bounds are single times, so each comparison is settled
   starts_inside <- ifelse(
     !e1_inc[, "lb"] & e2_inc[, "lb"],
-    as.logical(start(e1) < start(e2)),
-    as.logical(start(e1) <= start(e2))
+    as.logical(start.timespan(e1) < start.timespan(e2)),
+    as.logical(start.timespan(e1) <= start.timespan(e2))
   )
   ends_inside <- ifelse(
     !e1_inc[, "ub"] & e2_inc[, "ub"],
-    as.logical(end(e2) < end(e1)),
-    as.logical(end(e2) <= end(e1))
+    as.logical(end.timespan(e2) < end.timespan(e1)),
+    as.logical(end.timespan(e2) <= end.timespan(e1))
   )
 
   unname(
