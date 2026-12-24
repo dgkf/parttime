@@ -7,6 +7,7 @@
 \alias{is_iso8601_yearday}
 \alias{is_iso8601_frac}
 \alias{is_missing_iso8601_week}
+\alias{iso8601_week1_monday}
 \alias{recalc_ymd_from_weekday}
 \alias{recalc_ym_from_week}
 \alias{recalc_md_from_yearday}
@@ -22,6 +23,8 @@ is_iso8601_yearday(x)
 is_iso8601_frac(x)
 
 is_missing_iso8601_week(x)
+
+iso8601_week1_monday(year)
 
 recalc_ymd_from_weekday(x)
 
@@ -55,6 +58,14 @@ non-missing values in specific fields.
 
 Test whether rows of the matrix give a week that their year does not have.
 A year has 52 or 53 ISO 8601 weeks, numbered from 1.
+}
+
+\section{iso8601_week1_monday}{
+
+The Monday of week 1 of each year, in days from 1970-01-01.  The day counts
+of \code{civil_to_days()} hold for any year, where \code{lubridate::make_date()}
+gives wrong dates for the years of six digits that an expanded year can
+have.
 }
 
 \section{recalc_* functions}{

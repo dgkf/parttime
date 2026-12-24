@@ -335,10 +335,26 @@ is_iso8601_frac <- function(x) {
 #' @rdname parse_iso8601_helpers
 is_missing_iso8601_week <- function(x) {
   out <- !is.na(x[, "week"])
+  year <- x[out, "year"]
   # 28 December is always in the last week of its year
-  last_week <- lubridate::isoweek(lubridate::make_date(x[out, "year"], 12, 28))
+  dec28 <- civil_to_days(year, 12) + 27
+  last_week <- (dec28 - iso8601_week1_monday(year)) %/% 7 + 1
   out[out] <- x[out, "week"] < 1 | x[out, "week"] > last_week
   out
+}
+
+#' @section iso8601_week1_monday:
+#' The Monday of week 1 of each year, in days from 1970-01-01.  The day counts
+#' of `civil_to_days()` hold for any year, where `lubridate::make_date()`
+#' gives wrong dates for the years of six digits that an expanded year can
+#' have.
+#'
+#' @keywords internal
+#' @rdname parse_iso8601_helpers
+iso8601_week1_monday <- function(year) {
+  jan4 <- civil_to_days(year, 1) + 3
+  # 1970-01-01 was a Thursday, weekday 4 when Monday is 1
+  jan4 - (jan4 + 3) %% 7
 }
 
 #' @section recalc_* functions:
@@ -357,12 +373,9 @@ is_missing_iso8601_week <- function(x) {
 #' @rdname parse_iso8601_helpers
 #'
 recalc_ymd_from_weekday <- function(x) {
-  jan4 <- lubridate::make_date(x[, "year"], 1, 4)
-  # `week_start = 1` numbers Monday as 1
-  week1_monday <- jan4 - (lubridate::wday(jan4, week_start = 1) - 1)
-  dates <- as.POSIXlt(week1_monday + (x[, "week"] - 1) * 7 + x[, "weekday"] - 1)
-
-  cbind(year = dates$year + 1900L, month = dates$mon + 1L, day = dates$mday)
+  days_to_civil(
+    iso8601_week1_monday(x[, "year"]) + (x[, "week"] - 1) * 7 + x[, "weekday"] - 1
+  )
 }
 
 #' `recalc_ym_from_week()` gives, for a week with no weekday, the year and
@@ -386,10 +399,8 @@ recalc_ym_from_week <- function(x) {
 #' @keywords internal
 #' @rdname parse_iso8601_helpers
 recalc_md_from_yearday <- function(x) {
-  jan1 <- lubridate::make_date(x[, "year"])
-  dates <- as.POSIXlt(jan1 + x[, "yearday"] - 1)
-
-  cbind(month = dates$mon + 1L, day = dates$mday)
+  ymd <- days_to_civil(civil_to_days(x[, "year"], 1) + x[, "yearday"] - 1)
+  ymd[, c("month", "day"), drop = FALSE]
 }
 
 #' @keywords internal

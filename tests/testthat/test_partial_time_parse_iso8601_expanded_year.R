@@ -120,3 +120,66 @@ test_that("the timespan of the year 9999 ends in +10000, which is read back", {
     fields_of(end(span))
   )
 })
+
+# The Gregorian calendar repeats every 400 years (146097 days, a whole number
+# of weeks), so a date in a year of six digits is the date base R gives in the
+# year 2000 + year %% 400, moved by the difference.
+year_text_of <- function(year) sprintf("%s%04d", ifelse(year < 0, "-", "+"), abs(year))
+
+test_that("ordinal and week dates in years of six digits follow the 400-year cycle", {
+  skip_if_not(
+    identical(format(as.Date("2008-12-29"), "%G-W%V-%u"), "2009-W01-1"),
+    "this platform does not write ISO 8601 week dates"
+  )
+  withr::local_options(parttime.assume_tz_offset = 0)
+  years <- c(104493, 123456, 999999, -999999, -123456, 100000)
+  for (year in years) {
+    base_year <- 2000 + year %% 400
+    shift <- year - base_year
+    info <- paste("year", year)
+
+    # day 123 and day 60 (29 February in a leap year)
+    for (yearday in c(123, 60, 1, 365)) {
+      day <- as.POSIXlt(as.Date(sprintf("%d-01-01", base_year)) + yearday - 1)
+      expect_identical(
+        expanded(sprintf("%s-%03d", year_text_of(year), yearday))[1, 1:3],
+        c(day$year + 1900 + shift, day$mon + 1, day$mday),
+        info = info
+      )
+    }
+
+    # the weekdays of week 1, week 10 and the last week, which can fall in the
+    # year before or after
+    first <- as.Date(sprintf("%d-01-01", base_year)) - 7
+    days <- first + 0:385
+    week_year <- as.integer(format(days, "%G"))
+    days <- days[week_year == base_year]
+    text <- paste0(year_text_of(year), format(days, "-W%V-%u"))
+    keep <- format(days, "%V") %in% c("01", "10", "52", "53")
+    expected <- as.POSIXlt(days[keep])
+    expect_identical(
+      expanded(text[keep])[, 1:3],
+      cbind(expected$year + 1900 + shift, expected$mon + 1, expected$mday),
+      info = info
+    )
+
+    # week 53 is impossible exactly where the base year has none
+    has_53 <- format(as.Date(sprintf("%d-12-28", base_year)), "%V") == "53"
+    m <- parse_iso8601_datetime(paste0(year_text_of(year), "-W53-1"), expanded_years = TRUE)
+    expect_identical(attr(m, "impossible"), !has_53, info = info)
+  }
+})
+
+test_that("the dates the review found wrong are converted exactly", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  expect_identical(
+    as.character(as.parttime(c("+123456-123", "+123456-W10-1", "+123456-W10"), expanded_years = TRUE, warn = FALSE)),
+    c("+123456-05-02", "+123456-03-03", "+123456-03")
+  )
+  # 123456 is 2256 in the 400-year cycle, which has 52 weeks
+  expect_warning(
+    x <- as.parttime("+123456-W53-1", expanded_years = TRUE),
+    class = "parttime_impossible_date"
+  )
+  expect_true(is.na(x))
+})
