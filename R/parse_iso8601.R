@@ -252,14 +252,15 @@ warn_week_resolution <- function(text, kept, unresolved) {
 #'
 #' @keywords internal
 #'
-parse_iso8601_datetime_as_timespan <- function(x, ...) {
+parse_iso8601_datetime_as_timespan <- function(x, expanded_years = FALSE, ...) {
+  assert_flag(expanded_years, "expanded_years")
   tmspn_arr <- array(
     NA_real_,
     dim = c(length(x), length(datetime_parts) + 1L, 2L),
     dimnames = list(x, c(datetime_parts, "inclusive"), c("lb", "ub"))
   )
 
-  m <- parse_iso8601_matrix(x)
+  m <- parse_iso8601_matrix(x, expanded_years = expanded_years)
   impossible <- rep(FALSE, length(x))
 
   # user parttime handler where possible, uniquely handle yearweek format
@@ -269,14 +270,16 @@ parse_iso8601_datetime_as_timespan <- function(x, ...) {
   m[!i, datetime_parts] <- parsed
 
   # impute yearweek + weekday with first day of the week for start
-  parsed <- parse_iso8601_datetime(paste0(x[i], "-1"))
+  parsed <- parse_iso8601_datetime(paste0(x[i], "-1"), expanded_years = expanded_years)
   impossible[i] <- attr(parsed, "impossible")
   m[i, datetime_parts] <- parsed
   tmspn_arr[, datetime_parts, "lb"] <- clean_parsed_parttime_matrix(m)
   tmspn_arr[, "inclusive", "lb"] <- 1
 
   # impute yearweek + weekday with last day of the week for end
-  m[i, datetime_parts] <- parse_iso8601_datetime(paste0(x[i], "-7"))
+  m[i, datetime_parts] <- parse_iso8601_datetime(
+    paste0(x[i], "-7"), expanded_years = expanded_years
+  )
   tmspn_arr[, datetime_parts, "ub"] <- minimally_increment(clean_parsed_parttime_matrix(m))
   tmspn_arr[, "inclusive", "ub"] <- !is.na(tmspn_arr[, "sec", "ub"])
 

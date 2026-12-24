@@ -22,7 +22,11 @@
 #'
 #' @param x an object to cast
 #' @param ... Additional arguments passed to the cast for the class of `x`. For
-#'   a character `x` they are passed on to `format`.
+#'   a character `x` they are passed on to `format`.  The default `format`
+#'   takes `expanded_years`: with `expanded_years = TRUE` it also reads a year
+#'   below 0000 or above 9999 written with a sign and five or six digits, such
+#'   as `"+10000"`, the end of the timespan of the year 9999.  See
+#'   [parse_iso8601_datetime()].
 #' @param format a `function` used to read a character `x`. It accepts a
 #'   character vector and returns the timespans it denotes, either as a
 #'   `timespan` vector or as the array that [timespan()] describes. The default

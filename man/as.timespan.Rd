@@ -15,7 +15,11 @@ as.timespan(
 \item{x}{an object to cast}
 
 \item{...}{Additional arguments passed to the cast for the class of \code{x}. For
-a character \code{x} they are passed on to \code{format}.}
+a character \code{x} they are passed on to \code{format}.  The default \code{format}
+takes \code{expanded_years}: with \code{expanded_years = TRUE} it also reads a year
+below 0000 or above 9999 written with a sign and five or six digits, such
+as \code{"+10000"}, the end of the timespan of the year 9999.  See
+\code{\link[=parse_iso8601_datetime]{parse_iso8601_datetime()}}.}
 
 \item{format}{a \code{function} used to read a character \code{x}. It accepts a
 character vector and returns the timespans it denotes, either as a

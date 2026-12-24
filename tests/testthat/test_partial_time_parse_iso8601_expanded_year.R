@@ -206,3 +206,41 @@ test_that("an expanded year has at most six digits", {
     expect_true(is.na(x), info = text)
   }
 })
+
+test_that("as.timespan() reads an expanded year when asked", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  expect_warning(x <- as.timespan("+10000"), class = "parttime_parse_failure")
+  expect_true(is.na(x))
+
+  expect_silent(
+    x <- as.timespan(
+      c("+10000", "-12345-06-07", "+123456-W10", "+123456-W10-1", "2019"),
+      expanded_years = TRUE
+    )
+  )
+  expect_identical(
+    crayon::strip_style(format(x, quote = FALSE)),
+    c(
+      "[+10000 \u2014 +10001)", "[-12345-06-07 \u2014 -12345-06-08)",
+      "[+123456-03-03 \u2014 +123456-03-10)",
+      "[+123456-03-03 \u2014 +123456-03-04)", "[2019 \u2014 2020)"
+    )
+  )
+  # a week its year does not have is still impossible
+  expect_warning(
+    as.timespan("+123456-W53", expanded_years = TRUE),
+    class = "parttime_impossible_date"
+  )
+  expect_error(
+    as.timespan("2019", expanded_years = NA),
+    class = "parttime_invalid_argument"
+  )
+})
+
+test_that("the end of the timespan of 9999 is read back by as.timespan()", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  end_text <- as.character(end(as.timespan("9999")))
+  expect_identical(end_text, "+10000")
+  back <- as.timespan(end_text, expanded_years = TRUE)
+  expect_identical(fields_of(start(back)), fields_of(end(as.timespan("9999"))))
+})
