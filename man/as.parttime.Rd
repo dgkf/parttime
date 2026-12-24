@@ -28,8 +28,20 @@ A \code{function} should accept a character vector and return a matrix of
 parttime components.  A \code{character} value is a Perl regular expression,
 read by \code{\link[=parse_to_parttime_matrix]{parse_to_parttime_matrix()}}, whose named capture groups give
 the components: \code{year}, \code{month}, \code{day}, \code{hour}, \code{min}, \code{sec} and
-\code{tzhour}, for example \code{format = "(?<year>\\\\d{4})"}.  See
-\code{\link[=parse_to_parttime_matrix]{parse_to_parttime_matrix()}} for more details.}
+\code{tzhour}, for example \code{format = "(?<year>\\\\d{4})"}.  A pattern may name
+only some of them, and the fields it does not name are unknown.
+
+The default parser reads ISO 8601 strictly, and does not read a month or
+a day written with one digit.  Such text is read with a pattern:
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{as.parttime(
+  c("2024-7-3", "2022-5"),
+  format = "^(?<year>\\\\d\{4\})(-(?<month>\\\\d\{1,2\})(-(?<day>\\\\d\{1,2\}))?)?$"
+)
+}\if{html}{\out{</div>}}
+
+gives 2024-07-03 and 2022-05.  See \code{\link[=parse_to_parttime_matrix]{parse_to_parttime_matrix()}} for more
+details.}
 
 \item{on.na}{a \code{function} used to signal a condition for new \code{NA} values
 introduced by coercion, a \code{character} value among \code{"error"}, \code{"warning"} or
@@ -55,6 +67,14 @@ as.parttime(c("1985-10-18", "1991-08-23", "1996-09-26"))
 as.parttime(c("1234", "5678"), format = "(?<year>\\\\d{4})")
 # <partial_time<YMDhmsZ>[2]>
 # [1] "1234" "5678"
+
+# a month and a day written with one digit or two
+as.parttime(
+  c("2024-7-3", "2022-5"),
+  format = "^(?<year>\\\\d{4})(-(?<month>\\\\d{1,2})(-(?<day>\\\\d{1,2}))?)?$"
+)
+# <partial_time<YMDhmsZ>[2]>
+# [1] "2024-07-03" "2022-05"
 
 # format function that returns a matrix of components
 utf8_str <- function(x) intToUtf8(utf8ToInt(x) - 16)

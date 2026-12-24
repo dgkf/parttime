@@ -1,0 +1,64 @@
+# A pattern of the user's may name any of the fields; the fields it does not
+# name are unknown.  Groups without a name are allowed and are not read.
+
+test_that("a pattern that names some fields reads one-digit months and days", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  x <- as.parttime(
+    c("2024-7-3", "2022-5"),
+    format = "^(?<year>\\d{4})(-(?<month>\\d{1,2})(-(?<day>\\d{1,2}))?)?$"
+  )
+  expect_identical(as.character(x), c("2024-07-03", "2022-05"))
+  expect_identical(
+    unname(as.matrix(x)),
+    rbind(c(2024, 7, 3, NA, NA, NA, 0), c(2022, 5, NA, NA, NA, NA, 0))
+  )
+})
+
+test_that("a pattern may name only the year, or the year and the month", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  x <- as.parttime(c("y2019", "y0044"), format = "^y(?<year>\\d{4})$")
+  expect_identical(
+    unname(as.matrix(x)),
+    rbind(c(2019, NA, NA, NA, NA, NA, 0), c(44, NA, NA, NA, NA, NA, 0))
+  )
+
+  x <- as.parttime(c("3/2019", "12/2020"), format = "^(?<month>\\d{1,2})/(?<year>\\d{4})$")
+  expect_identical(
+    unname(as.matrix(x)),
+    rbind(c(2019, 3, NA, NA, NA, NA, 0), c(2020, 12, NA, NA, NA, NA, 0))
+  )
+})
+
+test_that("a pattern may name only time fields", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  x <- as.parttime(
+    c("10h5", "8h30m15"),
+    format = "^(?<hour>\\d{1,2})h(?<min>\\d{1,2})(m(?<sec>\\d{1,2}))?$"
+  )
+  expect_identical(
+    unname(as.matrix(x)),
+    rbind(c(NA, NA, NA, 10, 5, NA, 0), c(NA, NA, NA, 8, 30, 15, 0))
+  )
+})
+
+test_that("text a partial pattern does not match is a parse failure", {
+  withr::local_options(parttime.assume_tz_offset = 0)
+  expect_warning(
+    x <- as.parttime(c("2024-7-3", "July 2024"), format = "^(?<year>\\d{4})-(?<month>\\d{1,2})-(?<day>\\d{1,2})$"),
+    class = "parttime_parse_failure"
+  )
+  expect_identical(unname(is.na(x)), c(FALSE, TRUE))
+})
+
+test_that("a pattern that names no field is an error", {
+  for (pattern in c("^(?<yr>\\d{4})$", "^(\\d{4})$", "^\\d{4}$")) {
+    expect_error(
+      as.parttime("2020", format = pattern),
+      "must name at least one capture group for a field",
+      class = "parttime_invalid_argument"
+    )
+    # also when there is no text to read
+    expect_error(as.parttime(character(0), format = pattern), class = "parttime_invalid_argument")
+    expect_error(parse_to_parttime_matrix("2020", regex = pattern), class = "parttime_invalid_argument")
+  }
+})

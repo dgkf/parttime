@@ -172,6 +172,17 @@ iso8601_dates <- c(
 as.parttime(iso8601_dates)
 ```
 
+The default parser reads ISO 8601 strictly.  Text in another form, such as a
+month or a day written with one digit, is read with a regular expression whose
+named groups give the fields; a field the pattern does not name is unknown.
+
+```{r}
+as.parttime(
+  c("2024-7-3", "2022-5"),
+  format = "^(?<year>\\d{4})(-(?<month>\\d{1,2})(-(?<day>\\d{1,2}))?)?$"
+)
+```
+
 ## Imputing Timestamps
 
 ```{r}

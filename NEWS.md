@@ -27,6 +27,14 @@
 * The parsers have a "Parsers" section on the reference page, and the
   `format` argument of `as.parttime()` names them and says how to give a
   regular expression of your own (#46).
+* A regular expression given as `format` may name only some of the fields,
+  which are then unknown, where a pattern with a group that has no name
+  stopped with "subscript out of bounds".  Text the strict ISO 8601 parser does
+  not read, such as a month or a day written with one digit, is read so:
+  `as.parttime(c("2024-7-3", "2022-5"), format =
+  "^(?<year>\\d{4})(-(?<month>\\d{1,2})(-(?<day>\\d{1,2}))?)?$")` is
+  2024-07-03 and 2022-05.  A pattern that names none of the fields is an error
+  of class `parttime_invalid_argument` (#56).
 * A value recorded without a UTC offset is assumed to be in UTC without the
   package setting an option or printing a message when it loads, so a script
   gives the same result in any time zone.  The option

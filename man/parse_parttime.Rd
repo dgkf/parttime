@@ -29,7 +29,7 @@ by \code{\link[=as.parttime]{as.parttime()}} through \code{on.na}, whatever \cod
 
 \item{regex}{A regular expression used for parsing parttime strings. Defaults
 to a parser for the ISO8601 standard. Should include named capture groups
-for each datetime field. See Details for more information.}
+for the datetime fields it reads. See Details for more information.}
 }
 \value{
 A matrix of capture fields discovered while parsing CDISC-style
@@ -110,6 +110,14 @@ each of the seven datetime fields:
 \item{\code{sec}}
 \item{\code{tzhour}}
 }
+
+A pattern may name only some of the fields, and a field it does not name is
+unknown.  So text that the default parser does not read, such as a month or
+a day written with one digit, can be read with a pattern of your own; the
+\code{format} argument of \code{\link[=as.parttime]{as.parttime()}} has an example.  Groups without a
+name, and named groups that are not a field, are allowed and are not read.
+A pattern that names none of the fields is an error of class
+\code{parttime_invalid_argument}.
 }
 \references{
 \href{https://www.cdisc.org/system/files/members/standard/foundational/SDTMIG_v3.4.pdf}{CDISC SDTMIG v3.4}

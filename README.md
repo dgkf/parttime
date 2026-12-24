@@ -199,6 +199,20 @@ as.parttime(iso8601_dates)
 ## [15] "2015-01-01 08:35:32.123+05:30"
 ```
 
+The default parser reads ISO 8601 strictly. Text in another form, such
+as a month or a day written with one digit, is read with a regular
+expression whose named groups give the fields; a field the pattern does
+not name is unknown.
+
+``` r
+as.parttime(
+  c("2024-7-3", "2022-5"),
+  format = "^(?<year>\\d{4})(-(?<month>\\d{1,2})(-(?<day>\\d{1,2}))?)?$"
+)
+## <partial_time<YMDhmsZ>[2]> 
+## [1] "2024-07-03" "2022-05"
+```
+
 ## Imputing Timestamps
 
 ``` r

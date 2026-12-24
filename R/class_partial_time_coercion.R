@@ -21,8 +21,21 @@
 #'   parttime components.  A `character` value is a Perl regular expression,
 #'   read by [parse_to_parttime_matrix()], whose named capture groups give
 #'   the components: `year`, `month`, `day`, `hour`, `min`, `sec` and
-#'   `tzhour`, for example `format = "(?<year>\\d{4})"`.  See
-#'   [parse_to_parttime_matrix()] for more details.
+#'   `tzhour`, for example `format = "(?<year>\\d{4})"`.  A pattern may name
+#'   only some of them, and the fields it does not name are unknown.
+#'
+#'   The default parser reads ISO 8601 strictly, and does not read a month or
+#'   a day written with one digit.  Such text is read with a pattern:
+#'
+#'   ```
+#'   as.parttime(
+#'     c("2024-7-3", "2022-5"),
+#'     format = "^(?<year>\\d{4})(-(?<month>\\d{1,2})(-(?<day>\\d{1,2}))?)?$"
+#'   )
+#'   ```
+#'
+#'   gives 2024-07-03 and 2022-05.  See [parse_to_parttime_matrix()] for more
+#'   details.
 #' @param on.na a `function` used to signal a condition for new `NA` values
 #'   introduced by coercion, a `character` value among `"error"`, `"warning"` or
 #'   `"suppress"` (for silencing messages) or `NULL` equivalent to `"suppress"`.
@@ -40,6 +53,14 @@
 #' as.parttime(c("1234", "5678"), format = "(?<year>\\d{4})")
 #' # <partial_time<YMDhmsZ>[2]>
 #' # [1] "1234" "5678"
+#'
+#' # a month and a day written with one digit or two
+#' as.parttime(
+#'   c("2024-7-3", "2022-5"),
+#'   format = "^(?<year>\\d{4})(-(?<month>\\d{1,2})(-(?<day>\\d{1,2}))?)?$"
+#' )
+#' # <partial_time<YMDhmsZ>[2]>
+#' # [1] "2024-07-03" "2022-05"
 #'
 #' # format function that returns a matrix of components
 #' utf8_str <- function(x) intToUtf8(utf8ToInt(x) - 16)
@@ -292,12 +313,11 @@ vec_cast.partial_time.character <- function(
     format = parse_iso8601_datetime, on.na = warning) {
   on.na <- on_na_handler(on.na)
 
-  pttm_mat <- if (length(x) > 0L) {
-    if (is.function(format)) {
-      format(x, ...)
-    } else {
-      parse_to_parttime_matrix(x, regex = format)
-    }
+  pttm_mat <- if (!is.function(format)) {
+    # read even when there is no text, so that a pattern is always checked
+    parse_to_parttime_matrix(x, regex = format)
+  } else if (length(x) > 0L) {
+    format(x, ...)
   } else {
     # parsing function is irrelevant if input has no length, just use default
     parse_to_parttime_matrix(NA_character_)[NULL, , drop = FALSE]
